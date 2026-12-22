@@ -41,7 +41,16 @@ export interface ButtonProps {
   /** 占满父容器宽度 / Takes the full width of the parent container */
   block?: boolean
   type?: 'button' | 'submit' | 'reset'
+  /** 内层按钮类名；非 plain 落在 `.ew-btn` 上，plain 落在原生元素上 / Class name for the inner button; non-plain applies it to `.ew-btn`, plain to the native element */
   class?: string
+  /**
+   * 宿主 span 类名，只在非 plain 形态生效，用于控制按钮整体的布局与定位；
+   * 与 class（内层按钮）区分开，避免为了撑满或定位去猜落点
+   * Class name for the host span; only applies to non-plain variants and controls the
+   * layout of the whole button. Kept separate from class (the inner button) so sizing and
+   * positioning do not require guessing where the class lands.
+   */
+  hostClass?: string
   /**
    * 根元素内联样式；plain 直出到原生元素，其余形态落在宿主 span 上，适合传 CSS 变量
    * Inline styles for the root element; plain forwards them to the native element, other
@@ -137,6 +146,7 @@ export function Button(props: ButtonProps) {
     'block',
     'type',
     'class',
+    'hostClass',
     'style',
     'classList',
     'contentClass',
@@ -163,17 +173,12 @@ export function Button(props: ButtonProps) {
   // 渲染形态（a / button）或 href 相关属性变化时必须重建实例
   // The instance must be rebuilt when the rendered form (a / button) or href-related props change
   let signature = ''
-  // 记录已同步到 vendor 根节点的自定义 class，支持响应式增删
-  // Custom classes already synced to the vendor root node, supporting reactive add/remove
-  let appliedClassTokens: string[] = []
 
-  const splitClass = (value?: string) => (value ?? '').split(/\s+/).filter(Boolean)
-
-/** classList 中开启的类名 / Class names enabled in classList */
-const enabledClassList = (value?: Record<string, boolean>) =>
-  Object.entries(value ?? {})
-    .filter(([, enabled]) => enabled)
-    .map(([name]) => name)
+  /** classList 中开启的类名 / Class names enabled in classList */
+  const enabledClassList = (value?: Record<string, boolean>) =>
+    Object.entries(value ?? {})
+      .filter(([, enabled]) => enabled)
+      .map(([name]) => name)
 
   // vendor 只接管 click，键盘、鼠标按下与悬停需要自己绑到根节点
   // The vendor only handles click, so keyboard, mousedown and hover must be bound to the root node here
@@ -192,14 +197,12 @@ const enabledClassList = (value?: Record<string, boolean>) =>
   const busy = () => local.disabled || local.loading
 
   /**
-   * 透传给 vendor / 原生元素的属性：加载中补上 aria-busy，其余保持原样
-   * Attributes forwarded to the vendor or the native element: aria-busy is added
-   * while loading and everything else is passed through untouched.
+   * 透传给 vendor / 原生元素的属性，原样转发；
+   * aria-busy 由 vendor 依据 loading 统一写入（2.0.31 起），不再在这里合并
+   * Attributes forwarded to the vendor or the native element as-is; aria-busy is written
+   * by the vendor from the loading option since 2.0.31, so it is no longer merged here.
    */
-  const forwardAttrs = () => {
-    const base = rest as Record<string, string | number | boolean | null | undefined>
-    return local.loading ? { ...base, 'aria-busy': 'true' } : base
-  }
+  const forwardAttrs = () => rest as Record<string, string | number | boolean | null | undefined>
 
   /** 按钮内容：加载图标在前，children 在后 / Button content: the loading icon first, then children */
   const buttonContent = () => (
@@ -216,6 +219,8 @@ const enabledClassList = (value?: Record<string, boolean>) =>
     const tokens: string[] = []
     if (local.shape === 'circle') tokens.push('ew-btn--circle')
     if (local.iconOnly) tokens.push('ew-btn--icon')
+    // 保留库内 loading 类作为稳定钩子；vendor 还会额外写 ewcp-button--loading
+    // Keep the library loading class as a stable hook; the vendor also adds ewcp-button--loading
     if (local.loading) tokens.push('ew-btn--loading')
     // plain 没有 vendor 的尺寸类，自己补一个供圆形尺寸使用 / plain has no vendor size class, so add one for circle sizing
     if (plain() && local.size) tokens.push(`ew-btn--${local.size}`)
@@ -234,20 +239,19 @@ const enabledClassList = (value?: Record<string, boolean>) =>
     props.onClick?.(event)
   }
 
-  /** vendor 只在创建时写入 className，这里补齐后续变化（如侧栏选中态切换） / The vendor writes className only on creation; later changes (e.g. sidebar selection switching) are synced here */
+  /**
+   * 类名同步：交给 vendor 的 setClassName，只增删它管理的部分，
+   * 基础类、状态类与宿主后加的类不会被误删
+   * Class syncing goes through the vendor's setClassName, which only adds or removes the
+   * classes it manages and never touches base classes, state classes or host-added ones.
+   */
   const syncClass = () => {
-    const element = instance?.getElement()
-    if (!element) return
-    const next = [...splitClass(local.class), ...enabledClassList(local.classList), ...shapeTokens()]
-    if (next.join(' ') === appliedClassTokens.join(' ')) return
-    for (const name of appliedClassTokens) {
-      if (!next.includes(name)) element.classList.remove(name)
-    }
-    for (const name of next) {
-      if (!appliedClassTokens.includes(name)) element.classList.add(name)
-    }
-    appliedClassTokens = next
+    instance?.setClassName(instanceClassName())
   }
+
+  /** 内层按钮的完整类名：基础类 + 形状 + class + classList / Full inner-button classes: base, shape, class and classList */
+  const instanceClassName = () =>
+    cn('ew-btn', shapeTokens().join(' '), local.class, enabledClassList(local.classList).join(' '))
 
   const currentSignature = () =>
     [local.href === undefined ? 'button' : 'a', local.href ?? '', local.target ?? '', local.rel ?? ''].join('|')
@@ -262,22 +266,18 @@ const enabledClassList = (value?: Record<string, boolean>) =>
       type: toRawType(local.variant),
       size: toRawSize(local.size),
       disabled: local.disabled ?? false,
+      loading: local.loading ?? false,
       block: local.block ?? false,
       nativeType: local.type ?? 'button',
       href: local.href,
       target: local.target,
       rel: local.rel,
       prefix: UI_PREFIX,
-      className: cn('ew-btn', shapeTokens().join(' '), local.class),
+      className: instanceClassName(),
       attrs,
-      onClick: event => {
-        // loading 期间拦住点击，避免重复提交 / Block clicks while loading to avoid duplicate submits
-        if (local.loading) {
-          event.preventDefault()
-          return
-        }
-        props.onClick?.(event)
-      },
+      // disabled / loading 的点击拦截由 vendor 处理，这里只转发业务回调
+      // The vendor blocks clicks while disabled or loading, so only the consumer callback is forwarded here
+      onClick: (event: MouseEvent) => props.onClick?.(event),
     } satisfies ButtonComponentOptions)
     instance.mount(hostEl)
     const element = instance.getElement()
@@ -290,9 +290,6 @@ const enabledClassList = (value?: Record<string, boolean>) =>
     on(element, 'wheel', handleWheel as EventListener)
     on(element, 'keydown', handleKeyDown as EventListener)
     if (element) local.ref?.(element as HTMLButtonElement | HTMLAnchorElement)
-    // 由 syncClass 统一补齐形状类 / syncClass adds every shape token after mount
-    appliedClassTokens = []
-    syncClass()
   }
 
   const destroyInstance = () => {
@@ -340,6 +337,7 @@ const enabledClassList = (value?: Record<string, boolean>) =>
     instance.setType(toRawType(local.variant))
     instance.setSize(toRawSize(local.size))
     instance.setDisabled(local.disabled ?? false)
+    instance.setLoading(local.loading ?? false)
     instance.setBlock(local.block ?? false)
     instance.setNativeType(local.type ?? 'button')
     instance.setAttrs(forwardAttrs())
@@ -432,7 +430,7 @@ const enabledClassList = (value?: Record<string, boolean>) =>
   if (isServer) {
     return (
       <span
-        class="ew-btn-host"
+        class={cn('ew-btn-host', local.hostClass)}
         style={local.style}
         innerHTML={RawButton.renderStatic(
           withStaticPrefix({
@@ -440,12 +438,13 @@ const enabledClassList = (value?: Record<string, boolean>) =>
             type: toRawType(local.variant),
             size: toRawSize(local.size),
             disabled: local.disabled ?? false,
+            loading: local.loading ?? false,
             block: local.block ?? false,
             nativeType: local.type ?? 'button',
             href: local.href,
             target: local.target,
             rel: local.rel,
-            className: cn('ew-btn', shapeTokens().join(' '), local.class, enabledClassList(local.classList).join(' ')),
+            className: instanceClassName(),
             attrs: forwardAttrs(),
           } satisfies ButtonComponentOptions),
         )}
@@ -455,7 +454,7 @@ const enabledClassList = (value?: Record<string, boolean>) =>
 
   return (
     <span
-      class="ew-btn-host"
+      class={cn('ew-btn-host', local.hostClass)}
       style={local.style}
       ref={el => {
         hostEl = el

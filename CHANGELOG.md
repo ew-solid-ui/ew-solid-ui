@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.13-beta.11] - 2026-12-22
+
+### Changed
+
+- Vendor packages upgraded to `@ew-color-picker/*` 2.0.31
+- `Button`: class syncing now goes through the vendor's `setClassName`, so only the classes the
+  component owns are added or removed and classes added by the host are never stripped
+- `Button`: `loading` is delegated to the vendor, which sets `aria-busy`, adds `ewcp-button--loading`
+  and blocks clicks without writing `disabled`; `ew-btn--loading` stays as the library style hook
+
+### Added
+
+- `Button`: new `hostClass` for the host span of non-plain variants; use it for whole-button layout
+  and positioning instead of guessing whether `class` lands on the inner button or the host.
+  `class` keeps targeting the inner button (the native element for plain)
+
 ## [0.0.13-beta.10] - 2026-12-17
 
 ### Added

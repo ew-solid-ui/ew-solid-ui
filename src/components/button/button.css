@@ -241,6 +241,7 @@
 /* ---------- 加载中 / Loading ---------- */
 
 /* loading 不改 disabled，只挡住点击并保留变体配色，光标提示进行中 / loading keeps the variant colors and only blocks clicks, with a progress cursor */
+.ewcp-button--loading,
 .ewcp-button.ew-btn--loading,
 .ew-btn-plain.ew-btn--loading {
   cursor: progress;
