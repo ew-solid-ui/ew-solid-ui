@@ -1,11 +1,12 @@
 import { For, Show, createMemo, createSignal, type JSX } from 'solid-js'
-import { isNumber } from '@ew-color-picker/utils'
+import { isNumber, isTextTruncated } from '@ew-color-picker/utils'
 import { useLocale } from '../../locale'
 import { createVirtualizer } from '../../headless/createVirtualizer'
 import { cn } from '../../utils/cn'
 import { Button } from '../button'
 import { Checkbox } from '../checkbox'
 import { Icon } from '../icon'
+import { Tooltip } from '../tooltip'
 
 export type TableSortOrder = 'asc' | 'desc'
 
@@ -279,20 +280,22 @@ export function DataTable<T>(props: DataTableProps<T>) {
     columns().some(column => column.showOverflowTooltip === true)
 
   /**
-   * 悬停时才测量：内容真的溢出才写原生 title，未溢出则移除，
-   * 避免给短文本平白挂上提示
-   * Measure on hover and set the native title only when the cell really overflows, otherwise
-   * remove it, so short cells never get a redundant tooltip.
+   * 悬停时才测量：只有内容真的溢出才弹出提示，短文本不打扰。
+   * 判定复用 utils 的 isTextTruncated，它用 Range 宽度比较，规避了 Firefox 下 scrollWidth 的已知偏差。
+   * 整个表格只挂一个 Tooltip，用虚拟锚点定位到当前单元格，避免每个单元格都建实例。
+   * Measure on hover so only really overflowing cells pop a tooltip. Detection reuses utils'
+   * isTextTruncated, which compares Range widths and avoids the known Firefox scrollWidth bug.
+   * The table mounts a single Tooltip and anchors it to the hovered cell, so cells never own instances.
    */
-  const revealOverflowTitle: JSX.EventHandler<HTMLSpanElement, PointerEvent> = event => {
+  const [overflowTip, setOverflowTip] = createSignal<{ anchor: HTMLElement; text: string }>()
+
+  const revealOverflowTip: JSX.EventHandler<HTMLSpanElement, PointerEvent> = event => {
     const element = event.currentTarget
     const text = (element.textContent ?? '').trim()
-    if (text && element.scrollWidth > element.clientWidth) {
-      element.title = text
-      return
-    }
-    element.removeAttribute('title')
+    setOverflowTip(text && isTextTruncated(element) ? { anchor: element, text } : undefined)
   }
+
+  const hideOverflowTip = () => setOverflowTip(undefined)
 
   const renderCell = (column: TableColumn<T>, flat: FlatRow<T>, index: number) => {
     if (props.editable && isEditing(flat.key) && column.renderEditor) {
@@ -301,7 +304,11 @@ export function DataTable<T>(props: DataTableProps<T>) {
     const content = cellContent(column, flat.row, index)
     if (!usesOverflowTooltip(column)) return content
     return (
-      <span class="ew-table__ellipsis" onPointerEnter={revealOverflowTitle}>
+      <span
+        class="ew-table__ellipsis"
+        onPointerEnter={revealOverflowTip}
+        onPointerLeave={hideOverflowTip}
+      >
         {content}
       </span>
     )
@@ -519,6 +526,18 @@ export function DataTable<T>(props: DataTableProps<T>) {
       </div>
       <Show when={!props.loading && props.data.length === 0}>
         <div class="ew-table__empty">{props.emptyText ?? t.table.empty}</div>
+      </Show>
+      <Show when={tableUsesOverflowTooltip()}>
+        <Tooltip
+          content={overflowTip()?.text}
+          visible={Boolean(overflowTip())}
+          placement="top"
+          hostStyle={{ display: 'contents' }}
+          options={{
+            virtualTriggering: true,
+            virtualRef: overflowTip()?.anchor ?? null,
+          }}
+        />
       </Show>
     </div>
   )

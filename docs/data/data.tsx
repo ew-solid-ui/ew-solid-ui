@@ -4222,8 +4222,8 @@ const columns: TableColumn<Row>[] = [
         title: { zh: '单元格溢出提示', en: 'Overflow tooltip' },
         since: '0.0.13',
         desc: {
-          zh: 'showOverflowTooltip 让超出的单元格截断为省略号，悬停时才测量并写入原生 title；也可以只给某一列开启，列上的同名选项会覆盖表级设置。',
-          en: 'showOverflowTooltip clamps overflowing cells and writes a native title only while hovering, measured on demand. Enable it per column to override the table-level switch.',
+          zh: 'showOverflowTooltip 让超出的单元格截断为省略号，悬停时才测量并用 Tooltip 展示完整内容；也可以只给某一列开启，列上的同名选项会覆盖表级设置。',
+          en: 'showOverflowTooltip clamps overflowing cells and reveals the full text in a Tooltip on hover, measured on demand. Enable it per column to override the table-level switch.',
         },
         demo: () => <TableOverflowDemo />,
         code: `import { DataTable, StatusBadge, type TableColumn } from 'ew-solid-ui'

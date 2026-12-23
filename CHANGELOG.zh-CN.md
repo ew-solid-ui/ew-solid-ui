@@ -7,9 +7,10 @@
 
 ### 新增
 
-- `DataTable`：新增 `showOverflowTooltip`，超出的单元格截断为省略号，并只在悬停时测量、写入原生
-  `title`，短文本不会被平白挂上提示；编辑态单元格不参与。开启后表格切到固定布局，列宽由 `width`
-  或均分决定。列上的 `TableColumn.showOverflowTooltip` 可以按列覆盖表级开关
+- `DataTable`：新增 `showOverflowTooltip`，超出的单元格截断为省略号，悬停时才测量并用 `Tooltip`
+  展示完整内容，短文本不会被平白挂上提示；编辑态单元格不参与。整个表格只挂一个提示实例，
+  用虚拟锚点定位到当前单元格。开启后表格切到固定布局，列宽由 `width` 或均分决定。
+  列上的 `TableColumn.showOverflowTooltip` 可以按列覆盖表级开关
 
 ## [0.0.13-beta.11] - 2026-12-22
 
