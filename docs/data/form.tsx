@@ -1199,7 +1199,8 @@ function FormLabelExtraDemo() {
   const t = useDocT()
   const form = createForm({ initialValues: { body: '' } })
   return (
-    <Form form={form} labelWidth="96px">
+    // 标签行要同时放下标签文案与右侧按钮，96px 会挤到重叠 / the row holds both the label and the trailing button, so 96px is too narrow
+    <Form form={form} labelWidth="160px">
       <FormItem
         label={t('Body', '正文')}
         labelExtra={
@@ -3492,7 +3493,7 @@ const form = createForm({ initialValues: { scope: 'public', date: '', agree: fal
 
 const form = createForm({ initialValues: { body: '' } })
 
-<Form form={form} labelWidth="96px">
+<Form form={form} labelWidth="160px">
   <FormItem
     label="Body"
     labelExtra={
