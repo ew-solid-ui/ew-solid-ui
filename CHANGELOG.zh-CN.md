@@ -3,6 +3,13 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [ew-solid-pro@0.0.7-beta.1] - 2026-12-23
+
+### 变更
+
+- `ProTable` 透传 `showOverflowTooltip` 给底层的 `DataTable`，高级表格也能用上单元格截断与悬停提示
+  （单包独立发布，主包版本不变）
+
 ## [0.0.13-beta.12] - 2026-12-23
 
 ### 新增

@@ -88,4 +88,18 @@ describe('ProTable', () => {
     fireEvent.click(getByText('下一页'))
     expect(onChange).toHaveBeenCalledWith(2, 10)
   })
+
+  it('showOverflowTooltip 透传给 DataTable', () => {
+    const { container } = render(() => (
+      <ProTable
+        columns={columns}
+        data={rows}
+        rowKey={row => row.id}
+        showOverflowTooltip
+      />
+    ))
+    expect(container.querySelector('.ew-table__table--ellipsis')).toBeTruthy()
+    // 两个数据列 × 2 行 / Two data columns across two rows
+    expect(container.querySelectorAll('.ew-table__ellipsis')).toHaveLength(4)
+  })
 })

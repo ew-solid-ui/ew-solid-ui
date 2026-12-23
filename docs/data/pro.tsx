@@ -866,6 +866,7 @@ import 'ew-solid-pro/styles.css'
       { name: 'pagination', type: '{ page, pageSize, total, onChange }', desc: { zh: '底部分页', en: 'Footer pagination' } },
       { name: 'toolbar', type: 'JSX.Element', desc: { zh: '工具栏自定义操作', en: 'Custom toolbar actions' } },
       { name: 'selectable / selectedKeys / onSelect', type: 'boolean / string[] / (key, checked) => void', desc: { zh: '行选择能力，透传给 DataTable', en: 'Row selection, forwarded to DataTable' } },
+      { name: 'showOverflowTooltip', type: 'boolean', default: 'false', desc: { zh: '单元格溢出时截断并在悬停显示提示，透传给 DataTable（0.0.7 新增）', en: 'Clamp overflowing cells and reveal a tooltip on hover; forwarded to DataTable (added in 0.0.7)' } },
     ],
   },
   {
