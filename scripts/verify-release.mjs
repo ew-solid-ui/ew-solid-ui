@@ -183,6 +183,7 @@ const pressTargets = [
   // 生态包单独发版：tag 前缀直接对应目录，changelog 决定校验哪份更新日志
   // Single-package releases: the prefix maps to the directory, changelog picks the source of truth
   { prefix: 'ew-solid-bits-v', dir: 'packages/ew-solid-bits', changelog: 'root' },
+  { prefix: 'ew-solid-pro-v', dir: 'packages/pro-components', changelog: 'root' },
   { prefix: 'ew-solid-press-theme-skins-v', dir: 'packages/ew-solid-press-theme/skins', changelog: 'docs' },
   { prefix: 'ew-solid-press-theme-minimal-v', dir: 'packages/ew-solid-press-theme/minimal', changelog: 'docs' },
   { prefix: 'ew-solid-press-theme-ew-solid-ui-v', dir: 'packages/ew-solid-press-theme/ew-solid-ui', changelog: 'docs' },

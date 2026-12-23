@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [ew-solid-pro@0.0.7-beta.1] - 2026-12-23
+
+### Changed
+
+- `ProTable` forwards `showOverflowTooltip` to the underlying `DataTable`, so the advanced table gets
+  the same clamped cells and hover tooltip as the plain one (released on its own, root version unchanged)
+
 ## [0.0.13-beta.12] - 2026-12-23
 
 ### Added

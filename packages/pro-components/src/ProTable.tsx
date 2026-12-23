@@ -54,6 +54,11 @@ export interface ProTableProps<T> {
   allChecked?: boolean
   someChecked?: boolean
   emptyText?: string
+  /**
+   * 单元格内容溢出时截断为省略号并悬停提示，透传给 DataTable（0.0.7 新增）
+   * Clamp overflowing cells and reveal a tooltip on hover; forwarded to DataTable (added in 0.0.7)
+   */
+  showOverflowTooltip?: boolean
   class?: string
 }
 
@@ -82,6 +87,7 @@ export function ProTable<T>(props: ProTableProps<T>) {
     'allChecked',
     'someChecked',
     'emptyText',
+    'showOverflowTooltip',
     'class',
   ])
 
@@ -194,6 +200,7 @@ export function ProTable<T>(props: ProTableProps<T>) {
         onSelectAll={local.onSelectAll}
         allChecked={local.allChecked}
         someChecked={local.someChecked}
+        showOverflowTooltip={local.showOverflowTooltip}
       />
 
       <Show when={local.pagination}>

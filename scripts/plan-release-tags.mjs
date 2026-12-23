@@ -60,11 +60,15 @@ const fileChanged = file => {
   }
 }
 
-// CHANGELOG 里最新一个已归档版本（跳过 Unreleased），用于识别新加的 beta 段
+// CHANGELOG 里最新一个已归档的主包版本（跳过 Unreleased 与生态包段，如 ew-solid-pro@0.0.7-beta.1），
+// 用于识别新加的 beta 段
+// Newest archived main-package version, skipping Unreleased and companion sections
+// (such as ew-solid-pro@0.0.7-beta.1), used to spot a freshly added beta section
 const newestReleasedVersion = () => {
   for (const line of readFileSync(path.join(rootDir, 'CHANGELOG.md'), 'utf8').split(/\r?\n/)) {
     const heading = /^## \[([^\]]+)\]/.exec(line)
-    if (heading && heading[1] !== 'Unreleased') return heading[1]
+    if (!heading) continue
+    if (/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(heading[1])) return heading[1]
   }
   return undefined
 }
