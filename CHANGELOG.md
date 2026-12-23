@@ -4,269 +4,162 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [ew-solid-pro@0.0.7-beta.1] - 2026-12-23
-
-### Changed
-
-- `ProTable` forwards `showOverflowTooltip` to the underlying `DataTable`, so the advanced table gets
-  the same clamped cells and hover tooltip as the plain one (released on its own, root version unchanged)
-
-## [0.0.13-beta.12] - 2026-12-23
+## [0.0.13] - 2026-12-23
 
 ### Added
 
 - `DataTable`: new `showOverflowTooltip` clamps overflowing cells with an ellipsis and reveals the full
   text in a `Tooltip` on hover, measured on demand, so short cells never get a redundant tooltip; edited
   cells are left alone. The table mounts one tooltip and anchors it to the hovered cell. Turning it on
-  switches the table to a fixed layout, so widths come from `width` or an even split.
+  switches the table to a fixed layout, so widths come from `width` or an even split, and
   `TableColumn.showOverflowTooltip` overrides the table-level switch per column
-
-## [0.0.13-beta.11] - 2026-12-22
-
-### Changed
-
-- Vendor packages upgraded to `@ew-color-picker/*` 2.0.31
-- `Button`: class syncing now goes through the vendor's `setClassName`, so only the classes the
-  component owns are added or removed and classes added by the host are never stripped
-- `Button`: `loading` is delegated to the vendor, which sets `aria-busy`, adds `ewcp-button--loading`
-  and blocks clicks without writing `disabled`; `ew-btn--loading` stays as the library style hook
-
-### Added
-
-- `Button`: new `hostClass` for the host span of non-plain variants; use it for whole-button layout
-  and positioning instead of guessing whether `class` lands on the inner button or the host.
-  `class` keeps targeting the inner button (the native element for plain)
-
-## [0.0.13-beta.10] - 2026-12-17
-
-### Added
-
-- `Container`: `size="none"` — a bare semantic shell that drops the max width, horizontal padding and
-  centring constraints while keeping the rendered tag, for `as="section"` / `as="article"` inside cards
-- `IconText`: new icon + text alignment atom (91 core components) with `icon`, `size`, `gap` and `as`;
-  the icon is `aria-hidden`, so Text / Title no longer need per-case flex and gap styles
-- `InputField`: built-in `clearable` button plus `onClear`; clearing follows the input semantics and
-  fires `onInput` / `onChange` / `onSelect`. The legacy `options.clearable` still works and is stripped
-  from the forwarded options so only one button renders
+- `Button`: new `loading` renders a built-in spinner, blocks clicks and sets `aria-busy` without switching
+  to `disabled`, so the variant colours survive while an async submit is in flight; new `hostClass` targets
+  the host span of non-plain variants for whole-button layout, while `class` keeps targeting the inner
+  button (the native element for plain)
+- New `Container`: owns max width, horizontal padding and centring only, equivalent to
+  `width: min(1180px, 100% - 32px)` and safe to nest; `size="none"` drops those constraints and keeps the
+  rendered tag, for `as="section"` / `as="article"` inside cards
+- New `IconText` atom (91 core components) with `icon`, `size`, `gap` and `as`; the icon is `aria-hidden`,
+  so Text / Title no longer need per-case flex and gap styles
+- `InputField`: built-in `clearable` button plus `onClear`; clearing follows the input semantics and fires
+  `onInput` / `onChange` / `onSelect`. The legacy `options.clearable` still works and is stripped from the
+  forwarded options so only one button renders
 - Controlled callback aliases: `InputField` / `NumberInput` gain `onSelect` as an alias of `onChange`,
   while `Select` / `DatePicker` / `TimePicker` / `DateTimePicker` gain `onChange` as an alias of
   `onSelect`; the `onSelect` names are documented as compatibility aliases and will be removed in 0.1.0
-
-## [0.0.13-beta.9] - 2026-12-17
-
-### Added
-
-- `Button`: new `loading` — renders a built-in spinner, blocks clicks and sets `aria-busy` without
-  switching to `disabled`, so the variant colors survive while an async submit is in flight
-- `Tabs`: `TabItem.icon` places an `<Icon />` before the label, consistent with `Menu.icon`; spacing
-  comes from the content layer, so no extra styles are needed
-- `Modal` / `Drawer`: `title` now accepts `JSX.Element` instead of only `string`, so headers can carry
-  icons or rich text while `aria-labelledby` still points at the title element
-- `Text` / `Paragraph`: new `size` (`xs` / `sm` / `md` / `lg`) taken from the `--ew-font-size-*`
-  tokens, mirroring `Title.level`; an explicit `inherit` still wins over it
+- `Tabs`: `TabItem.icon` places an `<Icon />` before the label, consistent with `Menu.icon`; new `keepAlive`
+  keeps inactive panels mounted and hides them with `hidden` plus an inline `display: none`, so scroll
+  position, form input and inner component state survive tab switches
+- `Modal` / `Drawer`: `title` now accepts `JSX.Element` instead of only `string`, so headers can carry icons
+  or rich text while `aria-labelledby` still points at the title element
+- `Text` / `Paragraph`: new `size` (`xs` / `sm` / `md` / `lg`) from the `--ew-font-size-*` tokens, mirroring
+  `Title.level`; `classList` works like `Button` / `Switch` / `Segmented`; native attributes, `as` and
+  `inherit` (colour, font size, family and line height follow the parent) are forwarded as well
 - `Progress`: new `strokeWidth` — track height on the line form and ring thickness on the circle form,
   overriding the default that `size` would give
-
-## [0.0.13-beta.8] - 2026-12-17
-
-### Added
-
-- `Flex`: new `as` (`div` / `section` / `article` / `header` / `footer` / `aside` / `nav` / `main` /
-  `ul` / `ol` / `li` / `form` / `fieldset`) and `display` (`flex` / `inline-flex` / `grid` / `inline-grid`),
-  so it no longer always renders a `<div>` with an inline `display: flex`; card flows and stat grids can act
-  as grid containers directly, and `display` wins over `inline`
+- `Flex`: new `as` (`div` / `section` / `article` / `header` / `footer` / `aside` / `nav` / `main` / `ul` /
+  `ol` / `li` / `form` / `fieldset`) and `display` (`flex` / `inline-flex` / `grid` / `inline-grid`), so card
+  flows and stat grids can be grid containers directly; `direction` / `gap` / `align` / `justify` / `wrap`
+  accept breakpoint maps (`base / sm / md / lg / xl`) rendered through CSS variables and media queries,
+  correct on the first SSR paint
+- `Flex` / `Layout` / `List.Item`: accept native attributes and forward them to the root element, so `ref` /
+  `onClick` / `tabindex` / `aria-*` / `style` work directly; `style` merges with the built-in layout rules
+- New `Row` `templateColumns` / `templateGap` pass a CSS Grid template straight through, covering card flows
+  such as `repeat(auto-fit, minmax(230px, 1fr))`
 - `createForm` is now generic: `createForm<T>(config)` infers the shape from `initialValues`, so `values()`,
   `field(name)`, `setField(name, value)` and `setValues(patch)` carry the field types and unknown names fail
   to compile; dynamic forms can still use `FormValues`, and `Form` / `FormItem` accept any instance through
   the new `AnyFormInstance`
-- `Icon`: six product-semantic icons — `bulb`, `book`, `graduation-cap`, `puzzle`, `flame`, `trophy`
-- `Icon`: an unknown `name` now warns in development (once per name) instead of silently rendering nothing
-
-### Fixed
-
-- `styles/core.css` now ships the vendor variable bridge (`--ewcp-*` → `--ew-*`). On the on-demand setup
-  (`styles/core.css` + `components/*.css`), components that only use vendor class names in their own
-  stylesheet — `switch`, `tabs` and similar — got no bridge, so the rules were present while the variables
-  were empty, which looked like "styles only half applied". The docs (guide, llms.txt, AI best practices)
-  now say core already carries the bridge and `styles/vendor/*` needs no manual import
-
-## [0.0.13-beta.7] - 2026-12-16
-
-### Fixed
-
-- Per-component entries are now discovered by scanning `src/components` for directories with an `index.ts`
-  instead of a hand-maintained list. This restores the four that had been missed: `container`, `markdown`,
-  `scrollbar` and `slider-pro`. They had no `dist/components/<name>.mjs`, so subpaths such as
-  `ew-solid-ui/components/container` could not be imported on demand and consumers had to go through the main
-  entry, which drags the whole `dist/index.mjs` module scope (icon table, `Markdown`, `Viewer`, locale) into
-  the app bundle. Measured with Rollup/Vite for `Container` alone: main entry 133.2 kB (gzip 35.2 kB) versus
-  1.6 kB (gzip 0.7 kB) through the subpath
-
-## [0.0.13-beta.6] - 2026-12-16
-
-### Added
-
-- `Slider`: new `formatValue` hook used by both the displayed value and `aria-valuetext`, so float noise such as
-  `0.1 + 0.2 = 0.30000000000000004` can be fixed and percent suffixes added without patching `value`
-- `Typography`: `Text` / `Title` / `Paragraph` accept `classList` with the same semantics as
-  `Button` / `Switch` / `Segmented`, so two-state text no longer builds a class string
-- `Slider`: warns in development when no accessible name is available (`ariaLabel` missing and not inside a
-  `FormItem`), so unlabelled native `range` inputs no longer slip through; docs examples and code snippets now
-  pass `ariaLabel`, and `/slider` joined the e2e accessibility scan
-
-## [0.0.13-beta.5] - 2026-12-15
-
-### Added
-
-- `useStorage`: new `raw` (shorthand for `parse: 'auto'`, for bare strings written by other systems) and
-  `silent` (no parse-error log while the instance is created, the error still reaches `onError`); `raw`
-  and `parse` are mutually exclusive in the type; module-scope initialisation is now documented as supported
-- `Menu` / `Breadcrumb` / `Tabs`: new `onNavigate`; when provided, a plain left click on an item with
-  `href` prevents the browser navigation and calls back, while modifier keys and middle clicks are let
-  through, so `@solidjs/router` can be wired directly
+- `FormItem` now supports automatic field binding: with a `name`, `InputField` / `TextareaField` / `Select` /
+  `Checkbox` / `Switch` / `RadioGroup` / `Slider` / `NumberInput` read and write the form value through
+  context and validate on blur; an explicit `value` / `checked` hands ownership back to the caller and stops
+  form writes, so inner controls of composite components cannot overwrite the field. `label` accepts
+  `JSX.Element` and the new `labelExtra` slot renders on the right of the label row, keeping the
+  `for={controlId}` wiring
+- `Checkbox` / `Select` / `RadioGroup`: `checked` / `value` / `onChange` are optional, so those props can be
+  omitted inside a named `FormItem`
+- `Menu` / `Breadcrumb` / `Tabs`: new `onNavigate`; when provided, a plain left click on an item with `href`
+  prevents the browser navigation and calls back, while modifier keys and middle clicks are let through, so
+  `@solidjs/router` can be wired directly
 - `Menu`: new `currentPath` and `matchPath`, matching the longest `href` prefix to select the item and
-  writing `aria-current`; `selectedKey` still wins
-- `Flex`: `direction` / `gap` / `align` / `justify` / `wrap` accept breakpoint maps
-  (`base / sm / md / lg / xl`) rendered through CSS variables and media queries, correct on the first SSR
-  paint; scalar values keep the inline behaviour of previous versions
-- `Typography`: `Text` / `Title` / `Paragraph` forward native attributes (`style` / `aria-*` / events and
-  more), plus `as` to change the rendered tag and `inherit` (colour, font size, family and line height all
-  follow the parent)
-- New `Container`: owns max width, horizontal padding and centring only, equivalent to
-  `width: min(1180px, 100% - 32px)` and safe to nest
-- `Row`: new `templateColumns` / `templateGap` passing a CSS Grid template straight through, covering card
-  flows such as `repeat(auto-fit, minmax(230px, 1fr))`
+  writing `aria-current` (`selectedKey` still wins); new `ariaCurrent` (defaults to `page`) controls that
+  attribute, skips parent items and can be turned off with `false`
+- `Menu` / `Tabs`: items accept `href` / `target` / `rel` and render a native `<a>` while keeping menu / tab
+  semantics, so new-tab opening, copy-link and SEO work; `Menu` gains `ariaLabel`
 - `Segmented`: literal generics (`Segmented<T extends string>`), so `onChange` params need no assertion
 - `Statistic`: new `layout`; `value-first` puts the value before the label so the DOM order matches the
   screen-reader order
 - `List` / `List.Item`: new `variant="plain"`, dropping wrappers, padding and separators to restore a
   bulleted semantic list
 - `ThemeSwitcher`: new `size` (preset or a number in px), no more private `--ew-theme-switcher-size` tweaks
+- `Rate`: new `size` writes `--ew-rate-size` (numbers as px, any CSS length accepted) and new `ariaLabel`
+  gives the rating group an accessible name; star names carry the unit ("1 Star") and the current score,
+  including fractions such as 4.2, is exposed through screen-reader-only text
+- `Slider`: new `formatValue` hook used by both the displayed value and `aria-valuetext`, so float noise
+  such as `0.1 + 0.2 = 0.30000000000000004` can be fixed and percent suffixes added without patching `value`
+- `Icon`: nine new business icons — `bulb`, `book`, `graduation-cap`, `puzzle`, `flame`, `trophy`, `music`,
+  `disc`, `waveform` — and an unknown `name` now warns in development (once per name) instead of silently
+  rendering nothing
 - `AudioPlayer` / `VideoPlayer`: new `onTimeUpdate` / `onPlayingChange` / `onDurationChange` and
-  `controllerRef` (`play` / `pause` / `seek` / `instance`), so consumers no longer touch the underlying
-  audio / video element
-- `Icon`: new `music` / `disc` / `waveform`
+  `controllerRef` (`play` / `pause` / `seek` / `instance`), so consumers no longer touch the underlying audio
+  or video element
+- `Upload`: `customRequest` receives a second context argument with `onProgress(percent)` and `signal`, so
+  progress syncs to `UploadFileItem.percent` and the built-in `Progress`; new `showFileList`, `trigger`,
+  `headless` and `ref` (`open()`) support headless and custom-trigger usage
+- Overlay flipping: `useDropUp` picks the roomier side when neither side fits and writes the available height
+  to `--ew-dropup-max-height`; date/time pickers, select, auto-complete, cascader, tree-select and mentions
+  panels cap their height and scroll internally instead of being clipped
+- Form controls: `Select`, `DatePicker` / `DateRangePicker` / `TimePicker` / `TimeRangePicker`, `Checkbox`
+  and `Radio` accept `id` (plus `name` / `value` / `required` where relevant) and fall back to the
+  `FormItemContext` controlId, so a `FormItem` label focuses or opens the right control
+- `useStorage`: new `raw` (shorthand for `parse: 'auto'`, for bare strings written by other systems) and
+  `silent` (no parse-error log while the instance is created, the error still reaches `onError`); `raw` and
+  `parse` are mutually exclusive in the type
 - `useCopy`: new `feedback` reusing the toast and the locale copy for a success hint
 - New `ew-solid-ui/storage` and `ew-solid-ui/headless/*` build entries, so a single hook no longer pulls in
   the main bundle
 
+### Changed
+
+- Vendor packages upgraded to `@ew-color-picker/*` 2.0.31
+- `Button`: class syncing now goes through the vendor's `setClassName`, so only the classes the component owns
+  are added or removed and classes added by the host are never stripped; `loading` is delegated to the vendor,
+  which writes `aria-busy` and adds `ewcp-button--loading` without writing `disabled`, and `ew-btn--loading`
+  stays as the library style hook
+
 ### Fixed
 
+- `styles/core.css` now ships the vendor variable bridge (`--ewcp-*` → `--ew-*`). On the on-demand setup
+  (`styles/core.css` + `components/*.css`), components that only use vendor class names in their own
+  stylesheet — `switch`, `tabs` and similar — got no bridge, so the rules were present while the variables
+  were empty, which looked like "styles only half applied"
+- Per-component entries are now discovered by scanning `src/components` for directories with an `index.ts`
+  instead of a hand-maintained list, restoring `container`, `markdown`, `scrollbar` and `slider-pro`; those
+  subpaths now build their own chunk (1.6 kB for `Container`) instead of dragging the whole main entry
+  (133.2 kB module scope) into the app bundle
+- `Tabs`: inactive `keepAlive` panels carry an inline `display: none` in addition to `hidden`, so a consumer
+  `display: flex` on `.ew-tabs__panel` no longer reveals them; syncing a controlled `activeKey` into the core
+  no longer calls `onChange`, so route-driven tabs do not navigate back and overwrite the current page
 - `createFullscreen`: a missing target (not mounted, unmounted or an unmatched selector) makes `enter()` /
-  `toggle()` reject with `code: 'no-target'` instead of resolving silently; `documentElement` is only used
-  as a fallback when no `target` was given
-
-### Docs
-
-- New "0.0.13 upgrade map": the three deliberately kept breaking defaults (`useStorage` parsing,
-  `Typography` default colours, `Flex` inline direction and gap) are listed with the prop that solves each
-- New examples for `Container`, `Flex` breakpoint maps, `Menu` path matching with in-app navigation, and
-  `Typography` native attributes / `as` / `inherit` (all tagged `since: '0.0.13'`)
-
-## [0.0.13-beta.4] - 2026-12-15
-
-### Added
-
-- `FormItem` now supports automatic field binding: with a `name`, `InputField` / `TextareaField` / `Select` /
-  `Checkbox` / `Switch` / `RadioGroup` / `Slider` / `NumberInput` read and write the form value through
-  context and validate on blur, so `value` and `onChange` no longer need to be written by hand; an
-  explicit `value` / `checked` hands ownership back to the caller and stops form writes, so inner
-  controls of composite components cannot overwrite the field
-- `checked` / `value` / `onChange` on `Checkbox` / `Select` / `RadioGroup` are now optional so those props
-  can be omitted inside a named `FormItem`
-
-### Docs
-
-- New "Automatic field binding" example and updated `FormItem.name` notes
-
-## [0.0.13-beta.3] - 2026-12-15
-
-### Added
-
-- `Menu`: new `ariaCurrent` (defaults to `page`) writes `aria-current` on the selected item, skips
-  parent items and can be turned off with `false`
-- `Rate`: new `ariaLabel` gives the rating group an accessible name; star names now carry the unit
-  ("1 Star") and the current score, including fractions such as 4.2, is exposed through
-  screen-reader-only text
-
-### Fixed
-
-- `Tabs`: inactive `keepAlive` panels now carry an inline `display: none` in addition to `hidden`,
-  so a consumer `display: flex` on `.ew-tabs__panel` no longer reveals them
-
-### Docs
-
-- Cover the `Tabs` panel hiding mechanism, `Menu` `ariaCurrent` and `Rate` `ariaLabel` / star naming
-
-## [0.0.13-beta.2] - 2026-12-14
-
-### Added
-
-- `Tabs`: new `keepAlive` keeps inactive panels mounted and hides them with `hidden`, so scroll
-  position, form input and inner component state survive tab switches; only the active panel keeps
-  a `tabindex`
-- `Rate`: new `size` writes `--ew-rate-size` (numbers as px, any CSS length accepted), so business
-  sizes no longer need one class each
-- `Flex` / `Layout` / `List.Item`: accept native attributes and forward them to the root element,
-  so `ref` / `onClick` / `tabindex` / `aria-*` / `style` work directly; `style` merges with the
-  built-in layout rules
-
-### Fixed
-
-- Layer order: `useModal`, shared by `Modal` / `Drawer`, keeps a layer stack so only the topmost
-  layer reacts to `Esc`; a confirm dialog inside a drawer no longer closes both at once
-- Layer focus: `Tab` / `Shift+Tab` cycle inside the current layer, so focus no longer escapes to
-  `body` while the node declares `role="dialog"` / `aria-modal="true"`
-
-### Docs
-
-- Cover native attribute forwarding for `Flex` / `Layout` / `List.Item`, the `bare` header keeping
-  its flex row (override `display` for block layout), `Tabs` `keepAlive`, `Rate` `size`, and the
-  layer / focus behaviour
-
-## [0.0.13-beta.1] - 2026-12-10
-
-### Added
-
-- `Upload`: `customRequest` receives a second context argument with `onProgress(percent)` and
-  `signal`, so progress syncs to `UploadFileItem.percent` and the built-in `Progress`; removing a
-  file or unmounting aborts the request and a cancelled upload settles back to `ready`. New
-  `showFileList`, `trigger`, `headless` and `ref` (`open()`) support headless and custom-trigger
-  usage; the docs add progress/cancellation and headless examples plus the controlled `files` +
-  `maxCount` note
-- `Menu` / `Tabs`: items accept `href` / `target` / `rel` and render a native `<a>` while keeping
-  menu / tab semantics, so new-tab opening, copy-link and SEO work; `Menu` gains `ariaLabel`;
-  the docs cover router navigation, external links and command items in one list
-- Overlay flipping: `useDropUp` picks the roomier side when neither side fits and writes the
-  available height to `--ew-dropup-max-height`; date/time pickers, select, auto-complete,
-  cascader, tree-select and mentions panels cap their height and scroll internally instead of
-  being clipped
-- Form controls: `Select`, `DatePicker` / `DateRangePicker` / `TimePicker` / `TimeRangePicker`,
-  `Checkbox` and `Radio` accept `id` (plus `name` / `value` / `required` where relevant) and fall
-  back to the `FormItemContext` controlId, so a `FormItem` label focuses or opens the right control
-- `FormItem`: `label` accepts `JSX.Element`, and the new `labelExtra` slot renders on the right of
-  the label row (space-between) for actions such as read-aloud or copy without breaking the
-  `for={controlId}` wiring
-
-### Fixed
-
-- `Tabs`: syncing a controlled `activeKey` into the core no longer calls `onChange`; only user
-  interaction (click, keyboard) emits it, so route-driven tabs no longer navigate back and
-  overwrite the current page
-- `Upload`: after a cancel or unmount, a rejected adapter puts the item back to `ready`, while a
-  request that already returned a URL keeps the done state and address so the upload is not
-  repeated; a pending `beforeUpload` no longer writes the list after unmount; `headless` hides the
-  built-in list as well; a plain-text `trigger` renders as a focusable button that opens the picker
-  with Enter / Space
+  `toggle()` reject with `code: 'no-target'` instead of resolving silently; `documentElement` is only used as
+  a fallback when no `target` was given
+- Layer order: `useModal`, shared by `Modal` / `Drawer`, keeps a layer stack so only the topmost layer reacts
+  to `Esc`; a confirm dialog inside a drawer no longer closes both at once, and `Tab` / `Shift+Tab` cycle
+  inside the current layer instead of escaping to `body`
+- `Upload`: after a cancel or unmount, a rejected adapter puts the item back to `ready`, while a request that
+  already returned a URL keeps the done state and address; a pending `beforeUpload` no longer writes the list
+  after unmount; `headless` hides the built-in list as well; a plain-text `trigger` renders as a focusable
+  button that opens the picker with Enter / Space
 - `Select`: compares the space above and below on open, opens upward with the matching
   `--ew-dropup-max-height` when the space below is short, and re-measures on scroll or resize
-- `FormItem`: the label's `for` follows an explicit inner control `id`; `RadioGroup` options keep
-  unique ids and the group links the label through `aria-labelledby`; `DateTimePicker` /
-  `DateTimeRangePicker` accept `id` and no longer share one id between the date and time triggers
-- `Checkbox` / `Switch`: instance signatures compare field by field, so `undefined` and an empty
-  string are no longer treated as equal; the `Checkbox` SSR markup keeps an explicit `value=""`
-- Overlay panels use `box-sizing: border-box`, so `--ew-dropup-max-height` constrains the outer box
-  instead of being overflowed by padding and borders
+- `FormItem`: the label's `for` follows an explicit inner control `id`; `RadioGroup` options keep unique ids
+  and the group links the label through `aria-labelledby`; `DateTimePicker` / `DateTimeRangePicker` accept
+  `id` and no longer share one id between the date and time triggers
+- `Checkbox` / `Switch`: instance signatures compare field by field, so `undefined` and an empty string are no
+  longer treated as equal; the `Checkbox` SSR markup keeps an explicit `value=""`
+- Overlay panels use `box-sizing: border-box`, so `--ew-dropup-max-height` constrains the outer box instead of
+  being overflowed by padding and borders
+
+### Docs
+
+- New "0.0.13 upgrade map": the three deliberately kept breaking defaults (`useStorage` parsing, `Typography`
+  default colours, `Flex` inline direction and gap) are listed with the prop that solves each
+- New examples for `Container`, `Flex` breakpoint maps, `Menu` path matching with in-app navigation, and
+  `Typography` native attributes / `as` / `inherit` (all tagged `since: '0.0.13'`), plus the "Automatic field
+  binding" example and updated `FormItem.name` notes
+- Cover the `Tabs` panel hiding mechanism and `keepAlive`, `Menu` `ariaCurrent`, `Rate` `ariaLabel` / `size`
+  and star naming, native attribute forwarding for `Flex` / `Layout` / `List.Item`, the `bare` header keeping
+  its flex row, and the layer / focus behaviour
+- The docs (guide, llms.txt, AI best practices) say `styles/core.css` already carries the vendor bridge and
+  `styles/vendor/*` needs no manual import
+
+## [ew-solid-pro@0.0.7-beta.1] - 2026-12-23
+
+### Changed
+
+- `ProTable` forwards `showOverflowTooltip` to the underlying `DataTable`, so the advanced table gets the same
+  clamped cells and hover tooltip as the plain one (released on its own, root version unchanged)
 
 ## [0.0.12] - 2026-12-10
 

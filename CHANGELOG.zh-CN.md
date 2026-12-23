@@ -3,230 +3,110 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [ew-solid-pro@0.0.7-beta.1] - 2026-12-23
-
-### 变更
-
-- `ProTable` 透传 `showOverflowTooltip` 给底层的 `DataTable`，高级表格也能用上单元格截断与悬停提示
-  （单包独立发布，主包版本不变）
-
-## [0.0.13-beta.12] - 2026-12-23
+## [0.0.13] - 2026-12-23
 
 ### 新增
 
 - `DataTable`：新增 `showOverflowTooltip`，超出的单元格截断为省略号，悬停时才测量并用 `Tooltip`
-  展示完整内容，短文本不会被平白挂上提示；编辑态单元格不参与。整个表格只挂一个提示实例，
-  用虚拟锚点定位到当前单元格。开启后表格切到固定布局，列宽由 `width` 或均分决定。
-  列上的 `TableColumn.showOverflowTooltip` 可以按列覆盖表级开关
-
-## [0.0.13-beta.11] - 2026-12-22
-
-### 变更
-
-- 依赖升级到 `@ew-color-picker/*` 2.0.31
-- `Button`：类名同步改用 vendor 的 `setClassName`，只增删组件自己管理的类，
-  宿主后加的类不会被误删
-- `Button`：`loading` 交给 vendor 处理，由它写入 `aria-busy`、追加 `ewcp-button--loading` 并拦截点击，
-  仍然不写 `disabled`；库内保留 `ew-btn--loading` 作为样式钩子
-
-### 新增
-
-- `Button`：新增 `hostClass`，用于非 plain 形态的宿主 span；按钮整体的布局与定位不必再猜
-  `class` 落在内层按钮还是宿主上。`class` 仍然指向内层按钮（plain 为原生元素）
-
-## [0.0.13-beta.10] - 2026-12-17
-
-### 新增
-
-- `Container`：新增 `size="none"` 纯语义壳，去掉最大宽度、左右内边距与居中约束，只保留渲染标签；
-  卡片内部需要 `as="section"` / `as="article"` 时用它
-- `IconText`：新增图标 + 文字对齐原语（核心组件 91 个），支持 `icon` / `size` / `gap` / `as`；
+  展示完整内容，短文本不会被平白挂上提示；编辑态单元格不参与。整个表格只挂一个提示实例，用虚拟锚点
+  定位到当前单元格。开启后表格切到固定布局，列宽由 `width` 或均分决定，列上的
+  `TableColumn.showOverflowTooltip` 可以按列覆盖表级开关
+- `Button`：新增 `loading`，内置转圈图标、拦住点击并标记 `aria-busy`；它不写 `disabled`，异步提交期间
+  按钮仍保留变体配色。新增 `hostClass` 指向非 plain 形态的宿主 span，按钮整体的布局与定位不必再猜
+  `class` 落在内层按钮还是宿主上（plain 的 `class` 仍指向原生元素）
+- 新增 `Container`：只负责最大宽度、左右内边距与水平居中，等价于 `width: min(1180px, 100% - 32px)`，
+  可嵌套复用；`size="none"` 去掉这些约束只保留渲染标签，供卡片内部 `as="section"` / `as="article"` 使用
+- 新增 `IconText` 图标 + 文字对齐原语（核心组件 91 个），支持 `icon` / `size` / `gap` / `as`；
   图标带 `aria-hidden`，Text / Title 里不必再逐个写 flex 与 gap
-- `InputField`：内置 `clearable` 清空按钮与 `onClear`，清空按输入语义触发
-  `onInput` / `onChange` / `onSelect`；旧的 `options.clearable` 仍然兼容，并从透传选项里剔除，
-  避免同时出现两个按钮
+- `InputField`：内置 `clearable` 清空按钮与 `onClear`，清空按输入语义触发 `onInput` / `onChange` /
+  `onSelect`；旧的 `options.clearable` 仍然兼容，并从透传选项里剔除，避免同时出现两个按钮
 - 受控回调别名：`InputField` / `NumberInput` 新增 `onSelect` 作为 `onChange` 的别名，
   `Select` / `DatePicker` / `TimePicker` / `DateTimePicker` 新增 `onChange` 作为 `onSelect` 的别名；
   `onSelect` 标注为兼容别名，0.1.0 起统一下线
-
-## [0.0.13-beta.9] - 2026-12-17
-
-### 新增
-
-- `Button`：新增 `loading`，内置转圈图标、拦住点击并标记 `aria-busy`；它不写 `disabled`，
-  异步提交期间按钮仍保留变体配色，不会掉进禁用态的灰色
-- `Tabs`：`TabItem.icon` 在文案前渲染图标节点，与 `Menu.icon` 一致；间距复用内容层，
-  不需要额外样式
+- `Tabs`：`TabItem.icon` 在文案前渲染图标节点，与 `Menu.icon` 一致；新增 `keepAlive`，非激活面板保持挂载
+  并用 `hidden` 加内联 `display: none` 隐藏，切换标签后滚动位置、表单输入与内部组件状态不丢失
 - `Modal` / `Drawer`：`title` 由 `string` 放宽到 `JSX.Element`，头部可以放图标或富文本，
   `aria-labelledby` 仍指向标题元素
-- `Text` / `Paragraph`：新增 `size`（`xs` / `sm` / `md` / `lg`），取值来自 `--ew-font-size-*` 令牌，
-  与 `Title.level` 对称；显式传 `inherit` 时仍然以父级为准
-- `Progress`：新增 `strokeWidth`，线性形态控制轨道高度、环形形态控制圆环粗细，
-  优先于 `size` 给出的默认值
-
-## [0.0.13-beta.8] - 2026-12-17
-
-### 新增
-
+- `Text` / `Paragraph`：新增 `size`（`xs` / `sm` / `md` / `lg`），取值来自 `--ew-font-size-*` 令牌；
+  新增 `classList`，与 `Button` / `Switch` / `Segmented` 语义一致；同时透传原生属性，并支持 `as` 切换
+  渲染标签与 `inherit`（颜色、字号、字族、行高全部继承父级）
+- `Progress`：新增 `strokeWidth`，线性形态控制轨道高度、环形形态控制圆环粗细，优先于 `size` 给出的默认值
 - `Flex`：新增 `as`（`div` / `section` / `article` / `header` / `footer` / `aside` / `nav` / `main` /
-  `ul` / `ol` / `li` / `form` / `fieldset`）与 `display`（`flex` / `inline-flex` / `grid` / `inline-grid`），
-  不再只能输出 `<div>` + 内联 `display: flex`；卡片流、统计栅格可以直接当网格容器用，`display` 优先于 `inline`
-- `createForm` 泛型化：`createForm<T>(config)` 从 `initialValues` 推断结构，`values()`、`field(name)`、
-  `setField(name, value)`、`setValues(patch)` 都带出字段类型，未声明的字段名在编译期报错；
-  动态表单仍可传 `FormValues`，`Form` / `FormItem` 用新增的 `AnyFormInstance` 接收任意实例
-- `Icon`：新增 `bulb`、`book`、`graduation-cap`、`puzzle`、`flame`、`trophy` 六个业务语义图标
-- `Icon`：`name` 传入未知图标名时输出开发期告警（同名只提示一次），不再静默渲染空白
-
-### 修复
-
-- `styles/core.css` 补上 vendor 变量桥接（`--ewcp-*` → `--ew-*`）：此前按需引入
-  `styles/core.css` + `components/*.css` 时，`switch` / `tabs` 这类只在按需文件里用到 vendor 类名的组件
-  拿不到桥接，规则在、变量空，表现成「样式只生效一半」。文档（指南 / llms.txt / AI 最佳实践）同步改正：
-  core 已自带桥接，不需要再手动引 `styles/vendor/*`
-
-## [0.0.13-beta.7] - 2026-12-16
-
-### 修复
-
-- 按需引入入口改为扫描 `src/components` 下带 `index.ts` 的目录，不再手写清单：补上此前漏登记的
-  `container`、`markdown`、`scrollbar`、`slider-pro`。这四个组件此前没有 `dist/components/<name>.mjs`，
-  `ew-solid-ui/components/container` 这类子路径无法按需引入，只能从主入口取，会把 `dist/index.mjs`
-  整段作用域（图标表、`Markdown`、`Viewer`、locale）一起打进业务包。
-  Rollup/Vite 实测只取 `Container`：主入口 133.2 kB（gzip 35.2 kB）→ 子路径 1.6 kB（gzip 0.7 kB）
-
-## [0.0.13-beta.6] - 2026-12-16
-
-### 新增
-
-- `Slider`：新增 `formatValue`，右侧读数与 `aria-valuetext` 都走格式化钩子，
-  可直接修掉 `0.1 + 0.2 = 0.30000000000000004` 这类浮点尾巴或拼百分比后缀，不必再在 `value` 上兜底
-- `Typography`：`Text` / `Title` / `Paragraph` 新增 `classList`，与 `Button` / `Switch` / `Segmented`
-  语义一致，两态文字不必先拼 `class` 字符串
-- `Slider`：缺少可访问名称（`ariaLabel`，且不在 `FormItem` 内）时输出开发期告警，避免出现无标签的
-  原生 `range`；文档示例与代码片段同步补上 `ariaLabel`，并把 `/slider` 加入 e2e 无障碍扫描
-
-## [0.0.13-beta.5] - 2026-12-15
-
-### 新增
-
-- `useStorage`：新增 `raw`（`parse: 'auto'` 的简写，用于读取其它子系统写入的裸字符串）与 `silent`
-  （创建实例时不输出解析错误日志，错误仍从 `onError` 取得）；`raw` 与 `parse` 在类型上互斥；
-  明确支持模块作用域初始化
-- `Menu` / `Breadcrumb` / `Tabs`：新增 `onNavigate`，传入后左键点击带 `href` 的项会阻止浏览器默认跳转
-  并回调，修饰键与中键仍然放行，可直接接 `@solidjs/router`
-- `Menu`：新增 `currentPath` 与 `matchPath`，按 `href` 最长前缀自动匹配选中项并写入 `aria-current`，
-  `selectedKey` 优先级最高
-- `Flex`：`direction` / `gap` / `align` / `justify` / `wrap` 支持断点映射（`base / sm / md / lg / xl`），
-  走 CSS 变量与媒体查询，SSR 首屏即正确；标量写法与旧版一样仍是内联样式
-- `Typography`：`Text` / `Title` / `Paragraph` 透传原生属性（`style` / `aria-*` / 事件等），
-  新增 `as` 切换渲染标签与 `inherit`（颜色、字号、字族、行高全部继承父级）
-- 新增 `Container`：只负责最大宽度、左右内边距与水平居中，等价于 `width: min(1180px, 100% - 32px)`，
-  可嵌套复用
+  `ul` / `ol` / `li` / `form` / `fieldset`）与 `display`（`flex` / `inline-flex` / `grid` /
+  `inline-grid`），卡片流与统计栅格可以直接当网格容器用；`direction` / `gap` / `align` / `justify` /
+  `wrap` 支持断点映射（`base / sm / md / lg / xl`），走 CSS 变量与媒体查询，SSR 首屏即正确
+- `Flex` / `Layout` / `List.Item`：接受原生属性并透传到根节点，`ref` / `onClick` / `tabindex` /
+  `aria-*` / `style` 可直接使用，`style` 会与内置布局样式合并
 - `Row`：新增 `templateColumns` / `templateGap`，直通 CSS Grid，支持
   `repeat(auto-fit, minmax(230px, 1fr))` 这类卡片流
+- `createForm` 泛型化：`createForm<T>(config)` 从 `initialValues` 推断结构，`values()`、`field(name)`、
+  `setField(name, value)`、`setValues(patch)` 都带出字段类型，未声明的字段名在编译期报错；动态表单仍可传
+  `FormValues`，`Form` / `FormItem` 用新增的 `AnyFormInstance` 接收任意实例
+- `FormItem` 支持字段自动绑定：传了 `name` 后，`InputField` / `TextareaField` / `Select` / `Checkbox` /
+  `Switch` / `RadioGroup` / `Slider` / `NumberInput` 通过上下文自动读写表单值并在失焦时校验；显式传入
+  `value` / `checked` 时由调用方接管、不再写回表单，组合组件内部控件不会覆盖外层字段。`label` 支持
+  `JSX.Element`，新增 `labelExtra` 插槽渲染在标签行右侧，同时保留 `for={controlId}` 的可访问性
+- `Checkbox` / `Select` / `RadioGroup`：`checked` / `value` / `onChange` 改为可选，便于放在带 `name` 的
+  `FormItem` 里省略受控属性
+- `Menu` / `Breadcrumb` / `Tabs`：新增 `onNavigate`，传入后左键点击带 `href` 的项会阻止浏览器默认跳转并
+  回调，修饰键与中键仍然放行，可直接接 `@solidjs/router`
+- `Menu`：新增 `currentPath` 与 `matchPath`，按 `href` 最长前缀自动匹配选中项并写入 `aria-current`
+  （`selectedKey` 优先级最高）；新增 `ariaCurrent`（默认 `page`）控制该属性，父级菜单项不写，传 `false`
+  可关闭
+- `Menu` / `Tabs`：条目支持 `href` / `target` / `rel`，有 `href` 时渲染原生 `<a>` 并保留 menu / tab
+  语义，新标签打开、右键复制链接与 SEO 都可用；`Menu` 新增 `ariaLabel`
 - `Segmented`：支持字面量泛型 `Segmented<T extends string>`，`onChange` 参数不再需要断言
 - `Statistic`：新增 `layout`，`value-first` 让数值在前、标签在后，DOM 顺序与读屏顺序一致
 - `List` / `List.Item`：新增 `variant="plain"`，去掉包裹层、内边距与分隔线，还原带项目符号的语义清单
 - `ThemeSwitcher`：新增 `size`（预设或数字 px），不再需要改私有变量 `--ew-theme-switcher-size`
+- `Rate`：新增 `size`，数字按 px 写入 `--ew-rate-size`，也接受 rem 等 CSS 长度；新增 `ariaLabel` 给评分组
+  带可访问名称，星星名称改为带单位的「1 星 / 1 Star」，当前分值（含 4.2 这类小数）通过读屏专用文本暴露
+- `Slider`：新增 `formatValue`，右侧读数与 `aria-valuetext` 都走格式化钩子，可直接修掉
+  `0.1 + 0.2 = 0.30000000000000004` 这类浮点尾巴或拼百分比后缀，不必再在 `value` 上兜底
+- `Icon`：新增 `bulb`、`book`、`graduation-cap`、`puzzle`、`flame`、`trophy`、`music`、`disc`、
+  `waveform` 九个业务图标；`name` 传入未知图标名时输出开发期告警（同名只提示一次），不再静默渲染空白
 - `AudioPlayer` / `VideoPlayer`：新增 `onTimeUpdate` / `onPlayingChange` / `onDurationChange` 与
   `controllerRef`（`play` / `pause` / `seek` / `instance`），业务不必再直接操作底层 audio / video
-- `Icon`：新增 `music` / `disc` / `waveform`
+- `Upload`：`customRequest` 的第二个参数提供 `onProgress(percent)` 与 `signal`，进度同步到
+  `UploadFileItem.percent` 与内置 `Progress`；新增 `showFileList`、`trigger`、`headless` 与 `ref`
+  （`open()`），覆盖 headless 与自定义触发区用法
+- 浮层翻转兜底：`useDropUp` 在上下都放不下时改选空间更大的一侧，并把可用高度写到
+  `--ew-dropup-max-height`；日期/时间选择器、select、auto-complete、cascader、tree-select、mentions
+  的面板据此限制高度并内部滚动，不再被视口直接裁切
+- 表单控件：`Select`、`DatePicker` / `DateRangePicker` / `TimePicker` / `TimeRangePicker`、`Checkbox`、
+  `Radio` 支持 `id`（以及相应的 `name` / `value` / `required`），未传时复用 `FormItemContext` 的
+  controlId，点击 `FormItem` 标签即可聚焦或打开对应控件
+- `useStorage`：新增 `raw`（`parse: 'auto'` 的简写，用于读取其它子系统写入的裸字符串）与 `silent`
+  （创建实例时不输出解析错误日志，错误仍从 `onError` 取得）；`raw` 与 `parse` 在类型上互斥
 - `useCopy`：新增 `feedback`，开启后复用 toast 与语言包给出成功提示
 - 构建产物新增 `ew-solid-ui/storage` 与 `ew-solid-ui/headless/*` 子路径，只用某个 hook 时不必引入主包
 
+### 变更
+
+- 依赖升级到 `@ew-color-picker/*` 2.0.31
+- `Button`：类名同步改用 vendor 的 `setClassName`，只增删组件自己管理的类，宿主后加的类不会被误删；
+  `loading` 交给 vendor 处理，由它写入 `aria-busy`、追加 `ewcp-button--loading` 并拦截点击，仍然不写
+  `disabled`，库内保留 `ew-btn--loading` 作为样式钩子
+
 ### 修复
 
+- `styles/core.css` 补上 vendor 变量桥接（`--ewcp-*` → `--ew-*`）：此前按需引入 `styles/core.css` +
+  `components/*.css` 时，`switch` / `tabs` 这类只在按需文件里用到 vendor 类名的组件拿不到桥接，规则在、
+  变量空，表现成「样式只生效一半」
+- 按需引入入口改为扫描 `src/components` 下带 `index.ts` 的目录，不再手写清单：补上此前漏登记的
+  `container`、`markdown`、`scrollbar`、`slider-pro`。这四个组件此前没有 `dist/components/<name>.mjs`，
+  `ew-solid-ui/components/container` 这类子路径无法按需引入，只能从主入口取，会把 `dist/index.mjs` 整段
+  作用域（图标表、`Markdown`、`Viewer`、locale）一起打进业务包；现在子路径只带自己的 1.6 kB
+- `Tabs`：`keepAlive` 的非激活面板在 `hidden` 之外再写内联 `display: none`，业务侧给 `.ew-tabs__panel`
+  设置 `display: flex` 时隐藏面板不会再一起显示；受控 `activeKey` 同步到内核时不再回调 `onChange`，
+  只有点击 / 键盘等用户交互才触发，路由驱动的标签页不会再把当前页面导航回父级
 - `createFullscreen`：目标元素缺失（未挂载、已卸载或选择器未命中）时 `enter()` / `toggle()` 返回带
   `code: 'no-target'` 的 rejected Promise，不再静默通过；只在未传 `target` 时才回退 `documentElement`
-
-### 文档
-
-- 新增「0.0.13 升级对照」：三处刻意保留的破坏性默认值（`useStorage` 解析、`Typography` 默认颜色、
-  `Flex` 内联方向与 gap）逐条给出对应的新 prop
-- 新增 `Container`、`Flex` 断点映射、`Menu` 路径匹配与站内跳转、`Typography` 原生属性 / `as` / `inherit`
-  的文档示例（均带 `since: '0.0.13'`）
-
-## [0.0.13-beta.4] - 2026-12-15
-
-### 新增
-
-- `FormItem` 支持字段自动绑定：传了 `name` 后，`InputField` / `TextareaField` / `Select` / `Checkbox` /
-  `Switch` / `RadioGroup` / `Slider` / `NumberInput` 通过上下文自动读写表单值并在失焦时校验，
-  无需再手写 `value` 与 `onChange`；显式传入 `value` / `checked` 时由调用方接管、不再写回表单，
-  组合组件内部控件不会覆盖外层字段
-- `Checkbox` / `Select` / `RadioGroup` 的 `checked` / `value` / `onChange` 改为可选，便于放在带 `name`
-  的 `FormItem` 里省略受控属性
-
-### 文档
-
-- 新增「字段自动绑定」示例，更新 `FormItem.name` 说明
-
-## [0.0.13-beta.3] - 2026-12-15
-
-### 新增
-
-- `Menu`：新增 `ariaCurrent`（默认 `page`），选中项写入 `aria-current`，父级菜单项不写，传 `false` 可关闭
-- `Rate`：新增 `ariaLabel`，评分组带可访问名称；星星名称改为「1 星 / 1 Star」带单位，当前分值（含 4.2 这类小数）通过读屏专用文本暴露
-
-### 修复
-
-- `Tabs`：`keepAlive` 的非激活面板在 `hidden` 之外再写内联 `display: none`，业务侧给 `.ew-tabs__panel` 设置
-  `display: flex` 时隐藏面板不会再一起显示
-
-### 文档
-
-- 补充 `Tabs` 面板隐藏机制、`Menu` 的 `ariaCurrent` 与 `Rate` 的 `ariaLabel` / 星星名称说明
-
-## [0.0.13-beta.2] - 2026-12-14
-
-### 新增
-
-- `Tabs`：新增 `keepAlive`，非激活面板保持挂载并用 `hidden` 隐藏，切换标签后滚动位置、表单输入与
-  内部组件状态不丢失，`tabindex` 只留给当前面板
-- `Rate`：新增 `size`，数字按 px 写入 `--ew-rate-size`，也接受 rem 等 CSS 长度，不同业务尺寸不必再
-  各自维护一套类
-- `Flex` / `Layout` / `List.Item`：接受原生属性并透传到根节点，`ref` / `onClick` / `tabindex` /
-  `aria-*` / `style` 可直接使用，`style` 会与内置布局样式合并
-
-### 修复
-
-- 弹层层级：`Modal` / `Drawer` 共用的 `useModal` 增加层级栈，多层叠加时只有最上层响应 `Esc`，
-  抽屉内再打开确认框不会再一起关闭
-- 弹层焦点：`Tab` / `Shift+Tab` 在当前层内循环，焦点不再落到 `body`，与 `role="dialog"` /
-  `aria-modal="true"` 保持一致
-
-### 文档
-
-- 补充 `Flex` / `Layout` / `List.Item` 原生属性透传、`Layout` 的 `bare` 仍保留 flex 横排（块级布局需
-  覆盖 `display`）、`Tabs` 的 `keepAlive`、`Rate` 的 `size`，以及弹层层级与焦点循环行为
-
-## [0.0.13-beta.1] - 2026-12-10
-
-### 新增
-
-- `Upload`：`customRequest` 的第二个参数提供 `onProgress(percent)` 与 `signal`，进度同步到
-  `UploadFileItem.percent` 与内置 `Progress`；移除文件或卸载组件会中止请求，取消后状态收敛回
-  `ready`。新增 `showFileList`、`trigger`、`headless` 与 `ref`（`open()`），覆盖 headless 与自定义
-  触发区用法；文档补充进度/取消、headless 示例，以及受控 `files` 下 `maxCount` 只统计组件自身列表的说明
-- `Menu` / `Tabs`：条目支持 `href` / `target` / `rel`，有 `href` 时渲染原生 `<a>` 并保留
-  menu / tab 语义，新标签打开、右键复制链接与 SEO 都可用；`Menu` 新增 `ariaLabel`；文档补充
-  「路由导航 + 外链 + 命令项混排」写法
-- 浮层翻转兜底：`useDropUp` 在上下都放不下时改选空间更大的一侧，并把可用高度写到
-  `--ew-dropup-max-height`；日期/时间选择器、select、auto-complete、cascader、tree-select、
-  mentions 的面板据此限制高度并内部滚动，不再被视口直接裁切
-- 表单控件：`Select`、`DatePicker` / `DateRangePicker` / `TimePicker` / `TimeRangePicker`、
-  `Checkbox`、`Radio` 支持 `id`（以及相应的 `name` / `value` / `required`），未传时复用
-  `FormItemContext` 的 controlId，点击 `FormItem` 标签即可聚焦或打开对应控件
-- `FormItem`：`label` 支持 `JSX.Element`，新增 `labelExtra` 插槽渲染在标签行右侧
-  （space-between），用于「朗读」「复制」这类操作，同时保留 `for={controlId}` 的可访问性
-
-### 修复
-
-- `Tabs`：受控 `activeKey` 同步到内核时不再回调 `onChange`，只有点击 / 键盘等用户交互才触发，
-  路由驱动的标签页不会再把当前页面导航回父级
+- 弹层层级：`Modal` / `Drawer` 共用的 `useModal` 增加层级栈，多层叠加时只有最上层响应 `Esc`，抽屉内再
+  打开确认框不会再一起关闭；`Tab` / `Shift+Tab` 在当前层内循环，焦点不再落到 `body`
 - `Upload`：取消或卸载后若适配器 reject 则退回 `ready`，若请求已成功返回 URL 则保留完成状态与地址，
-  避免重复上传；卸载时未完成的 `beforeUpload` 不再回填列表；`headless` 同样不渲染内置列表；
-  纯文本 `trigger` 渲染为可聚焦按钮，Enter / Space 可打开选择框
+  避免重复上传；卸载时未完成的 `beforeUpload` 不再回填列表；`headless` 同样不渲染内置列表；纯文本
+  `trigger` 渲染为可聚焦按钮，Enter / Space 可打开选择框
 - `Select`：展开时比较上下空间，下方不足时改为向上展开并写入对应的 `--ew-dropup-max-height`，
   页面滚动或视口变化后重新测量
 - `FormItem`：内部控件传显式 `id` 时标签的 `for` 跟随它；`RadioGroup` 选项 id 保持唯一，组容器用
@@ -235,6 +115,25 @@
 - `Checkbox` / `Switch`：实例签名改为逐字段比较，`undefined` 与空字符串不再被视为相同；`Checkbox`
   的 SSR 静态输出保留显式 `value=""`
 - 浮层面板统一 `box-sizing: border-box`，`--ew-dropup-max-height` 约束外框，不再被内边距与边框撑出视口
+
+### 文档
+
+- 新增「0.0.13 升级对照」：三处刻意保留的破坏性默认值（`useStorage` 解析、`Typography` 默认颜色、
+  `Flex` 内联方向与 gap）逐条给出对应的新 prop
+- 新增 `Container`、`Flex` 断点映射、`Menu` 路径匹配与站内跳转、`Typography` 原生属性 / `as` /
+  `inherit` 的文档示例（均带 `since: '0.0.13'`），以及「字段自动绑定」示例与 `FormItem.name` 说明更新
+- 补充 `Tabs` 面板隐藏机制与 `keepAlive`、`Menu` 的 `ariaCurrent`、`Rate` 的 `ariaLabel` / `size` 与星星
+  名称、`Flex` / `Layout` / `List.Item` 原生属性透传、`Layout` 的 `bare` 仍保留 flex 横排（块级布局需
+  覆盖 `display`），以及弹层层级与焦点循环行为
+- 文档（指南 / llms.txt / AI 最佳实践）统一说明 `styles/core.css` 已自带桥接，不需要再手动引
+  `styles/vendor/*`
+
+## [ew-solid-pro@0.0.7-beta.1] - 2026-12-23
+
+### 变更
+
+- `ProTable` 透传 `showOverflowTooltip` 给底层的 `DataTable`，高级表格也能用上单元格截断与悬停提示
+  （单包独立发布，主包版本不变）
 
 ## [0.0.12] - 2026-12-10
 
