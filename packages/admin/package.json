@@ -45,7 +45,7 @@
   "peerDependencies": {
     "@solidjs/router": "^0.15.0",
     "echarts": "^5.5.0 || ^6.0.0",
-    "ew-solid-bits": "^0.0.6-beta.1",
+    "ew-solid-bits": "^0.0.6",
     "ew-solid-charts": "^0.0.4",
     "ew-solid-pro": ">=0.0.6 <0.1.0",
     "ew-solid-ui": ">=0.0.8 <0.1.0",
