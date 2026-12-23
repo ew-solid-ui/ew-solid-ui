@@ -292,6 +292,8 @@ describe('Button', () => {
     const button = getByRole('button')
 
     expect(button.getAttribute('aria-busy')).toBe('true')
+    // 2.0.31 起 loading 由 vendor 写入 ewcp-button--loading / Since 2.0.31 the vendor writes ewcp-button--loading
+    expect(button.classList.contains('ewcp-button--loading')).toBe(true)
     expect(container.querySelector('.ew-btn__loading')).toBeTruthy()
     // loading 不写 disabled，避免按钮掉进禁用态灰色 / loading does not set disabled, so the variant colors survive
     expect(button).toHaveProperty('disabled', false)
@@ -334,5 +336,19 @@ describe('Button', () => {
     expect(button.classList.contains('ew-btn--loading')).toBe(true)
     fireEvent.click(button)
     expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('hostClass 落宿主 span，class 仍落内层按钮', () => {
+    const { container } = render(() => (
+      <Button hostClass="host-layout" class="inner-cta">
+        保存
+      </Button>
+    ))
+    const host = container.querySelector('.ew-btn-host') as HTMLElement
+    const button = container.querySelector('.ewcp-button') as HTMLElement
+
+    expect(host.classList.contains('host-layout')).toBe(true)
+    expect(button.classList.contains('inner-cta')).toBe(true)
+    expect(button.classList.contains('host-layout')).toBe(false)
   })
 })

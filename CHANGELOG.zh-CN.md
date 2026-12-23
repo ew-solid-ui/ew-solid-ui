@@ -3,6 +3,21 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.13-beta.11] - 2026-12-22
+
+### 变更
+
+- 依赖升级到 `@ew-color-picker/*` 2.0.31
+- `Button`：类名同步改用 vendor 的 `setClassName`，只增删组件自己管理的类，
+  宿主后加的类不会被误删
+- `Button`：`loading` 交给 vendor 处理，由它写入 `aria-busy`、追加 `ewcp-button--loading` 并拦截点击，
+  仍然不写 `disabled`；库内保留 `ew-btn--loading` 作为样式钩子
+
+### 新增
+
+- `Button`：新增 `hostClass`，用于非 plain 形态的宿主 span；按钮整体的布局与定位不必再猜
+  `class` 落在内层按钮还是宿主上。`class` 仍然指向内层按钮（plain 为原生元素）
+
 ## [0.0.13-beta.10] - 2026-12-17
 
 ### 新增

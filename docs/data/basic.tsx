@@ -1870,11 +1870,11 @@ const types = ['default', 'secondary', 'success', 'warning', 'danger'] as const
         },
       },
       {
-        name: 'class / contentClass',
+        name: 'class / hostClass / contentClass',
         type: 'string',
         desc: {
-          zh: 'class 落根元素；contentClass 落非 plain 形态的内容包裹层（.ew-btn__content），plain 没有内容层',
-          en: 'class lands on the root; contentClass lands on the content wrapper (.ew-btn__content) of non-plain variants, while plain has no content layer',
+          zh: 'class 落内层按钮（plain 落原生元素）；hostClass 落非 plain 的宿主 span，用于整体布局与定位；contentClass 落内容包裹层（.ew-btn__content），plain 没有宿主与内容层（hostClass 为 0.0.13 新增）',
+          en: 'class lands on the inner button (the native element for plain); hostClass lands on the host span of non-plain variants for whole-button layout; contentClass lands on the content wrapper (.ew-btn__content); plain has neither host nor content layer (hostClass added in 0.0.13)',
         },
       },
       {
