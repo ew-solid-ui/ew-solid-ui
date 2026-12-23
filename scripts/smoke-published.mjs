@@ -66,6 +66,24 @@ const pack = (dir, pkg) => {
   return join(workDir, `${pkg.name.replace('@', '').replace('/', '-')}-${pkg.version}.tgz`)
 }
 
+/**
+ * 生态包的仓库版本可能停在尚未验证完的预发布号（例如单独发布的 pro 0.0.7-beta.1），
+ * 预发布号不满足主包 peer 里的稳定区间，npm 会直接 ERESOLVE；稳定版发完冒烟时改用它已发布的 latest。
+ * A companion may sit on an unfinished prerelease (such as pro 0.0.7-beta.1); prereleases never satisfy
+ * the stable peer range of the root package, so npm fails with ERESOLVE. Smoke against its published
+ * latest instead when validating a stable release.
+ */
+const stableCompanionVersion = async (name, version) => {
+  if (!version.includes('-')) return version
+  const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}`, {
+    headers: { 'cache-control': 'no-cache' },
+  })
+  const latest = response.ok ? (await response.json())['dist-tags']?.latest : undefined
+  if (!latest) fail(`${name} 的 latest 版本查不到 / cannot resolve the latest tag of ${name}`)
+  console.log(`smoke: ${name}@${version} 是预发布，改用已发布的 ${latest}`)
+  return latest
+}
+
 const fail = message => {
   throw new Error(message)
 }
@@ -92,15 +110,21 @@ try {
     skinsSpec = pack(join(rootDir, 'packages/ew-solid-press-theme/skins'), skinsPkg)
   } else {
     await waitForRegistry(uiPkg.name, uiPkg.version)
-    await waitForRegistry(proPkg.name, proPkg.version)
-    await waitForRegistry(pressPkg.name, pressPkg.version)
-    await waitForRegistry(minimalPkg.name, minimalPkg.version)
-    await waitForRegistry(skinsPkg.name, skinsPkg.version)
+    // 生态包若停在预发布号，冒烟改用其已发布的 latest，避免与主包的稳定 peer 区间冲突
+    // Companions on a prerelease fall back to their published latest so the stable peer range still matches
+    const proVersion = await stableCompanionVersion(proPkg.name, proPkg.version)
+    const pressVersion = await stableCompanionVersion(pressPkg.name, pressPkg.version)
+    const minimalVersion = await stableCompanionVersion(minimalPkg.name, minimalPkg.version)
+    const skinsVersion = await stableCompanionVersion(skinsPkg.name, skinsPkg.version)
+    await waitForRegistry(proPkg.name, proVersion)
+    await waitForRegistry(pressPkg.name, pressVersion)
+    await waitForRegistry(minimalPkg.name, minimalVersion)
+    await waitForRegistry(skinsPkg.name, skinsVersion)
     uiSpec = `${uiPkg.name}@${uiPkg.version}`
-    proSpec = `${proPkg.name}@${proPkg.version}`
-    pressSpec = `${pressPkg.name}@${pressPkg.version}`
-    minimalSpec = `${minimalPkg.name}@${minimalPkg.version}`
-    skinsSpec = `${skinsPkg.name}@${skinsPkg.version}`
+    proSpec = `${proPkg.name}@${proVersion}`
+    pressSpec = `${pressPkg.name}@${pressVersion}`
+    minimalSpec = `${minimalPkg.name}@${minimalVersion}`
+    skinsSpec = `${skinsPkg.name}@${skinsVersion}`
   }
 
   console.log(`smoke: ${uiSpec} + ${proSpec} + ${pressSpec} + ${minimalSpec} + ${skinsSpec}`)
