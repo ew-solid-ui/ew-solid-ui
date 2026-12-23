@@ -1,11 +1,12 @@
 import { For, Show, createMemo, createSignal, type JSX } from 'solid-js'
-import { isNumber } from '@ew-color-picker/utils'
+import { isNumber, isTextTruncated } from '@ew-color-picker/utils'
 import { useLocale } from '../../locale'
 import { createVirtualizer } from '../../headless/createVirtualizer'
 import { cn } from '../../utils/cn'
 import { Button } from '../button'
 import { Checkbox } from '../checkbox'
 import { Icon } from '../icon'
+import { Tooltip } from '../tooltip'
 
 export type TableSortOrder = 'asc' | 'desc'
 
@@ -39,6 +40,12 @@ export interface TableColumn<T> {
   sorter?: boolean | ((a: T, b: T) => number)
   /** 编辑态下该列渲染的控件 / Control rendered in this column while editing */
   renderEditor?: (row: T, context: TableEditorContext<T>) => JSX.Element
+  /**
+   * 单元格溢出时省略并显示提示，覆盖表级 showOverflowTooltip（0.0.13 新增）
+   * Clamp the cell and reveal a tooltip on overflow; overrides the table-level
+   * showOverflowTooltip (added in 0.0.13)
+   */
+  showOverflowTooltip?: boolean
 }
 
 export interface DataTableProps<T> {
@@ -93,6 +100,14 @@ export interface DataTableProps<T> {
     /** 上下额外渲染的行数，默认 3 / Extra rows rendered above and below, defaults to 3 */
     overscan?: number
   }
+  /**
+   * 单元格内容溢出时省略，并在悬停时显示提示，默认关闭。
+   * 开启后表格切到固定布局，列宽由 width 或均分决定；列上的同名选项可单独覆盖（0.0.13 新增）
+   * Clamp overflowing cells and reveal a tooltip on hover; off by default. Enabling it switches
+   * the table to a fixed layout, so widths come from width or an even split; a column-level
+   * switch overrides it per column (added in 0.0.13)
+   */
+  showOverflowTooltip?: boolean
   class?: string
 }
 
@@ -255,11 +270,48 @@ export function DataTable<T>(props: DataTableProps<T>) {
     }
   }
 
+  /** 列级开关优先，缺省跟随表级设置 / A column-level switch wins, otherwise the table-level setting applies */
+  const usesOverflowTooltip = (column: TableColumn<T>) =>
+    column.showOverflowTooltip ?? props.showOverflowTooltip ?? false
+
+  /** 任一列显式开启也要切到固定布局，否则省略号不会生效 / Any column-level enable also needs the fixed layout, otherwise the ellipsis never kicks in */
+  const tableUsesOverflowTooltip = () =>
+    Boolean(props.showOverflowTooltip) ||
+    columns().some(column => column.showOverflowTooltip === true)
+
+  /**
+   * 悬停时才测量：只有内容真的溢出才弹出提示，短文本不打扰。
+   * 判定复用 utils 的 isTextTruncated，它用 Range 宽度比较，规避了 Firefox 下 scrollWidth 的已知偏差。
+   * 整个表格只挂一个 Tooltip，用虚拟锚点定位到当前单元格，避免每个单元格都建实例。
+   * Measure on hover so only really overflowing cells pop a tooltip. Detection reuses utils'
+   * isTextTruncated, which compares Range widths and avoids the known Firefox scrollWidth bug.
+   * The table mounts a single Tooltip and anchors it to the hovered cell, so cells never own instances.
+   */
+  const [overflowTip, setOverflowTip] = createSignal<{ anchor: HTMLElement; text: string }>()
+
+  const revealOverflowTip: JSX.EventHandler<HTMLSpanElement, PointerEvent> = event => {
+    const element = event.currentTarget
+    const text = (element.textContent ?? '').trim()
+    setOverflowTip(text && isTextTruncated(element) ? { anchor: element, text } : undefined)
+  }
+
+  const hideOverflowTip = () => setOverflowTip(undefined)
+
   const renderCell = (column: TableColumn<T>, flat: FlatRow<T>, index: number) => {
     if (props.editable && isEditing(flat.key) && column.renderEditor) {
       return column.renderEditor(drafts()[flat.key] ?? flat.row, editorContext(flat.row, flat.key, column))
     }
-    return cellContent(column, flat.row, index)
+    const content = cellContent(column, flat.row, index)
+    if (!usesOverflowTooltip(column)) return content
+    return (
+      <span
+        class="ew-table__ellipsis"
+        onPointerEnter={revealOverflowTip}
+        onPointerLeave={hideOverflowTip}
+      >
+        {content}
+      </span>
+    )
   }
 
   const toggleExpand = (key: string) => {
@@ -298,7 +350,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
         ref={el => setViewportEl(el)}
         style={props.virtual ? { height: `${props.virtual.height}px`, 'overflow-y': 'auto' } : undefined}
       >
-        <table class={cn('ew-table__table', virtualEnabled() && 'ew-table__table--virtual')}>
+        <table
+          class={cn(
+            'ew-table__table',
+            virtualEnabled() && 'ew-table__table--virtual',
+            tableUsesOverflowTooltip() && 'ew-table__table--ellipsis',
+          )}
+        >
           <thead>
             <tr>
               <Show when={props.selectable}>
@@ -468,6 +526,18 @@ export function DataTable<T>(props: DataTableProps<T>) {
       </div>
       <Show when={!props.loading && props.data.length === 0}>
         <div class="ew-table__empty">{props.emptyText ?? t.table.empty}</div>
+      </Show>
+      <Show when={tableUsesOverflowTooltip()}>
+        <Tooltip
+          content={overflowTip()?.text}
+          visible={Boolean(overflowTip())}
+          placement="top"
+          hostStyle={{ display: 'contents' }}
+          options={{
+            virtualTriggering: true,
+            virtualRef: overflowTip()?.anchor ?? null,
+          }}
+        />
       </Show>
     </div>
   )

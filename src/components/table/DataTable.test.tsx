@@ -1,7 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@solidjs/testing-library'
+import { isTextTruncated } from '@ew-color-picker/utils'
 import { InputField } from '../field'
 import { DataTable, type TableColumn } from './DataTable'
+
+// jsdom 没有布局，溢出判定交给 mock；真实实现来自 utils 的 isTextTruncated
+// jsdom has no layout, so the overflow check is mocked; the real one is utils' isTextTruncated
+vi.mock('@ew-color-picker/utils', async importOriginal => {
+  const actual = await importOriginal<typeof import('@ew-color-picker/utils')>()
+  return { ...actual, isTextTruncated: vi.fn(() => false) }
+})
 
 interface Row {
   id: string
@@ -200,5 +208,55 @@ describe('DataTable', () => {
     expect(queryByText('标题 0')).toBeNull()
     expect(getByText('标题 50')).toBeTruthy()
     expect(container.querySelectorAll('.ew-table__row')).toHaveLength(8)
+  })
+
+  it('showOverflowTooltip 给单元格加省略容器并切换固定布局', () => {
+    const { container } = render(() => (
+      <DataTable columns={columns} data={rows} rowKey={row => row.id} showOverflowTooltip />
+    ))
+
+    expect(container.querySelector('.ew-table__table--ellipsis')).toBeTruthy()
+    // 两个数据列 × 2 行 / Two data columns across two rows
+    expect(container.querySelectorAll('.ew-table__ellipsis')).toHaveLength(4)
+  })
+
+  it('列级 showOverflowTooltip 只包裹该列，并可覆盖表级设置', () => {
+    const mixed: TableColumn<Row>[] = [
+      { key: 'title', title: '标题', field: 'title', showOverflowTooltip: true },
+      { key: 'status', title: '状态', field: 'status', showOverflowTooltip: false },
+    ]
+    const { container } = render(() => (
+      <DataTable columns={mixed} data={rows} rowKey={row => row.id} showOverflowTooltip />
+    ))
+
+    const firstRow = container.querySelector('.ew-table__row') as HTMLElement
+    const cells = firstRow.querySelectorAll('.ew-table__td')
+    expect(cells[0].querySelector('.ew-table__ellipsis')).toBeTruthy()
+    expect(cells[1].querySelector('.ew-table__ellipsis')).toBeNull()
+  })
+
+  it('只有真正溢出时才弹出 Tooltip', async () => {
+    const { container } = render(() => (
+      <DataTable columns={columns} data={rows} rowKey={row => row.id} showOverflowTooltip />
+    ))
+    const cell = container.querySelector('.ew-table__ellipsis') as HTMLSpanElement
+    const truncated = vi.mocked(isTextTruncated)
+    // persistent 默认为 true，隐藏后节点保留，只摘掉 visible 类 / persistent defaults to true, so hiding only drops the visible class
+    const popper = () => document.body.querySelector('.ew-tooltip-popper')
+    const visiblePopper = () => document.body.querySelector('.ewcp-tooltip--visible')
+
+    truncated.mockReturnValue(false)
+    fireEvent.pointerEnter(cell)
+    await Promise.resolve()
+    expect(popper()).toBeNull()
+
+    truncated.mockReturnValue(true)
+    fireEvent.pointerEnter(cell)
+    await Promise.resolve()
+    expect(visiblePopper()?.textContent).toContain('作品一')
+
+    fireEvent.pointerLeave(cell)
+    await Promise.resolve()
+    expect(visiblePopper()).toBeNull()
   })
 })
