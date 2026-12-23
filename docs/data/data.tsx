@@ -264,6 +264,35 @@ function TableEditableDemo() {
   )
 }
 
+function TableOverflowDemo() {
+  const t = useDocT()
+  const longText = t(
+    'A deliberately long work title that keeps going so the cell has to clamp it with an ellipsis and reveal the full text on hover',
+    '一段故意写得很长的作品标题，宽度不够时截断为省略号，悬停后再显示完整内容',
+  )
+  const rows: ArticleRow[] = createRows(t)
+    .slice(0, 3)
+    .map((row, index) => ({ ...row, title: `${row.title} · ${longText} ${index + 1}` }))
+
+  return (
+    <DataTable
+      columns={[
+        { key: 'title', title: t('Title', '标题'), field: 'title', width: '260px' },
+        {
+          key: 'status',
+          title: t('Status', '状态'),
+          width: '120px',
+          render: row => <StatusBadge label={row.status} tone={row.tone} />,
+        },
+        { key: 'updated', title: t('Updated at', '更新时间'), field: 'updated', width: '160px' },
+      ]}
+      data={rows}
+      rowKey={row => row.id}
+      showOverflowTooltip
+    />
+  )
+}
+
 function TableVirtualDemo() {
   const t = useDocT()
   const rows: ArticleRow[] = Array.from({ length: 2000 }, (_, index) => ({
@@ -4190,6 +4219,24 @@ const columns: TableColumn<Row>[] = [
 />`,
       },
       {
+        title: { zh: '单元格溢出提示', en: 'Overflow tooltip' },
+        since: '0.0.13',
+        desc: {
+          zh: 'showOverflowTooltip 让超出的单元格截断为省略号，悬停时才测量并写入原生 title；也可以只给某一列开启，列上的同名选项会覆盖表级设置。',
+          en: 'showOverflowTooltip clamps overflowing cells and writes a native title only while hovering, measured on demand. Enable it per column to override the table-level switch.',
+        },
+        demo: () => <TableOverflowDemo />,
+        code: `import { DataTable, StatusBadge, type TableColumn } from 'ew-solid-ui'
+
+const columns: TableColumn<Row>[] = [
+  { key: 'title', title: 'Title', field: 'title', width: '260px' },
+  { key: 'status', title: 'Status', width: '120px', render: row => <StatusBadge label={row.status} /> },
+  { key: 'updated', title: 'Updated at', field: 'updated', width: '160px' },
+]
+
+<DataTable columns={columns} data={rows} rowKey={row => row.id} showOverflowTooltip />`,
+      },
+      {
         title: { zh: '树形表格', en: 'Tree table' },
         since: '0.0.6',
         desc: {
@@ -4309,6 +4356,15 @@ const columns: TableColumn<Row>[] = [
         name: 'virtual',
         type: '{ height, rowHeight, overscan? }',
         desc: { zh: '固定行高虚拟滚动 + 表头吸顶', en: 'Fixed-row-height virtualization with a sticky header' },
+      },
+      {
+        name: 'showOverflowTooltip',
+        type: 'boolean',
+        default: 'false',
+        desc: {
+          zh: '单元格溢出时截断并在悬停显示提示；开启后表格切到固定布局，列宽由 width 或均分决定，列上的同名选项可单独覆盖（0.0.13 新增）',
+          en: 'Clamp overflowing cells and reveal a tooltip on hover; switches to a fixed layout so widths come from width or an even split, and a column-level switch overrides it (added in 0.0.13)',
+        },
       },
     ],
   },

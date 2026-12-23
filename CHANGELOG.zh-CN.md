@@ -3,6 +3,14 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.13-beta.12] - 2026-12-23
+
+### 新增
+
+- `DataTable`：新增 `showOverflowTooltip`，超出的单元格截断为省略号，并只在悬停时测量、写入原生
+  `title`，短文本不会被平白挂上提示；编辑态单元格不参与。开启后表格切到固定布局，列宽由 `width`
+  或均分决定。列上的 `TableColumn.showOverflowTooltip` 可以按列覆盖表级开关
+
 ## [0.0.13-beta.11] - 2026-12-22
 
 ### 变更

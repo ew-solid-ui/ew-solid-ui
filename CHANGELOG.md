@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.13-beta.12] - 2026-12-23
+
+### Added
+
+- `DataTable`: new `showOverflowTooltip` clamps overflowing cells with an ellipsis and writes a native
+  `title` measured on hover, so short cells never get a redundant tooltip; edited cells are left alone.
+  Turning it on switches the table to a fixed layout, so widths come from `width` or an even split.
+  `TableColumn.showOverflowTooltip` overrides the table-level switch per column
+
 ## [0.0.13-beta.11] - 2026-12-22
 
 ### Changed

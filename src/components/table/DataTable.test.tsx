@@ -201,4 +201,45 @@ describe('DataTable', () => {
     expect(getByText('标题 50')).toBeTruthy()
     expect(container.querySelectorAll('.ew-table__row')).toHaveLength(8)
   })
+
+  it('showOverflowTooltip 给单元格加省略容器并切换固定布局', () => {
+    const { container } = render(() => (
+      <DataTable columns={columns} data={rows} rowKey={row => row.id} showOverflowTooltip />
+    ))
+
+    expect(container.querySelector('.ew-table__table--ellipsis')).toBeTruthy()
+    // 两个数据列 × 2 行 / Two data columns across two rows
+    expect(container.querySelectorAll('.ew-table__ellipsis')).toHaveLength(4)
+  })
+
+  it('列级 showOverflowTooltip 只包裹该列，并可覆盖表级设置', () => {
+    const mixed: TableColumn<Row>[] = [
+      { key: 'title', title: '标题', field: 'title', showOverflowTooltip: true },
+      { key: 'status', title: '状态', field: 'status', showOverflowTooltip: false },
+    ]
+    const { container } = render(() => (
+      <DataTable columns={mixed} data={rows} rowKey={row => row.id} showOverflowTooltip />
+    ))
+
+    const firstRow = container.querySelector('.ew-table__row') as HTMLElement
+    const cells = firstRow.querySelectorAll('.ew-table__td')
+    expect(cells[0].querySelector('.ew-table__ellipsis')).toBeTruthy()
+    expect(cells[1].querySelector('.ew-table__ellipsis')).toBeNull()
+  })
+
+  it('只有真正溢出时才写入原生 title', () => {
+    const { container } = render(() => (
+      <DataTable columns={columns} data={rows} rowKey={row => row.id} showOverflowTooltip />
+    ))
+    const cell = container.querySelector('.ew-table__ellipsis') as HTMLSpanElement
+
+    Object.defineProperty(cell, 'scrollWidth', { value: 120, configurable: true })
+    Object.defineProperty(cell, 'clientWidth', { value: 200, configurable: true })
+    fireEvent.pointerEnter(cell)
+    expect(cell.getAttribute('title')).toBeNull()
+
+    Object.defineProperty(cell, 'scrollWidth', { value: 320, configurable: true })
+    fireEvent.pointerEnter(cell)
+    expect(cell.getAttribute('title')).toBe('作品一')
+  })
 })

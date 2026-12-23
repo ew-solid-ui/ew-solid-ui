@@ -45,6 +45,18 @@
   vertical-align: middle;
 }
 
+/* 溢出提示：固定布局才能让省略号真正生效 / Overflow tooltip: only a fixed layout makes the ellipsis effective */
+.ew-table__table--ellipsis {
+  table-layout: fixed;
+}
+
+.ew-table__ellipsis {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ew-table__row:last-child .ew-table__td {
   border-bottom: none;
 }

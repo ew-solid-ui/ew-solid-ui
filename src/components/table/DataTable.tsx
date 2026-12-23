@@ -39,6 +39,12 @@ export interface TableColumn<T> {
   sorter?: boolean | ((a: T, b: T) => number)
   /** 编辑态下该列渲染的控件 / Control rendered in this column while editing */
   renderEditor?: (row: T, context: TableEditorContext<T>) => JSX.Element
+  /**
+   * 单元格溢出时省略并显示提示，覆盖表级 showOverflowTooltip（0.0.13 新增）
+   * Clamp the cell and reveal a tooltip on overflow; overrides the table-level
+   * showOverflowTooltip (added in 0.0.13)
+   */
+  showOverflowTooltip?: boolean
 }
 
 export interface DataTableProps<T> {
@@ -93,6 +99,14 @@ export interface DataTableProps<T> {
     /** 上下额外渲染的行数，默认 3 / Extra rows rendered above and below, defaults to 3 */
     overscan?: number
   }
+  /**
+   * 单元格内容溢出时省略，并在悬停时显示提示，默认关闭。
+   * 开启后表格切到固定布局，列宽由 width 或均分决定；列上的同名选项可单独覆盖（0.0.13 新增）
+   * Clamp overflowing cells and reveal a tooltip on hover; off by default. Enabling it switches
+   * the table to a fixed layout, so widths come from width or an even split; a column-level
+   * switch overrides it per column (added in 0.0.13)
+   */
+  showOverflowTooltip?: boolean
   class?: string
 }
 
@@ -255,11 +269,42 @@ export function DataTable<T>(props: DataTableProps<T>) {
     }
   }
 
+  /** 列级开关优先，缺省跟随表级设置 / A column-level switch wins, otherwise the table-level setting applies */
+  const usesOverflowTooltip = (column: TableColumn<T>) =>
+    column.showOverflowTooltip ?? props.showOverflowTooltip ?? false
+
+  /** 任一列显式开启也要切到固定布局，否则省略号不会生效 / Any column-level enable also needs the fixed layout, otherwise the ellipsis never kicks in */
+  const tableUsesOverflowTooltip = () =>
+    Boolean(props.showOverflowTooltip) ||
+    columns().some(column => column.showOverflowTooltip === true)
+
+  /**
+   * 悬停时才测量：内容真的溢出才写原生 title，未溢出则移除，
+   * 避免给短文本平白挂上提示
+   * Measure on hover and set the native title only when the cell really overflows, otherwise
+   * remove it, so short cells never get a redundant tooltip.
+   */
+  const revealOverflowTitle: JSX.EventHandler<HTMLSpanElement, PointerEvent> = event => {
+    const element = event.currentTarget
+    const text = (element.textContent ?? '').trim()
+    if (text && element.scrollWidth > element.clientWidth) {
+      element.title = text
+      return
+    }
+    element.removeAttribute('title')
+  }
+
   const renderCell = (column: TableColumn<T>, flat: FlatRow<T>, index: number) => {
     if (props.editable && isEditing(flat.key) && column.renderEditor) {
       return column.renderEditor(drafts()[flat.key] ?? flat.row, editorContext(flat.row, flat.key, column))
     }
-    return cellContent(column, flat.row, index)
+    const content = cellContent(column, flat.row, index)
+    if (!usesOverflowTooltip(column)) return content
+    return (
+      <span class="ew-table__ellipsis" onPointerEnter={revealOverflowTitle}>
+        {content}
+      </span>
+    )
   }
 
   const toggleExpand = (key: string) => {
@@ -298,7 +343,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
         ref={el => setViewportEl(el)}
         style={props.virtual ? { height: `${props.virtual.height}px`, 'overflow-y': 'auto' } : undefined}
       >
-        <table class={cn('ew-table__table', virtualEnabled() && 'ew-table__table--virtual')}>
+        <table
+          class={cn(
+            'ew-table__table',
+            virtualEnabled() && 'ew-table__table--virtual',
+            tableUsesOverflowTooltip() && 'ew-table__table--ellipsis',
+          )}
+        >
           <thead>
             <tr>
               <Show when={props.selectable}>
