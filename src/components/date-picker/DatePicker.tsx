@@ -13,7 +13,7 @@ export interface DatePickerProps {
   /** 值格式 YYYY-MM-DD / Value format YYYY-MM-DD */
   value: string
   onSelect: (value: string) => void
-  /** onSelect 的兼容别名，0.1.0 起统一为 onChange / Compatibility alias for onSelect, unified in 0.1.0 */
+  /** onSelect 的兼容别名，与它同步触发 / Compatibility alias for onSelect, fired together with it */
   onChange?: (value: string) => void
   /** 触发器按钮的 id；未传时复用 FormItemContext 的 controlId / Trigger button id; falls back to the FormItemContext controlId */
   id?: string
@@ -271,7 +271,7 @@ export interface TimePickerProps {
   /** 值格式 HH:mm / Value format HH:mm */
   value: string
   onSelect: (value: string) => void
-  /** onSelect 的兼容别名，0.1.0 起统一为 onChange / Compatibility alias for onSelect, unified in 0.1.0 */
+  /** onSelect 的兼容别名，与它同步触发 / Compatibility alias for onSelect, fired together with it */
   onChange?: (value: string) => void
   /** 触发器按钮的 id；未传时复用 FormItemContext 的 controlId / Trigger button id; falls back to the FormItemContext controlId */
   id?: string
@@ -430,7 +430,7 @@ export interface DateTimePickerProps {
   /** 值格式 YYYY-MM-DDTHH:mm / Value format YYYY-MM-DDTHH:mm */
   value: string
   onSelect: (value: string) => void
-  /** onSelect 的兼容别名，0.1.0 起统一为 onChange / Compatibility alias for onSelect, unified in 0.1.0 */
+  /** onSelect 的兼容别名，与它同步触发 / Compatibility alias for onSelect, fired together with it */
   onChange?: (value: string) => void
   /** 日期触发器按钮的 id；时间触发器自动追加 -time，未传时复用 FormItemContext / Date trigger id; the time trigger gets a -time suffix, falls back to the FormItemContext */
   id?: string

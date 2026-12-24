@@ -32,7 +32,7 @@
   `onSelect`；旧的 `options.clearable` 仍然兼容，并从透传选项里剔除，避免同时出现两个按钮
 - 受控回调别名：`InputField` / `NumberInput` 新增 `onSelect` 作为 `onChange` 的别名，
   `Select` / `DatePicker` / `TimePicker` / `DateTimePicker` 新增 `onChange` 作为 `onSelect` 的别名；
-  `onSelect` 标注为兼容别名，0.1.0 起统一下线
+  两个名字同步触发，暂不设下线时间（0.1.x 留给 solid-js 2.x 适配）
 - `Tabs`：`TabItem.icon` 在文案前渲染图标节点，与 `Menu.icon` 一致；新增 `keepAlive`，非激活面板保持挂载
   并用 `hidden` 加内联 `display: none` 隐藏，切换标签后滚动位置、表单输入与内部组件状态不丢失
 - `Modal` / `Drawer`：`title` 由 `string` 放宽到 `JSX.Element`，头部可以放图标或富文本，
