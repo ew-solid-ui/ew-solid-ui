@@ -65,6 +65,8 @@ export default defineDocsConfig({
         nav: [
           { text: '指南', link: '/guide/overview' },
           { text: '组件', link: '/components/button' },
+          { text: '博客', link: '/blog' },
+          { text: '更新日志', link: '/changelog' },
         ],
         sidebar: {
           '/guide/': [
@@ -87,6 +89,8 @@ export default defineDocsConfig({
             },
           ],
           '/components/': 'auto',
+          '/blog': 'auto',
+          '/changelog': [{ text: '更新日志', items: [{ text: '更新日志', link: '/changelog' }] }],
         },
       },
     },
@@ -95,6 +99,8 @@ export default defineDocsConfig({
     nav: [
       { text: 'Guide', link: '/guide/overview' },
       { text: 'Components', link: '/components/button' },
+      { text: 'Blog', link: '/blog' },
+      { text: 'Changelog', link: '/changelog' },
     ],
     sidebar: {
       '/guide/': [
@@ -117,6 +123,8 @@ export default defineDocsConfig({
         },
       ],
       '/components/': 'auto',
+      '/blog': 'auto',
+      '/changelog': [{ text: 'Changelog', items: [{ text: 'Changelog', link: '/changelog' }] }],
     },
     search: {},
     footer: {

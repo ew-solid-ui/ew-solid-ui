@@ -275,12 +275,16 @@ export const createDocsPlugin = (config: ResolvedDocsConfig, options: DocsPlugin
     },
 
     async transform(_code, id) {
-      const cleanId = id.split('?')[0]
-      if (!cleanId.endsWith('.md') || !isInside(cleanId, config.srcDir)) return null
-      const source = await readFile(cleanId, 'utf-8')
+      // 带查询串的请求（?raw / ?url）留给 Vite 自己处理，否则 Markdown 会被编译成页面模块，
+      // 调用方拿不到字符串默认导出
+      // Requests carrying a query (?raw / ?url) go back to Vite; otherwise the Markdown would be
+      // compiled into a page module and the caller gets no string default export
+      if (id.includes('?')) return null
+      if (!id.endsWith('.md') || !isInside(id, config.srcDir)) return null
+      const source = await readFile(id, 'utf-8')
       // frontmatter 只作为页面元信息，不参与 Markdown 渲染
       const compiled = await compileMarkdown(matter(source).content, config.markdown, {
-        file: `/${relative(config.root, cleanId).split(sep).join('/')}`,
+        file: `/${relative(config.root, id).split(sep).join('/')}`,
         plugins: config.plugins,
       })
       return { code: compiled.code, map: null }

@@ -14,6 +14,7 @@ import {
   Sidebar,
 } from 'ew-solid-press-theme-ew-solid-ui'
 import { DocLangContext } from '../docs/demo-i18n'
+import './blog.css'
 
 export { Aside, ComponentPage, DocPage, Footer, Home, Nav, NotFound, PageLayout, Search, Sidebar }
 
