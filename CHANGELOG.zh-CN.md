@@ -3,6 +3,16 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14] - 2026-12-24
+
+### 修复
+
+- `ThemeProvider`：明暗选择现在能在刷新后保留。此前 vendor 管理器固定用 `mode: 'light'` 构造，而
+  `ThemeManager` 会把这个值写回持久化状态，导致切到深色的页面刷新后变回浅色；现在只有迁移旧版存储时
+  才传 `mode`，其余情况以存储里的选择为准
+- `ThemeProvider`：深色只以 `data-ew-dark` 为准。手写 `data-theme`（文档站导航以前的做法）会被
+  Provider 的 effect 覆盖，宿主应通过 `setMode()` / `setTheme()` 切换明暗
+
 ## [0.0.13] - 2026-12-23
 
 ### 新增

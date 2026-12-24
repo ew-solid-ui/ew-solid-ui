@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14] - 2026-12-24
+
+### Fixed
+
+- `ThemeProvider`: the light-dark choice now survives a reload. The vendor manager was always created
+  with `mode: 'light'` and `ThemeManager` writes that over the persisted state, so a page switched to
+  dark came back light after refreshing. `mode` is only passed when a legacy storage value is migrated;
+  otherwise the stored choice wins
+- `ThemeProvider`: `data-ew-dark` is now the only source of truth for dark mode. Writing `data-theme`
+  by hand (as the docs theme nav used to) is overwritten by the provider's effect, so shells should
+  toggle brightness through `setMode()` / `setTheme()`
+
 ## [0.0.13] - 2026-12-23
 
 ### Added
