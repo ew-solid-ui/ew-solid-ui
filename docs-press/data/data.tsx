@@ -1,1 +1,0 @@
-../../docs/data/data.tsx

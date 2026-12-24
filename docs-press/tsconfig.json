@@ -4,5 +4,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["ew-solid-press.config.ts", "content/**/*.tsx", "data/**/*.tsx"]
+  "include": ["ew-solid-press.config.ts", "theme.tsx", "content/**/*.tsx"]
 }

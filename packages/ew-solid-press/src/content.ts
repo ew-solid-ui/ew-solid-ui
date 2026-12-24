@@ -6,7 +6,18 @@ import { createSlugger } from './slug'
 
 const MD_EXT = /\.md$/i
 const TSX_EXT = /\.tsx$/i
-const ENTRY_ID = /^\s{2,}id:\s*['"]([\w-]+)['"]/gm
+const ENTRY_ID = /^\s{2,}id:\s*['"]([\w-]+)['"]/
+/**
+ * 条目的 id 之后应当能看到 DocEntry 的其他字段。demo 代码里也常出现 `id: 'like'` 这类
+ * 写法（播放器自定义按钮、表格行数据、高亮器配置），只认 id 会把它们误当成组件条目，
+ * 生成一堆空路由，因此要求后续 12 行内出现 group / desc / demo / props / more 之一。
+ * An entry should declare other DocEntry fields right after its id. Demo code often contains
+ * `id: 'like'` too (player custom controls, table rows, highlighter config), and taking every id
+ * would create empty routes, so require one of group / desc / demo / props / more within the next
+ * twelve non-empty lines.
+ */
+const ENTRY_FIELD = /^\s*(?:group|desc|demo|props|more):/
+const ENTRY_LOOKAHEAD = 12
 
 const walk = (dir: string, result: string[] = []): string[] => {
   for (const name of readdirSync(dir)) {
@@ -59,9 +70,21 @@ const resolveRoutePath = (localeBase: string, relativePath: string): string => {
 }
 
 const scanComponentIds = (file: string): string[] => {
-  const source = readFileSync(file, 'utf-8')
+  const lines = readFileSync(file, 'utf-8').split('\n')
   const ids = new Set<string>()
-  for (const match of source.matchAll(ENTRY_ID)) ids.add(match[1])
+  for (let index = 0; index < lines.length; index++) {
+    const match = lines[index].match(ENTRY_ID)
+    if (!match) continue
+    let seen = 0
+    for (let next = index + 1; next < lines.length && seen < ENTRY_LOOKAHEAD; next++) {
+      if (!lines[next].trim()) continue
+      seen += 1
+      if (ENTRY_FIELD.test(lines[next])) {
+        ids.add(match[1])
+        break
+      }
+    }
+  }
   return [...ids]
 }
 

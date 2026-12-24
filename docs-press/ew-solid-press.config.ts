@@ -18,7 +18,7 @@ export default defineDocsConfig({
   srcDir: 'content',
   outDir: 'dist',
   siteUrl: process.env.EW_SOLID_PRESS_SITE_URL ?? 'https://ew-solid-ui.github.io/ew-solid-ui/',
-  theme: 'ew-solid-press-theme-ew-solid-ui',
+  theme: { entry: './theme.tsx' },
   // 直接引用组件库源码：与服务端渲染构建时的编译条件保持一致
   // Point the aliases at the library sources so the SSR build compiles them the same way
   vite: {
@@ -37,12 +37,15 @@ export default defineDocsConfig({
       ],
     },
     server: {
-      // data/ 下是软链到 docs/data 的文件 / data/ holds symlinks into docs/data
+      // 组件数据与组件库源码都在 docs-press 之外，dev 需要放行整个仓库
+      // Component data and library sources live outside docs-press, so allow the whole repo in dev
       fs: { allow: [repoRoot] },
     },
   },
   componentDocs: {
-    dataDir: 'data',
+    // 直接指向现有文档站的组件数据，不复制代码，也不做软链
+    // Point at the existing docs data directly: no copies, no symlinks
+    dataDir: '../docs/data',
     routePrefix: '/components/',
   },
   // ew-message 的 ESM 产物是 .js 且没有 type: module，SSG 时被当成 CJS 加载会直接报错，
