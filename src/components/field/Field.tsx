@@ -102,7 +102,7 @@ export interface InputFieldProps extends FieldCommonProps {
   onClear?: () => void
   onInput?: (value: string, event: Event) => void
   onChange?: (value: string, event: Event) => void
-  /** onChange 的兼容别名，0.1.0 起统一为 onChange / Compatibility alias for onChange, unified in 0.1.0 */
+  /** onChange 的兼容别名，与它同步触发 / Compatibility alias for onChange, fired together with it */
   onSelect?: (value: string, event: Event) => void
   onFocus?: (event: FocusEvent) => void
   onBlur?: (event: FocusEvent) => void

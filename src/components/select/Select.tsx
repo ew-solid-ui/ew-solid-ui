@@ -44,7 +44,7 @@ export interface SelectProps {
   id?: string
   placeholder?: string
   onSelect?: (value: string) => void
-  /** onSelect 的兼容别名，0.1.0 起统一为 onChange / Compatibility alias for onSelect, unified in 0.1.0 */
+  /** onSelect 的兼容别名，与它同步触发 / Compatibility alias for onSelect, fired together with it */
   onChange?: (value: string) => void
   disabled?: boolean
   size?: 'sm' | 'md' | 'lg'

@@ -4138,8 +4138,8 @@ const [value, setValue] = createSignal('')
         name: 'onSelect',
         type: '(value: string, event: Event) => void',
         desc: {
-          zh: 'onChange 的兼容别名，两者同步触发；0.1.0 起统一为 onChange',
-          en: 'Compatibility alias for onChange, fired together with it; unified to onChange in 0.1.0',
+          zh: 'onChange 的兼容别名，两者同步触发',
+          en: 'Compatibility alias for onChange, fired together with it',
         },
       },
       {
@@ -4419,8 +4419,8 @@ const [open, setOpen] = createSignal(false)
         name: 'onChange',
         type: '(value: string) => void',
         desc: {
-          zh: 'onSelect 的兼容别名，两者同步触发；0.1.0 起统一为 onChange（0.0.13-beta.10 新增）',
-          en: 'Compatibility alias for onSelect, fired together with it; unified to onChange in 0.1.0 (added in 0.0.13-beta.10)',
+          zh: 'onSelect 的兼容别名，两者同步触发（0.0.13-beta.10 新增）',
+          en: 'Compatibility alias for onSelect, fired together with it (added in 0.0.13-beta.10)',
         },
       },
       { name: 'placeholder', type: 'string', desc: { zh: '占位文案', en: 'Placeholder' } },
@@ -4521,8 +4521,8 @@ const [value, setValue] = createSignal('2026-12-01T09:30')
         name: 'onChange',
         type: '(value: string) => void',
         desc: {
-          zh: 'onSelect 的兼容别名，两者同步触发；0.1.0 起统一为 onChange（0.0.13-beta.10 新增）',
-          en: 'Compatibility alias for onSelect, fired together with it; unified to onChange in 0.1.0 (added in 0.0.13-beta.10)',
+          zh: 'onSelect 的兼容别名，两者同步触发（0.0.13-beta.10 新增）',
+          en: 'Compatibility alias for onSelect, fired together with it (added in 0.0.13-beta.10)',
         },
       },
       {
@@ -5113,8 +5113,8 @@ const [amount, setAmount] = createSignal(1234567)
         name: 'onSelect',
         type: '(value: number | null, info) => void',
         desc: {
-          zh: 'onChange 的兼容别名，两者同步触发；0.1.0 起统一为 onChange（0.0.13-beta.10 新增）',
-          en: 'Compatibility alias for onChange, fired together with it; unified to onChange in 0.1.0 (added in 0.0.13-beta.10)',
+          zh: 'onChange 的兼容别名，两者同步触发（0.0.13-beta.10 新增）',
+          en: 'Compatibility alias for onChange, fired together with it (added in 0.0.13-beta.10)',
         },
       },
       {

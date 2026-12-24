@@ -55,7 +55,7 @@ export interface NumberInputProps {
   /** 受控值；null 表示空 / Controlled value; null means empty */
   value?: number | null
   onChange?: (value: number | null, info: InputNumberChangeInfo) => void
-  /** onChange 的兼容别名，0.1.0 起统一为 onChange / Compatibility alias for onChange, unified in 0.1.0 */
+  /** onChange 的兼容别名，与它同步触发 / Compatibility alias for onChange, fired together with it */
   onSelect?: (value: number | null, info: InputNumberChangeInfo) => void
   min?: number
   max?: number

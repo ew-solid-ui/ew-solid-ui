@@ -39,7 +39,7 @@ All notable changes to this project are documented in this file. Versions follow
   forwarded options so only one button renders
 - Controlled callback aliases: `InputField` / `NumberInput` gain `onSelect` as an alias of `onChange`,
   while `Select` / `DatePicker` / `TimePicker` / `DateTimePicker` gain `onChange` as an alias of
-  `onSelect`; the `onSelect` names are documented as compatibility aliases and will be removed in 0.1.0
+  `onSelect`; both names fire together and no removal date is set (0.1.x is reserved for solid-js 2.x)
 - `Tabs`: `TabItem.icon` places an `<Icon />` before the label, consistent with `Menu.icon`; new `keepAlive`
   keeps inactive panels mounted and hides them with `hidden` plus an inline `display: none`, so scroll
   position, form input and inner component state survive tab switches
