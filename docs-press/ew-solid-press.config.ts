@@ -63,11 +63,29 @@ export default defineDocsConfig({
       base: '/zh/',
       themeConfig: {
         nav: [
-          { text: '指南', link: '/guide/pilot' },
+          { text: '指南', link: '/guide/overview' },
           { text: '组件', link: '/components/button' },
         ],
         sidebar: {
-          '/guide/': [{ text: '指南', items: [{ text: '试点说明', link: '/guide/pilot' }] }],
+          '/guide/': [
+            {
+              text: '指南',
+              items: [
+                { text: '介绍', link: '/guide/overview' },
+                { text: '文档框架 ew-solid-press', link: '/guide/press' },
+                { text: '主题', link: '/guide/theme' },
+                { text: 'JSON Schema 表单', link: '/guide/json-schema-form' },
+                { text: '后台方案', link: '/guide/admin' },
+                { text: 'CLI 脚手架', link: '/guide/cli' },
+                { text: 'Headless 无头逻辑', link: '/guide/headless' },
+                { text: 'AI 最佳实践', link: '/guide/ai-best-practices' },
+              ],
+            },
+            {
+              text: '试点',
+              items: [{ text: '试点说明', link: '/guide/pilot' }],
+            },
+          ],
           '/components/': 'auto',
         },
       },
@@ -75,11 +93,29 @@ export default defineDocsConfig({
   },
   themeConfig: {
     nav: [
-      { text: 'Guide', link: '/guide/pilot' },
+      { text: 'Guide', link: '/guide/overview' },
       { text: 'Components', link: '/components/button' },
     ],
     sidebar: {
-      '/guide/': [{ text: 'Guide', items: [{ text: 'What this pilot checks', link: '/guide/pilot' }] }],
+      '/guide/': [
+        {
+          text: 'Guide',
+          items: [
+            { text: 'Introduction', link: '/guide/overview' },
+            { text: 'Docs framework ew-solid-press', link: '/guide/press' },
+            { text: 'Themes', link: '/guide/theme' },
+            { text: 'JSON Schema Form', link: '/guide/json-schema-form' },
+            { text: 'Admin', link: '/guide/admin' },
+            { text: 'CLI scaffold', link: '/guide/cli' },
+            { text: 'Headless', link: '/guide/headless' },
+            { text: 'AI best practices', link: '/guide/ai-best-practices' },
+          ],
+        },
+        {
+          text: 'Pilot',
+          items: [{ text: 'What this pilot checks', link: '/guide/pilot' }],
+        },
+      ],
       '/components/': 'auto',
     },
     search: {},
