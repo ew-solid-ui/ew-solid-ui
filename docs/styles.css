@@ -2409,3 +2409,106 @@ pre {
 .demo-chat-box .ew-field {
   flex: 1;
 }
+
+/* ---------- 版本博客 / Version blog ---------- */
+
+.doc-blog {
+  margin-top: 4px;
+}
+
+/* 卡片内的版本号与日期同一行 / Version badge and date share one line inside the card */
+.doc-blog__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ew-muted);
+  font-size: 12px;
+}
+
+.doc-blog__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.doc-blog__card h3 {
+  margin: 0;
+  margin-top: 2px;
+  color: var(--ew-ink);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.doc-blog__more {
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--ew-accent);
+  font-size: 12px;
+}
+
+/* 文章正文：结构像更新日志，但字号更松、可读性优先 / Article body: changelog structure with looser type */
+.doc-article h2 {
+  margin: 30px 0 10px;
+  font-size: 19px;
+}
+
+.doc-article h2:first-child {
+  margin-top: 4px;
+}
+
+.doc-article h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.doc-article ul,
+.doc-article ol {
+  padding-left: 20px;
+  color: var(--ew-ink-soft);
+  line-height: 1.8;
+}
+
+.doc-article li + li {
+  margin-top: 6px;
+}
+
+.doc-article p {
+  color: var(--ew-ink-soft);
+  line-height: 1.8;
+}
+
+.doc-article code {
+  padding: 1px 5px;
+  border-radius: var(--ew-radius-sm);
+  background: var(--ew-fill);
+  font-size: 12px;
+}
+
+.doc-article a {
+  color: var(--ew-accent);
+}
+
+/* 上一篇 / 下一篇 / Newer and older post links */
+.doc-blog__pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 36px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ew-line);
+  font-size: 13px;
+}
+
+.doc-blog__pager a {
+  color: var(--ew-accent);
+  text-decoration: none;
+}
+
+.doc-blog__pager-next {
+  margin-left: auto;
+  text-align: right;
+}

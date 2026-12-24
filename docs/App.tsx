@@ -30,6 +30,7 @@ import { CliGuide } from './pages/CliGuide'
 import { HeadlessGuide } from './pages/HeadlessGuide'
 import { AiBestPracticesGuide } from './pages/AiBestPractices'
 import { Changelog } from './pages/Changelog'
+import { Blog } from './pages/Blog'
 import { Chat } from './pages/Chat'
 import { ComponentsGallery, Home } from './pages/Home'
 import { Playground } from './pages/Playground'
@@ -42,14 +43,15 @@ import { VERSION } from './version'
 import './styles.css'
 
 /* ------------------------------------------------------------------ *
- * 极简 hash 路由：#/en/button、#/zh/playground
+ * 极简 hash 路由：#/en/button、#/zh/playground、#/zh/blog/0.0.13
  * 默认英文（Solid 用户以海外为主），中文作为第二语言
+ * 页面名允许多段，斜杠后全部保留，供博客这类「列表 + 详情」共用一个入口
  * ------------------------------------------------------------------ */
 
 const parseRoute = (): { lang: Lang; page: string } => {
   const raw = (typeof location === 'undefined' ? '' : location.hash).replace(/^#\/?/, '')
-  const [langRaw, pageRaw] = raw.split('/')
-  return { lang: langRaw === 'zh' ? 'zh' : 'en', page: pageRaw || 'home' }
+  const [langRaw, ...rest] = raw.split('/')
+  return { lang: langRaw === 'zh' ? 'zh' : 'en', page: rest.join('/') || 'home' }
 }
 
 const toHash = (lang: Lang, page: string) => `#/${lang}/${page}`
@@ -223,6 +225,7 @@ const GUIDE_NAV: GuideNavItem[] = [
   { id: 'ai-best-practices', zh: 'AI 最佳实践', en: 'AI best practices', icon: 'bookmark' },
   { id: 'i18n', zh: '国际化', en: 'i18n', icon: 'link' },
   { id: 'playground', zh: 'Playground', en: 'Playground', icon: 'edit' },
+  { id: 'blog', zh: '版本博客', en: 'Blog', icon: 'bookmark' },
   { id: 'changelog', zh: '更新日志', en: 'Changelog', icon: 'history' },
   { id: 'github', zh: 'GitHub 源码', en: 'GitHub source', icon: 'github', href: GITHUB_URL },
   // 已经在国内镜像时不再重复展示指向自身的入口
@@ -249,6 +252,9 @@ function Shell(props: {
   const t = (zh: string, en: string) => (props.lang === 'zh' ? zh : en)
 
   const entry = createMemo(() => findEntry(props.page))
+  // 详情页（如 blog/0.0.13）按第一段匹配导航与 404 判断
+  // Detail routes such as blog/0.0.13 match the nav and 404 check on their first segment
+  const pageRoot = () => props.page.split('/')[0]
   const go = (page: string) => {
     setMenuOpen(false)
     props.navigate(props.lang, page)
@@ -339,7 +345,7 @@ function Shell(props: {
                 <Button
                   variant="ghost"
                   size="sm"
-                  class={`doc-sidebar__link${props.page === item.id ? ' is-active' : ''}`}
+                  class={`doc-sidebar__link${pageRoot() === item.id ? ' is-active' : ''}`}
                   onClick={() => go(item.id)}
                 >
                   <Icon name={item.icon} size="sm" />
@@ -358,7 +364,7 @@ function Shell(props: {
                     <Button
                       variant="ghost"
                       size="sm"
-                      class={`doc-sidebar__link${props.page === item.id ? ' is-active' : ''}`}
+                      class={`doc-sidebar__link${pageRoot() === item.id ? ' is-active' : ''}`}
                       onClick={() => go(item.id)}
                     >
                       {pick(item.name, props.lang)}
@@ -426,12 +432,15 @@ function Shell(props: {
         <Show when={props.page === 'changelog'}>
           <Changelog lang={props.lang} />
         </Show>
+        <Show when={pageRoot() === 'blog'}>
+          <Blog lang={props.lang} slug={props.page.split('/')[1]} />
+        </Show>
         <Show when={entry()}>
           {current => <ComponentPage entry={current()} lang={props.lang} />}
         </Show>
         <Show
           when={
-            !entry() && !(guidePages as readonly string[]).includes(props.page)
+            !entry() && !(guidePages as readonly string[]).includes(pageRoot())
           }
         >
           <div class="doc-page">
