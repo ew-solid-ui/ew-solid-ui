@@ -1,5 +1,5 @@
-import { For, Show, createSignal, onMount } from 'solid-js'
-import { Button, Icon } from 'ew-solid-ui'
+import { For, Show } from 'solid-js'
+import { Button, Icon, useTheme } from 'ew-solid-ui'
 import { alternateLocalePath, localeLink, normalizePath, useDocs, withBase } from 'ew-solid-press/runtime'
 
 /**
@@ -10,23 +10,17 @@ import { alternateLocalePath, localeLink, normalizePath, useDocs, withBase } fro
  */
 export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
   const docs = useDocs()
-  const [dark, setDark] = createSignal(false)
-  const darkTheme = (): string => docs.themeConfig.darkTheme ?? 'dark'
+  const theme = useTheme()
+  const dark = (): boolean => theme.isDark()
 
-  onMount(() => {
-    setDark(document.documentElement.dataset.theme === darkTheme())
-  })
-
+  /**
+   * 明暗交给 ew-solid-ui 的主题上下文：它同时维护 data-theme / data-ew-dark 与持久化，
+   * 直接写 document.documentElement.dataset.theme 会被主题 effect 覆盖回去。
+   * Brightness goes through ew-solid-ui's theme context: it owns data-theme / data-ew-dark and
+   * persistence, while writing documentElement.dataset.theme directly gets overwritten by it.
+   */
   const toggleTheme = (): void => {
-    const next = !dark()
-    setDark(next)
-    if (next) document.documentElement.dataset.theme = darkTheme()
-    else delete document.documentElement.dataset.theme
-    try {
-      localStorage.setItem('ew-solid-press-theme', next ? 'dark' : 'light')
-    } catch {
-      /* 忽略隐私模式下的存储异常 */
-    }
+    theme.setMode(dark() ? 'light' : 'dark')
   }
 
   const logo = () => docs.themeConfig.logo

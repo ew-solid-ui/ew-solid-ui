@@ -1,0 +1,6 @@
+{
+  "name": "@ew-solid-ui/docs-press",
+  "private": true,
+  "type": "module",
+  "description": "ew-solid-press pilot build of the ew-solid-ui docs site"
+}

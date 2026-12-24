@@ -1581,7 +1581,9 @@ function DropdownDisabledDemo() {
 function DropdownVirtualDemo() {
   const t = useDocT()
   const [open, setOpen] = createSignal(false)
-  const [origin, setOrigin] = createSignal(DOMRect.fromRect())
+  // 初始矩形自己构造：服务端渲染时没有 DOMRect / Build the empty rect by hand, DOMRect is missing under SSR
+  const emptyRect = { x: 0, y: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0 } as DOMRect
+  const [origin, setOrigin] = createSignal<DOMRect>(emptyRect)
   const anchor = { getBoundingClientRect: () => origin() }
 
   const showAt = (event: MouseEvent) => {
@@ -3677,7 +3679,8 @@ const items = [
 import { Dropdown, toast } from 'ew-solid-ui'
 
 const [open, setOpen] = createSignal(false)
-const [origin, setOrigin] = createSignal(DOMRect.fromRect())
+const emptyRect = { x: 0, y: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0 } as DOMRect
+const [origin, setOrigin] = createSignal<DOMRect>(emptyRect)
 const anchor = { getBoundingClientRect: () => origin() }
 
 const showAt = (event: MouseEvent) => {

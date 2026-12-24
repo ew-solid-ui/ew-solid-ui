@@ -2,6 +2,7 @@ import { For, Index, Show, createEffect, createMemo, createSignal, onCleanup, sp
 import { clamp, isFunction, isNumber, isShallowObject, isString, off, on } from '@ew-color-picker/utils'
 import { Tooltip, type TooltipPlacement } from '../tooltip'
 import { cn } from '../../utils/cn'
+import { canUseDOM } from '../../utils/dom'
 
 export type SliderProValue = number | number[]
 export type SliderProOrientation = 'horizontal' | 'vertical'
@@ -431,7 +432,11 @@ export function SliderPro(props: SliderProProps) {
     return (config?.kind === 'handle' && config.index === index) || hoverIndex() === index
   }
 
-  onCleanup(detachWindow)
+  // 服务端渲染也会执行 onCleanup，而那里没有 window，只在浏览器侧解绑
+  // SSR runs onCleanup too, where window does not exist, so only detach in the browser
+  onCleanup(() => {
+    if (canUseDOM()) detachWindow()
+  })
 
   return (
     <div

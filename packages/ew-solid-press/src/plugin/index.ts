@@ -73,9 +73,14 @@ const themeRuntimeDeps = (config: ResolvedDocsConfig): string[] => {
     const file = resolveFromRoot(config.root, `${theme}/package.json`)
     const pkg = JSON.parse(readFileSync(file, 'utf-8')) as {
       dependencies?: Record<string, string>
-      peerDependencies?: Record<string, string>
     }
-    return [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.peerDependencies ?? {})].filter(
+    // peerDependencies 由宿主应用提供，通常还会被 aliases 指到源码；把它们塞进预构建会让
+    // esbuild 绕开 Solid 插件去编译 JSX（浏览器里报 "React is not defined"），也会复制单例，
+    // 所以只预构建主题自己的 dependencies。
+    // Peers are provided by the host app and are commonly aliased to sources. Pre-bundling them
+    // makes esbuild compile JSX without the Solid plugin ("React is not defined") and duplicates
+    // modules, so only the theme's own dependencies are included.
+    return Object.keys(pkg.dependencies ?? {}).filter(
       name => name !== 'ew-solid-press' && name !== 'solid-js',
     )
   } catch {
@@ -197,7 +202,12 @@ export const createDocsPlugin = (config: ResolvedDocsConfig, options: DocsPlugin
       const userVite = config.vite as Record<string, unknown>
       const userSsr = (userVite.ssr ?? {}) as Record<string, unknown>
       const userSsrResolve = (userSsr.resolve ?? {}) as Record<string, unknown>
+      // 站点页面与主题都用包名引入 runtime；若被外置，SSR 时会加载到另一份实例，
+      // 报「useDocs must be used inside <DocsProvider>」。框架自身永远参与打包。
+      // Pages and themes import the runtime by package name; externalising it gives SSR a
+      // second module instance and breaks useDocs. Always bundle the framework itself.
       const noExternal = [
+        'ew-solid-press',
         ...config.ssr.noExternal,
         ...((userSsr.noExternal as string[] | undefined) ?? []),
       ]
@@ -265,12 +275,16 @@ export const createDocsPlugin = (config: ResolvedDocsConfig, options: DocsPlugin
     },
 
     async transform(_code, id) {
-      const cleanId = id.split('?')[0]
-      if (!cleanId.endsWith('.md') || !isInside(cleanId, config.srcDir)) return null
-      const source = await readFile(cleanId, 'utf-8')
+      // 带查询串的请求（?raw / ?url）留给 Vite 自己处理，否则 Markdown 会被编译成页面模块，
+      // 调用方拿不到字符串默认导出
+      // Requests carrying a query (?raw / ?url) go back to Vite; otherwise the Markdown would be
+      // compiled into a page module and the caller gets no string default export
+      if (id.includes('?')) return null
+      if (!id.endsWith('.md') || !isInside(id, config.srcDir)) return null
+      const source = await readFile(id, 'utf-8')
       // frontmatter 只作为页面元信息，不参与 Markdown 渲染
       const compiled = await compileMarkdown(matter(source).content, config.markdown, {
-        file: `/${relative(config.root, cleanId).split(sep).join('/')}`,
+        file: `/${relative(config.root, id).split(sep).join('/')}`,
         plugins: config.plugins,
       })
       return { code: compiled.code, map: null }

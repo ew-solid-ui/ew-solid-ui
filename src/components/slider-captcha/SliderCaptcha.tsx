@@ -209,11 +209,12 @@ export function SliderCaptcha(props: SliderCaptchaProps) {
 
   onMount(() => {
     void load()
-  })
-
-  onCleanup(() => {
-    detach()
-    scheduler.cancel()
+    // 清理跟着 onMount 注册，服务端不执行 onMount，也就不会碰 window
+    // Register the cleanup with onMount: the server never runs onMount, so window stays untouched
+    onCleanup(() => {
+      detach()
+      scheduler.cancel()
+    })
   })
 
   const percent = () => (max() ? (offset() / max()) * 100 : 0)

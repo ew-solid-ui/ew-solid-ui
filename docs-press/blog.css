@@ -1,0 +1,68 @@
+/**
+ * 博客与更新日志用的少量站点样式，全部走 ew-solid-ui 的设计令牌，跟随主题切换。
+ * A little site CSS for the blog and changelog, built on ew-solid-ui tokens so it follows themes.
+ */
+.ew-blog {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ew-blog__lead {
+  margin: 0;
+  color: var(--ew-muted);
+  line-height: 1.7;
+}
+
+.ew-blog__grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.ew-blog__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--ew-line);
+  border-radius: var(--ew-radius-lg, 14px);
+  background: var(--ew-card);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.ew-blog__card:hover {
+  border-color: var(--ew-accent);
+  transform: translateY(-2px);
+}
+
+.ew-blog__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ew-muted);
+}
+
+.ew-blog__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ew-accent-soft, rgba(0, 0, 0, 0.06));
+  color: var(--ew-accent);
+  font-weight: 600;
+}
+
+.ew-blog__desc {
+  color: var(--ew-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.ew-blog__more {
+  margin-top: auto;
+  color: var(--ew-accent);
+  font-size: 13px;
+  font-weight: 600;
+}

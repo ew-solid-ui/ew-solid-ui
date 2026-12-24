@@ -522,12 +522,13 @@ export function ProDutyRoster(props: ProDutyRosterProps) {
     document.addEventListener('mousedown', handleDocumentMouseDown)
     document.addEventListener('keydown', handleKeydown)
     window.addEventListener('resize', closeEditor)
-  })
-
-  onCleanup(() => {
-    document.removeEventListener('mousedown', handleDocumentMouseDown)
-    document.removeEventListener('keydown', handleKeydown)
-    window.removeEventListener('resize', closeEditor)
+    // 清理必须留在 onMount 内：服务端渲染也会执行 onCleanup，那里没有 document
+    // Keep the cleanup inside onMount: SSR also runs onCleanup, where document does not exist
+    onCleanup(() => {
+      document.removeEventListener('mousedown', handleDocumentMouseDown)
+      document.removeEventListener('keydown', handleKeydown)
+      window.removeEventListener('resize', closeEditor)
+    })
   })
 
   const badgeOf = (shift: ProDutyRosterShift) =>

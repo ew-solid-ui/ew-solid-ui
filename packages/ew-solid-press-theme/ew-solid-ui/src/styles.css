@@ -392,12 +392,12 @@ pre {
   color: var(--shiki-light, inherit);
 }
 
-/* 暗色模式由 ew-solid-ui 的 ink 主题令牌接管 */
-[data-theme='ink'] .shiki {
+/* 暗色由 ew-solid-ui 主题上下文的 data-ew-dark 标记（ink 等深色预设同样带这个属性） */
+[data-ew-dark] .shiki {
   background: var(--shiki-dark-bg, #1c1915) !important;
 }
 
-[data-theme='ink'] .shiki span {
+[data-ew-dark] .shiki span {
   color: var(--shiki-dark, inherit);
 }
 

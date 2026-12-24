@@ -35,7 +35,11 @@ const createRoute = (root: string) => {
   write(root, 'content/en/guide/nested/child.md', '# Child Page\n')
   write(root, 'content/en/about.tsx', 'export default () => null\n')
   write(root, 'content/zh/index.md', '---\ntitle: 首页\n---\n')
-  write(root, 'data/basic.tsx', "export const button = {\n  id: 'button',\n  name: 'Button',\n}\n")
+  write(
+    root,
+    'data/basic.tsx',
+    "export const basicEntries = [\n  {\n    id: 'button',\n    group: 'basic',\n    name: 'Button',\n    demo: () => null,\n  },\n]\n",
+  )
 }
 
 afterEach(() => {
@@ -124,6 +128,48 @@ describe('scanContent', () => {
     expect(install?.title).toBe('Install')
     expect(install?.titles).toBe('Sections > Install')
     expect(install?.text).toContain('pnpm add')
+  })
+
+  it('ignores ids that come from demo code instead of entries', () => {
+    const root = createSite()
+    createRoute(root)
+    // 播放器自定义按钮、表格行数据这类 `id: 'xxx'` 不是组件条目
+    // Ids inside demo code (player custom controls, table rows) are not component entries
+    write(
+      root,
+      'data/media.tsx',
+      [
+        "export const mediaEntries = [",
+        '  {',
+        "    id: 'video-player',",
+        "    group: 'media',",
+        "    name: 'VideoPlayer',",
+        '    demo: () => (',
+        '      <VideoPlayer',
+        '        customControls={[',
+        '          {',
+        "            id: 'like',",
+        "            title: 'Save to favorites',",
+        "            label: '♡',",
+        '          },',
+        '        ]}',
+        '      />',
+        '    ),',
+        '  },',
+        ']',
+        '',
+        "const treeRows = [{ id: 'p1', name: 'Design system' }]",
+        '',
+      ].join('\n'),
+    )
+    const { routes } = scanContent(resolveConfig(config, root))
+
+    expect(routes.filter(route => route.layout === 'component').map(route => route.path).sort()).toEqual([
+      '/components/button',
+      '/components/video-player',
+      '/zh/components/button',
+      '/zh/components/video-player',
+    ])
   })
 
   it('groups component pages per locale and uses the route prefix', () => {

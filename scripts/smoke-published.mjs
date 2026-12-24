@@ -168,19 +168,13 @@ try {
     join(workDir, 'src/virtual-demos.ts'),
     "export const loadDemoModule = (_name: string) => undefined\nexport const demoSource = (_name: string) => undefined\n",
   )
-  // 主题包以源码发布，会引用框架的虚拟模块；宿主项目的 Vite 插件负责真正提供它，
-  // 这里补一份最小声明，让 tsc 能校验主题包的导出。
-  // Themes ship as source and reference the framework's virtual modules; declare them
-  // here so tsc can typecheck the theme exports the way a host site would.
+  // 主题包以源码发布，会引用框架的虚拟模块；声明由 ew-solid-press 自己随包发布，
+  // 这里只补宿主环境需要的那部分，不再手写一份可能与框架脱节的桩
+  // Themes ship as source and reference the framework's virtual modules. Those declarations
+  // ship with ew-solid-press now, so only the host-only bits are declared here.
   writeFileSync(
     join(workDir, 'src/env.d.ts'),
-    `declare module 'virtual:ew-solid-press/demos' {
-  import type { Component } from 'solid-js'
-  export const loadDemoModule: (name: string) => (() => Promise<{ default: Component }>) | undefined
-  export const demoSource: (name: string) => string | undefined
-}
-
-interface ImportMeta {
+    `interface ImportMeta {
   readonly env: Record<string, string | undefined>
 }
 `,

@@ -105,6 +105,12 @@ importers:
       ew-solid-charts:
         specifier: workspace:*
         version: link:packages/ew-solid-charts
+      ew-solid-press:
+        specifier: workspace:*
+        version: link:packages/ew-solid-press
+      ew-solid-press-theme-ew-solid-ui:
+        specifier: workspace:*
+        version: link:packages/ew-solid-press-theme/ew-solid-ui
       ew-solid-pro:
         specifier: workspace:*
         version: link:packages/pro-components

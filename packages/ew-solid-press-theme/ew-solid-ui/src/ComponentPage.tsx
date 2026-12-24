@@ -4,9 +4,9 @@ import { Badge, CodeBlock } from 'ew-solid-ui'
 import {
   PageMeta,
   isZh,
+  resolveDocEntries,
   useDocs,
   type DocDemo,
-  type DocEntry,
   type DocsPageProps,
   type Localized,
 } from 'ew-solid-press/runtime'
@@ -34,7 +34,7 @@ interface RenderDemo {
 export const ComponentPage = (props: DocsPageProps) => {
   const docs = useDocs()
   const zh = () => isZh(docs.lang)
-  const entries = () => (props.mod.default as unknown as DocEntry[]) ?? []
+  const entries = () => resolveDocEntries(props.mod)
   const entry = createMemo(() => entries().find(item => item.id === props.route.id))
   const label = (zhText: string, enText: string): string => (zh() ? zhText : enText)
 
