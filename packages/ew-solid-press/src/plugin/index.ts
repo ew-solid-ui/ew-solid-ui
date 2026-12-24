@@ -73,9 +73,14 @@ const themeRuntimeDeps = (config: ResolvedDocsConfig): string[] => {
     const file = resolveFromRoot(config.root, `${theme}/package.json`)
     const pkg = JSON.parse(readFileSync(file, 'utf-8')) as {
       dependencies?: Record<string, string>
-      peerDependencies?: Record<string, string>
     }
-    return [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.peerDependencies ?? {})].filter(
+    // peerDependencies 由宿主应用提供，通常还会被 aliases 指到源码；把它们塞进预构建会让
+    // esbuild 绕开 Solid 插件去编译 JSX（浏览器里报 "React is not defined"），也会复制单例，
+    // 所以只预构建主题自己的 dependencies。
+    // Peers are provided by the host app and are commonly aliased to sources. Pre-bundling them
+    // makes esbuild compile JSX without the Solid plugin ("React is not defined") and duplicates
+    // modules, so only the theme's own dependencies are included.
+    return Object.keys(pkg.dependencies ?? {}).filter(
       name => name !== 'ew-solid-press' && name !== 'solid-js',
     )
   } catch {
