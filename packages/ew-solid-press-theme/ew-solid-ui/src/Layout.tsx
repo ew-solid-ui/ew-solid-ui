@@ -1,5 +1,5 @@
 import { Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js'
-import { BackTop } from 'ew-solid-ui'
+import { BackTop, ThemeProvider } from 'ew-solid-ui'
 import type { DocsLayoutProps } from 'ew-solid-press/runtime'
 import { MobileMenu } from 'ew-solid-press/theme-default'
 import { useDocs } from 'ew-solid-press/runtime'
@@ -37,28 +37,32 @@ export const Layout = (props: DocsLayoutProps) => {
   })
 
   return (
-    <div class="ew-doc-shell">
-      <Nav menuOpen={menuOpen()} onMenu={() => setMenuOpen(value => !value)} />
-      <div
-        class="ew-doc-body"
-        classList={{
-          // 首页等无侧栏/大纲的页面需要收缩列数，否则正文会被挤在第一列
-          'no-sidebar': !hasSidebar(),
-          'no-aside': !hasAside(),
-        }}
-      >
-        <Show when={hasSidebar()}>
-          <Sidebar />
-        </Show>
-        <main class="ew-doc-main">{props.children}</main>
-        <Show when={hasAside()}>
-          <Aside items={props.toc ?? []} />
-        </Show>
+    // 整站套一层主题上下文：主题切换器、依赖 useTheme 的演示都要用它
+    // The whole site shares one theme context: the switcher and any useTheme demo rely on it
+    <ThemeProvider>
+      <div class="ew-doc-shell">
+        <Nav menuOpen={menuOpen()} onMenu={() => setMenuOpen(value => !value)} />
+        <div
+          class="ew-doc-body"
+          classList={{
+            // 首页等无侧栏/大纲的页面需要收缩列数，否则正文会被挤在第一列
+            'no-sidebar': !hasSidebar(),
+            'no-aside': !hasAside(),
+          }}
+        >
+          <Show when={hasSidebar()}>
+            <Sidebar />
+          </Show>
+          <main class="ew-doc-main">{props.children}</main>
+          <Show when={hasAside()}>
+            <Aside items={props.toc ?? []} />
+          </Show>
+        </div>
+        <Footer />
+        <MobileMenu open={menuOpen()} showSidebar={hasSidebar()} onClose={closeMenu} />
+        <Search open={props.searchOpen} onClose={props.onCloseSearch} />
+        <BackTop visibilityHeight={480} />
       </div>
-      <Footer />
-      <MobileMenu open={menuOpen()} showSidebar={hasSidebar()} onClose={closeMenu} />
-      <Search open={props.searchOpen} onClose={props.onCloseSearch} />
-      <BackTop visibilityHeight={480} />
-    </div>
+    </ThemeProvider>
   )
 }

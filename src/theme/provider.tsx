@@ -136,6 +136,46 @@ function consumeLegacy(storageKey: string): { id: string; custom?: CustomTheme }
 }
 
 /**
+ * 服务端用的内存管理器：vendor 的 `createThemeManager` 在构造时就经 storage 读 localStorage，
+ * SSR 下会直接抛错，因此服务端只保留一份静态状态，方法只改内存、不落盘也不碰 DOM。
+ * In-memory manager for the server: the vendor `createThemeManager` reads localStorage while
+ * constructing, which throws under SSR, so the server keeps static state instead. Its methods
+ * only touch memory — no persistence and no DOM.
+ */
+function createServerManager(initialMode: ThemeMode): ThemeManagerInstance {
+  let state: ThemeState = {
+    mode: initialMode,
+    resolved: initialMode === 'dark' ? 'dark' : 'light',
+    paletteId: null,
+    systemPrefersDark: false,
+  }
+  const listeners = new Set<(state: ThemeState) => void>()
+  const update = (patch: Partial<ThemeState>): void => {
+    state = { ...state, ...patch }
+    for (const listener of listeners) listener(state)
+  }
+  return {
+    getState: () => state,
+    setMode: mode => update({ mode, resolved: mode === 'dark' ? 'dark' : 'light' }),
+    setPalette: paletteId => update({ paletteId, custom: undefined }),
+    setCustom: custom =>
+      update({
+        custom: { baseColor: '', ...state.custom, ...custom },
+        paletteId: null,
+        mode: 'custom',
+      }),
+    reset: () => update({ mode: 'system', resolved: 'light', paletteId: null, custom: undefined }),
+    subscribe: listener => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    destroy: () => {
+      listeners.clear()
+    },
+  }
+}
+
+/**
  * 主题容器：模式、持久化、跟随系统与自定义主题推导都交给 `@ew-color-picker/theme`，
  * 本库只负责把解析结果映射成 `--ew-*` 变量与 data-theme / data-ew-dark。
  * The provider delegates modes, persistence, system preference and custom derivation to
@@ -154,16 +194,20 @@ export function ThemeProvider(props: ThemeProviderProps) {
 
   // vendor 会往 target 写 data-theme 与 --ewcp-* 变量，而本库的 data-theme 存的是预设 id，
   // 因此把它的 DOM 写入隔离到一个游离节点，变量映射仍由下面的 effect 完成。
+  // 服务端没有 localStorage / DOM，改走内存管理器，避免 vendor 构造时访问 storage。
   // The vendor manager writes data-theme and --ewcp-* onto its target; the library's data-theme
   // carries the preset id, so its DOM writes go to a detached node and the mapping stays here.
+  // The server has neither localStorage nor DOM, so it falls back to the in-memory manager.
   const sandbox = canUseDOM() ? document.createElement('div') : undefined
-  const manager = createThemeManager({
-    mode: legacyMode,
-    themes: toVendorThemes(),
-    storageKey: storageKey(),
-    target: sandbox,
-  })
-  if (!persist()) disablePersistence(manager)
+  const manager = canUseDOM()
+    ? createThemeManager({
+        mode: legacyMode,
+        themes: toVendorThemes(),
+        storageKey: storageKey(),
+        target: sandbox,
+      })
+    : createServerManager(legacyMode)
+  if (!persist() && canUseDOM()) disablePersistence(manager)
 
   const [state, setState] = createSignal<ThemeState>(manager.getState())
   const unsubscribe = manager.subscribe(setState)

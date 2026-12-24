@@ -91,7 +91,7 @@ export function Carousel(props: CarouselProps) {
     return value
   }
 
-  let settleTimer: number | undefined
+  let settleTimer: ReturnType<typeof setTimeout> | undefined
 
   const goTo = (index: number) => {
     const total = count()
@@ -108,21 +108,21 @@ export function Carousel(props: CarouselProps) {
     }
 
     const from = active()
-    window.clearTimeout(settleTimer)
+    clearTimeout(settleTimer)
     batch(() => {
       setDirection(step >= 0 ? 1 : -1)
       setLeaving(from)
       setActive(target)
     })
     // 过渡结束后撤掉离场标记：n=2 时离场页在屏外瞬间换到入场侧，为下一次翻页做准备 / Clear the leaving flag after the transition: with n=2 the leaving slide jumps to the entering side off-screen, ready for the next move
-    settleTimer = window.setTimeout(() => setLeaving(null), duration())
+    settleTimer = setTimeout(() => setLeaving(null), duration())
     local.onChange?.(target)
   }
 
   const next = () => goTo(active() + 1)
   const prev = () => goTo(active() - 1)
 
-  onCleanup(() => window.clearTimeout(settleTimer))
+  onCleanup(() => clearTimeout(settleTimer))
 
   // 列表变化后把索引收敛到合法范围 / Clamp the index into the valid range when the list changes
   createEffect(() => {

@@ -105,7 +105,11 @@ export const buildSite = async (config: ResolvedDocsConfig): Promise<BuildResult
   >
   const assets: PageAssets = pageAssetsFromManifest(config.base, manifest)
 
-  const server = (await import(`${pathToFileURL(join(ssrOut, 'server.mjs')).href}?t=${Date.now()}`)) as {
+  // 不能用 ?t= 之类的时间戳做缓存刷新：分块里回引的是不带 query 的 ../server.mjs，
+  // 加了 query 就会变成两份模块实例，Context 等单例状态被复制，useContext 直接失效。
+  // Do not cache-bust with a query (e.g. ?t=): chunks re-import ../server.mjs without it, so a
+  // timestamp yields a second module instance, duplicating singletons such as Context.
+  const server = (await import(pathToFileURL(join(ssrOut, 'server.mjs')).href)) as {
     render: (path: string) => Promise<{ app: string; head: string; hydration: string }>
   }
 
