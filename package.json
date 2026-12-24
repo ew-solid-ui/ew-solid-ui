@@ -1,6 +1,6 @@
 {
   "name": "ew-solid-ui",
-  "version": "0.0.14",
+  "version": "0.0.14-beta.1",
   "description": "A complete Solid.js UI library: 91 token-driven components, ProComponents, bits effects, ECharts charts, 6 themes, zh/en copy and a one-command admin scaffold (pnpm create ew-solid-ui)",
   "keywords": [
     "solid-js",

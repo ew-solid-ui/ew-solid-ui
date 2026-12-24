@@ -3,7 +3,7 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [0.0.14] - 2026-12-24
+## [0.0.14-beta.1] - 2026-12-24
 
 ### 修复
 
