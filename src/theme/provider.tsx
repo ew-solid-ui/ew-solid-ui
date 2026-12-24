@@ -142,7 +142,7 @@ function consumeLegacy(storageKey: string): { id: string; custom?: CustomTheme }
  * constructing, which throws under SSR, so the server keeps static state instead. Its methods
  * only touch memory — no persistence and no DOM.
  */
-function createServerManager(initialMode: ThemeMode): ThemeManagerInstance {
+function createServerManager(initialMode: ThemeMode = DEFAULT_MODE): ThemeManagerInstance {
   let state: ThemeState = {
     mode: initialMode,
     resolved: initialMode === 'dark' ? 'dark' : 'light',
@@ -189,8 +189,12 @@ export function ThemeProvider(props: ThemeProviderProps) {
   // 先迁移旧版存储，再建管理器，避免它按 JSON 解析字符串键值
   // Migrate the legacy storage before creating the manager so it never parses a string as JSON
   const legacy = persist() && !props.defaultTheme ? consumeLegacy(storageKey()) : null
+  // vendor 的 `mode` 选项会覆盖已持久化的值，所以只有确实从旧存储迁移出模式时才传，
+  // 否则传 undefined，让 storage 里记住的明暗在上一次选择后继续生效。
+  // The vendor's `mode` option overrides whatever is persisted, so it is only passed when a
+  // legacy value was migrated; otherwise undefined lets the stored choice survive a reload.
   const legacyMode =
-    legacy && isThemeMode(legacy.id) && legacy.id !== CUSTOM_THEME_ID ? legacy.id : DEFAULT_MODE
+    legacy && isThemeMode(legacy.id) && legacy.id !== CUSTOM_THEME_ID ? legacy.id : undefined
 
   // vendor 会往 target 写 data-theme 与 --ewcp-* 变量，而本库的 data-theme 存的是预设 id，
   // 因此把它的 DOM 写入隔离到一个游离节点，变量映射仍由下面的 effect 完成。

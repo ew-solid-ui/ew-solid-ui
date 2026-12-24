@@ -131,6 +131,21 @@ describe('ThemeProvider 自定义主题 / custom theme', () => {
     expect(getByTestId('custom').textContent).toBe('null')
   })
 
+  it('不传 defaultTheme 时沿用存储里记住的明暗 / keeps the stored light-dark choice', async () => {
+    localStorage.setItem(storageKey, JSON.stringify({ mode: 'dark', paletteId: null }))
+
+    const { getByTestId } = render(() => (
+      <ThemeProvider storageKey={storageKey}>
+        <Probe />
+      </ThemeProvider>
+    ))
+
+    await waitFor(() => {
+      expect(getByTestId('mode').textContent).toBe('dark')
+    })
+    expect(document.documentElement.hasAttribute('data-ew-dark')).toBe(true)
+  })
+
   it('迁移旧版 4 变量自定义主题 / migrates the legacy four-variable custom theme', async () => {
     localStorage.setItem(storageKey, 'custom')
     localStorage.setItem(
