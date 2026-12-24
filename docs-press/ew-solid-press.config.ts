@@ -1,0 +1,92 @@
+import { fileURLToPath } from 'node:url'
+import { defineDocsConfig } from 'ew-solid-press'
+
+const repoRoot = fileURLToPath(new URL('..', import.meta.url))
+
+/**
+ * ew-solid-press 试点站点：只接 `basic` 与 `data` 两组组件数据，用来验证
+ * dataDir 复用、demo 渲染、props 表与本地搜索，再决定是否全量迁移官网。
+ * Pilot site for ew-solid-press: wires up the `basic` and `data` component groups only,
+ * to verify dataDir reuse, demo rendering, props tables and local search before migrating
+ * the whole official site.
+ */
+export default defineDocsConfig({
+  title: 'ew-solid-ui',
+  description: 'Solid.js component library documented with ew-solid-press',
+  // 部署到子路径时用环境变量覆盖 / override through the env when deployed under a sub path
+  base: process.env.EW_SOLID_PRESS_BASE ?? '/',
+  srcDir: 'content',
+  outDir: 'dist',
+  siteUrl: process.env.EW_SOLID_PRESS_SITE_URL ?? 'https://ew-solid-ui.github.io/ew-solid-ui/',
+  theme: 'ew-solid-press-theme-ew-solid-ui',
+  // 直接引用组件库源码：与服务端渲染构建时的编译条件保持一致
+  // Point the aliases at the library sources so the SSR build compiles them the same way
+  vite: {
+    resolve: {
+      alias: [
+        { find: /^ew-solid-ui\/styles\.css$/, replacement: `${repoRoot}src/styles/index.css` },
+        { find: /^ew-solid-ui\/headless$/, replacement: `${repoRoot}src/headless/index.ts` },
+        { find: /^ew-solid-ui\/locale$/, replacement: `${repoRoot}src/locale/index.ts` },
+        { find: /^ew-solid-ui$/, replacement: `${repoRoot}src/index.ts` },
+        { find: /^ew-solid-charts\/styles\.css$/, replacement: `${repoRoot}packages/ew-solid-charts/src/charts.css` },
+        { find: /^ew-solid-charts$/, replacement: `${repoRoot}packages/ew-solid-charts/src/index.ts` },
+        { find: /^ew-solid-bits\/styles\.css$/, replacement: `${repoRoot}packages/ew-solid-bits/src/bits.css` },
+        { find: /^ew-solid-bits$/, replacement: `${repoRoot}packages/ew-solid-bits/src/index.ts` },
+        { find: /^ew-solid-pro\/styles\.css$/, replacement: `${repoRoot}packages/pro-components/src/pro.css` },
+        { find: /^ew-solid-pro$/, replacement: `${repoRoot}packages/pro-components/src/index.ts` },
+      ],
+    },
+    server: {
+      // data/ 下是软链到 docs/data 的文件 / data/ holds symlinks into docs/data
+      fs: { allow: [repoRoot] },
+    },
+  },
+  componentDocs: {
+    dataDir: 'data',
+    routePrefix: '/components/',
+  },
+  // ew-message 的 ESM 产物是 .js 且没有 type: module，SSG 时被当成 CJS 加载会直接报错，
+  // 必须交给 Vite 打包而不是 external
+  // ew-message ships ESM as .js without "type": "module"; externalized SSG would load it as CJS
+  ssr: {
+    noExternal: ['ew-message'],
+  },
+  locales: {
+    root: { label: 'English', lang: 'en', dir: 'en' },
+    zh: {
+      label: '简体中文',
+      lang: 'zh-CN',
+      dir: 'zh',
+      base: '/zh/',
+      themeConfig: {
+        nav: [
+          { text: '指南', link: '/guide/pilot' },
+          { text: '组件', link: '/components/button' },
+        ],
+        sidebar: {
+          '/guide/': [{ text: '指南', items: [{ text: '试点说明', link: '/guide/pilot' }] }],
+          '/components/': 'auto',
+        },
+      },
+    },
+  },
+  themeConfig: {
+    nav: [
+      { text: 'Guide', link: '/guide/pilot' },
+      { text: 'Components', link: '/components/button' },
+    ],
+    sidebar: {
+      '/guide/': [{ text: 'Guide', items: [{ text: 'What this pilot checks', link: '/guide/pilot' }] }],
+      '/components/': 'auto',
+    },
+    search: {},
+    footer: {
+      message: 'MIT License',
+      copyright: '© eveningwater',
+      links: [
+        { text: 'ew-solid-ui', link: 'https://ew-solid-ui.github.io/ew-solid-ui/' },
+        { text: 'GitHub', link: 'https://github.com/ew-solid-ui/ew-solid-ui' },
+      ],
+    },
+  },
+})

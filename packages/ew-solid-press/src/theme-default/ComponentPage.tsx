@@ -1,7 +1,7 @@
 import { For, Show, createMemo, type Component } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import type { DocDemo, DocEntry, Localized, RouteRecord } from '../types'
-import { CodeSource, PageMeta, isZh, useDocs } from 'ew-solid-press/runtime'
+import type { DocDemo, Localized, RouteRecord } from '../types'
+import { CodeSource, PageMeta, isZh, resolveDocEntries, useDocs } from 'ew-solid-press/runtime'
 import type { PageModule } from './DocPage'
 
 const pick = (value: Localized | string | undefined, zh: boolean): string => {
@@ -25,7 +25,7 @@ interface RenderDemo {
 export const ComponentPage = (props: { route: RouteRecord; mod: PageModule }) => {
   const docs = useDocs()
   const zh = () => isZh(docs.lang)
-  const entries = () => (props.mod.default as unknown as DocEntry[]) ?? []
+  const entries = () => resolveDocEntries(props.mod)
   const entry = createMemo(() => entries().find(item => item.id === props.route.id))
   const label = (zhText: string, enText: string): string => (zh() ? zhText : enText)
 

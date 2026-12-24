@@ -197,7 +197,12 @@ export const createDocsPlugin = (config: ResolvedDocsConfig, options: DocsPlugin
       const userVite = config.vite as Record<string, unknown>
       const userSsr = (userVite.ssr ?? {}) as Record<string, unknown>
       const userSsrResolve = (userSsr.resolve ?? {}) as Record<string, unknown>
+      // 站点页面与主题都用包名引入 runtime；若被外置，SSR 时会加载到另一份实例，
+      // 报「useDocs must be used inside <DocsProvider>」。框架自身永远参与打包。
+      // Pages and themes import the runtime by package name; externalising it gives SSR a
+      // second module instance and breaks useDocs. Always bundle the framework itself.
       const noExternal = [
+        'ew-solid-press',
         ...config.ssr.noExternal,
         ...((userSsr.noExternal as string[] | undefined) ?? []),
       ]

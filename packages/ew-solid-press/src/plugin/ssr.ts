@@ -110,7 +110,11 @@ export const buildSite = async (config: ResolvedDocsConfig): Promise<BuildResult
   }
 
   for (const route of routes) {
-    const { app, head, hydration } = await server.render(route.path)
+    // 预渲染出错时带上路径，否则只能看到组件内部抛的那句话
+    // Include the path when prerendering fails; otherwise only the inner error shows up
+    const { app, head, hydration } = await server.render(route.path).catch((error: unknown) => {
+      throw new Error(`[ew-solid-press] 预渲染 ${route.path} 失败 / prerender failed: ${(error as Error).message}`)
+    })
     const title = readTitle(head, route.title ? `${route.title} · ${config.title}` : config.title)
     const description =
       (route.meta?.description as string | undefined) || config.description || config.title

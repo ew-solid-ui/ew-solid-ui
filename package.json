@@ -144,7 +144,10 @@
     "release:check": "node scripts/verify-release.mjs --check-git-clean && pnpm typecheck && pnpm check:peers && pnpm test",
     "release:plan": "node scripts/plan-release-tags.mjs --dry-run",
     "build:video-player": "pnpm --filter ew-video-player-pro build",
-    "build:audio-player": "pnpm --filter ew-audio-player build"
+    "build:audio-player": "pnpm --filter ew-audio-player build",
+    "press:dev": "node packages/ew-solid-press/bin/ew-solid-press.mjs dev --root docs-press",
+    "press:build": "node packages/ew-solid-press/bin/ew-solid-press.mjs build --root docs-press",
+    "press:typecheck": "tsc -p docs-press --noEmit"
   },
   "peerDependencies": {
     "echarts": "^5.5.0 || ^6.0.0",
@@ -187,6 +190,8 @@
     "ew-iframe-editor": "^0.0.3",
     "ew-solid-bits": "workspace:*",
     "ew-solid-charts": "workspace:*",
+    "ew-solid-press": "workspace:*",
+    "ew-solid-press-theme-ew-solid-ui": "workspace:*",
     "ew-solid-pro": "workspace:*",
     "happy-dom": "^21.0.4",
     "highlight.js": "^11.12.0",

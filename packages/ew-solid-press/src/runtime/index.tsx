@@ -1,3 +1,8 @@
+/// <reference path="../../types/virtual.d.ts" />
+// 消费方直接编译 src/runtime 的 TS 源码，虚拟模块的 ambient 声明必须能被带进来，
+// 否则 virtual:ew-solid-press/* 在外部项目里一律 TS2307
+// Consumers compile these sources directly, so the ambient declarations for the virtual
+// modules must travel with them; otherwise every virtual import fails with TS2307 outside.
 import { Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import type { DocsPageModule, RouteRecord, RuntimeConfig } from '../types'
@@ -218,6 +223,7 @@ export const App = (props: AppProps) => {
 export { Demo } from './demo'
 export { ClientOnly } from './client-only'
 export { DocsProvider, useDocs, useDocsOptional } from './context'
+export { resolveDocEntries } from './component-data'
 export { CodeCopyButton, CodeSource, HighlightedCode, resolveCodeBlockOptions } from './code-block'
 export { getCodeHighlighter, setCodeHighlighter } from './highlight'
 export type { CodeSourceProps, HighlightedCodeProps, ResolvedCodeBlockOptions } from './code-block'

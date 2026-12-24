@@ -42,17 +42,24 @@ export const Layout = (props: DocsLayoutProps) => {
         </button>
         <nav class="ewp-nav" classList={{ 'is-open': menuOpen() }} onClick={() => setMenuOpen(false)}>
           <For each={nav()}>
-            {item => (
-              <a
-                class="ewp-nav__link"
-                href={withBase(
-                  docs.config.base,
-                  item.link ? localeLink(item.link, docs.localeBase, docs.config.locales) : '#',
-                )}
-              >
-                {item.text}
-              </a>
-            )}
+            {item => {
+              // 先取到局部变量再判空：属性窄化在部分消费方程序里不生效，
+              // 会让 localeLink 的第一参数被当成 string | undefined
+              // Capture the link first: property narrowing does not always survive in consumer
+              // programs, which leaves localeLink's first argument as string | undefined
+              const link = item.link
+              return (
+                <a
+                  class="ewp-nav__link"
+                  href={withBase(
+                    docs.config.base,
+                    typeof link === 'string' && link ? localeLink(link, docs.localeBase, docs.config.locales) : '#',
+                  )}
+                >
+                  {item.text}
+                </a>
+              )
+            }}
           </For>
           <Show when={otherLocales().length}>
             <For each={otherLocales()}>
