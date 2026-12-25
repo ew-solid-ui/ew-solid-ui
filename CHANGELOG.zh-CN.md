@@ -3,6 +3,34 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.2] - 2026-12-25
+
+### 新增
+
+- `Canvas`：`contextType` 新增 `'none'`，只提供容器与 canvas，上下文由使用方自建，覆盖 three.js
+  （`new WebGLRenderer({ canvas })`）、OffscreenCanvas 与 WebGPU 三类需求。该模式默认
+  `bufferMode: 'external'`（只测量、触发 `onResize`，尺寸交给使用方），`navigator.gpu` 缺失不算失败，
+  `onCreated` 照常触发
+- `Canvas`：`contextType` 新增 `'webgpu'`，由组件完成 `requestAdapter` / `requestDevice` /
+  `getContext('webgpu')` / `configure`，把 `gpu: { adapter, device, context, format, alphaMode }` 交给
+  使用方；新增 `gpuOptions`（`powerPreference` / `requiredFeatures` / `requiredLimits` / `format` /
+  `alphaMode`，`format` 默认取 `getPreferredCanvasFormat()`）与 `onGpuError`（`uncapturederror`，
+  不覆盖使用方自己的 `device.onuncapturederror`）
+- `Canvas`：`fallback` 支持函数形态，入参为 `{ reason }`（`'no-support' | 'no-adapter' | 'no-device' |
+  'no-context' | 'lost'`）；新增 `onError` 透出同一份 `reason`，`locale.canvas` 补 `noSupport` /
+  `noAdapter` / `noDevice` / `lost` 四条默认文案
+- `Canvas`：`onResize` 的参数补上 `canvas`，便于按新尺寸重建纹理；回调改为上下文就绪后才触发，
+  WebGPU 会等设备协商完成（WebGL / 2d / none 时机不变）
+
+### 修复
+
+- `Canvas`：`'webgpu'` 的建立过程是异步的，卸载或快速路由往返时可能拿到过期设备。现在用代数计数丢弃
+  过期结果并 `device.destroy()`，`onCleanup` 里也会销毁当前设备；`device.lost` 回填到既有的丢失信号
+  （`reason === 'destroyed'` 的主动销毁不上报），`requestDevice` 因特性 / 限制不满足而 reject 时按
+  `'no-device'` 落到兜底，不再是未捕获的 Promise 拒绝
+- `Canvas`：WebGL 的 `webglcontextlost` / `webglcontextrestored` 只在 webgl / 2d 下绑定，`'webgpu'`
+  与 `'none'` 不再挂无意义的监听
+
 ## [0.0.14-beta.1] - 2026-12-24
 
 ### 修复

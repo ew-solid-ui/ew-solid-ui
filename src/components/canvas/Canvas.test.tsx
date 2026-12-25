@@ -19,6 +19,27 @@ const stubContext = (factory: (type: string) => unknown) => {
   return calls
 }
 
+/** 覆盖 navigator.gpu，未传入即为「环境不支持」 / Override navigator.gpu; passing nothing means unsupported */
+const stubGpu = (value: unknown) => {
+  Object.defineProperty(navigator, 'gpu', { value, configurable: true, writable: true })
+}
+
+/** 假 GPU 设备：可手动结算 lost / A fake GPU device whose lost promise can be settled by hand */
+const createGpuDevice = () => {
+  let settle: (info: { reason: string }) => void = () => {}
+  const lost = new Promise<{ reason: string }>(resolve => {
+    settle = resolve
+  })
+  return {
+    destroy: vi.fn(),
+    lost,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    /** 结算 device.lost / Settle device.lost */
+    finish: (reason: string) => settle({ reason }),
+  }
+}
+
 /** 手动驱动的 rAF 与时钟，便于验证限帧与统计 / Manually driven rAF and clock for cap and stats tests */
 const createRafHarness = () => {
   let id = 0
@@ -45,6 +66,7 @@ const createRafHarness = () => {
 
 afterEach(() => {
   HTMLCanvasElement.prototype.getContext = originalGetContext
+  delete (navigator as Navigator & { gpu?: unknown }).gpu
   vi.restoreAllMocks()
 })
 
@@ -415,5 +437,186 @@ describe('Canvas', () => {
     expect(stats.frameMs).toBeGreaterThan(0)
     expect(stats.fps).toBeGreaterThan(0)
     expect(stats.pixels).toBe(320 * 200)
+  })
+
+  it("contextType 为 'none' 时不创建上下文，仍回调 onCreated 与 onResize", () => {
+    const calls = stubContext(() => ({}))
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 320,
+      height: 200,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 320,
+      bottom: 200,
+      toJSON: () => ({}),
+    } as DOMRect)
+    const onCreated = vi.fn()
+    const onResize = vi.fn()
+    const { container } = render(() => (
+      <Canvas contextType="none" onCreated={onCreated} onResize={onResize} />
+    ))
+
+    // 组件不碰 getContext / The component never calls getContext
+    expect(calls).toEqual([])
+    expect(onCreated).toHaveBeenCalledTimes(1)
+    const context = onCreated.mock.calls[0][0]
+    expect(context.gl).toBeNull()
+    expect(context.gpu).toBeUndefined()
+
+    // 'none' 默认 external：只测量，不写绘制缓冲区 / 'none' defaults to external: measure only
+    expect(container.querySelector('canvas')!.width).toBe(300)
+    expect(onResize).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 320, height: 200, canvas: expect.any(HTMLCanvasElement) }),
+    )
+  })
+
+  it("contextType 为 'none' 时卸载后不残留 WebGL 监听", () => {
+    stubContext(() => ({}))
+    const onContextLost = vi.fn()
+    const { container, unmount } = render(() => (
+      <Canvas contextType="none" onContextLost={onContextLost} />
+    ))
+    const canvas = container.querySelector('canvas')!
+
+    unmount()
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    expect(onContextLost).not.toHaveBeenCalled()
+  })
+
+  it("contextType 为 'webgpu' 时协商设备、configure 并交出 gpu 上下文", async () => {
+    const configure = vi.fn()
+    const calls = stubContext(type => (type === 'webgpu' ? { configure } : null))
+    const device = createGpuDevice()
+    const adapter = { requestDevice: vi.fn(async () => device) }
+    const gpu = {
+      requestAdapter: vi.fn(async () => adapter),
+      getPreferredCanvasFormat: () => 'bgra8unorm',
+    }
+    stubGpu(gpu)
+    const onCreated = vi.fn()
+
+    render(() => (
+      <Canvas
+        contextType="webgpu"
+        gpuOptions={{ powerPreference: 'high-performance' }}
+        onCreated={onCreated}
+      />
+    ))
+
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
+    expect(calls).toEqual(['webgpu'])
+    expect(gpu.requestAdapter).toHaveBeenCalledWith({ powerPreference: 'high-performance' })
+    expect(configure).toHaveBeenCalledWith(
+      expect.objectContaining({ device, format: 'bgra8unorm', alphaMode: 'opaque' }),
+    )
+
+    const context = onCreated.mock.calls[0][0]
+    expect(context.gl).toBeNull()
+    expect(context.gpu.device).toBe(device)
+    expect(context.gpu.adapter).toBe(adapter)
+    expect(context.gpu.format).toBe('bgra8unorm')
+  })
+
+  it("'webgpu' 缺少 navigator.gpu 时按 no-support 兜底", async () => {
+    stubContext(() => ({}))
+    stubGpu(undefined)
+    const onError = vi.fn()
+    const { getByText } = render(() => (
+      <Canvas
+        contextType="webgpu"
+        onError={onError}
+        fallback={info => <span>降级：{info.reason}</span>}
+      />
+    ))
+
+    await vi.waitFor(() => expect(getByText('降级：no-support')).toBeTruthy())
+    expect(onError).toHaveBeenCalledWith({ reason: 'no-support' })
+  })
+
+  it("'webgpu' 拿不到适配器时按 no-adapter 兜底", async () => {
+    stubContext(() => ({}))
+    stubGpu({ requestAdapter: vi.fn(async () => null), getPreferredCanvasFormat: () => 'bgra8unorm' })
+    const onError = vi.fn()
+    const { getByText } = render(() => (
+      <Canvas
+        contextType="webgpu"
+        onError={onError}
+        fallback={info => <span>降级：{info.reason}</span>}
+      />
+    ))
+
+    await vi.waitFor(() => expect(getByText('降级：no-adapter')).toBeTruthy())
+    expect(onError).toHaveBeenCalledWith({ reason: 'no-adapter' })
+  })
+
+  it("'webgpu' 的 requestDevice 被拒绝时按 no-device 兜底并透出原始错误", async () => {
+    stubContext(() => ({}))
+    stubGpu({
+      requestAdapter: vi.fn(async () => ({
+        requestDevice: vi.fn(async () => {
+          throw new Error('unsupported feature')
+        }),
+      })),
+      getPreferredCanvasFormat: () => 'bgra8unorm',
+    })
+    const onError = vi.fn()
+    const onCreated = vi.fn()
+    render(() => <Canvas contextType="webgpu" onError={onError} onCreated={onCreated} />)
+
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+    expect(onError.mock.calls[0][0].reason).toBe('no-device')
+    expect(onError.mock.calls[0][0].error).toBeInstanceOf(Error)
+    expect(onCreated).not.toHaveBeenCalled()
+  })
+
+  it("'webgpu' 的设备丢失后显示 fallback，主动销毁不报", async () => {
+    stubContext(() => ({ configure: vi.fn() }))
+    const device = createGpuDevice()
+    stubGpu({
+      requestAdapter: vi.fn(async () => ({ requestDevice: vi.fn(async () => device) })),
+      getPreferredCanvasFormat: () => 'bgra8unorm',
+    })
+    const onError = vi.fn()
+    const onCreated = vi.fn()
+    const { getByText, unmount } = render(() => (
+      <Canvas
+        contextType="webgpu"
+        onError={onError}
+        onCreated={onCreated}
+        fallback={info => <span>降级：{info.reason}</span>}
+      />
+    ))
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
+
+    device.finish('unknown')
+    await vi.waitFor(() => expect(getByText('降级：lost')).toBeTruthy())
+    expect(onError).toHaveBeenCalledWith({ reason: 'lost' })
+
+    // 主动销毁产生的 'destroyed' 不上报 / The 'destroyed' reason from our own destroy is ignored
+    onError.mockClear()
+    unmount()
+    expect(device.destroy).toHaveBeenCalledTimes(1)
+    device.finish('destroyed')
+    await Promise.resolve()
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it("'webgpu' 反复挂载卸载后不残留 canvas", async () => {
+    stubContext(() => ({ configure: vi.fn() }))
+    stubGpu({
+      requestAdapter: vi.fn(async () => ({ requestDevice: vi.fn(async () => createGpuDevice()) })),
+      getPreferredCanvasFormat: () => 'bgra8unorm',
+    })
+
+    for (let round = 0; round < 3; round += 1) {
+      const onCreated = vi.fn()
+      const mounted = render(() => <Canvas contextType="webgpu" onCreated={onCreated} />)
+      await vi.waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
+      mounted.unmount()
+    }
+
+    expect(document.querySelectorAll('canvas')).toHaveLength(0)
   })
 })

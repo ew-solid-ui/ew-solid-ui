@@ -351,6 +351,10 @@ export const zhCN: LocaleMessages = {
   },
   canvas: {
     fallback: '当前环境不支持画布',
+    noSupport: '当前浏览器不支持 WebGPU 画布',
+    noAdapter: '没有可用的 GPU 适配器',
+    noDevice: '无法创建 GPU 设备',
+    lost: '画布上下文已丢失',
     label: '画布',
   },
   loadingOverlay: {

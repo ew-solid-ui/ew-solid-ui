@@ -558,6 +558,62 @@ function CanvasOverlayDemo() {
   )
 }
 
+function CanvasOwnContextDemo() {
+  const t = useDocT()
+  let context: CanvasRenderingContext2D | null = null
+  let width = 0
+  let height = 0
+
+  const draw = (elapsed: number) => {
+    if (!context || width <= 0 || height <= 0) return
+    context.clearRect(0, 0, width, height)
+    const radius = Math.min(width, height) * 0.3
+    const cx = width / 2
+    const cy = height / 2
+    context.strokeStyle = 'rgba(124, 156, 255, 0.9)'
+    context.lineWidth = Math.max(2, width * 0.006)
+    context.beginPath()
+    context.arc(cx, cy, radius, elapsed / 700, elapsed / 700 + Math.PI * 1.2)
+    context.stroke()
+    context.beginPath()
+    context.arc(cx, cy, radius * 0.6, -elapsed / 900, -elapsed / 900 + Math.PI * 1.5)
+    context.stroke()
+  }
+
+  return (
+    <div class="doc-col">
+      <Canvas
+        contextType="none"
+        ariaLabel={t('Canvas with a consumer-side context', '自建上下文的画布')}
+        style={{ height: '260px' }}
+        onCreated={({ canvas }) => {
+          // 上下文由使用方自建：three 的 WebGLRenderer、WebGPU 的 getContext('webgpu') 都走这条
+          // The consumer creates the context: three's WebGLRenderer or WebGPU's getContext('webgpu') both take this path
+          context = canvas.getContext('2d')
+        }}
+        // 'none' 默认 bufferMode 为 external，尺寸由使用方按 dpr 写回
+        // 'none' defaults to bufferMode external, so the consumer writes the buffer from the dpr
+        onResize={size => {
+          if (!context) return
+          width = Math.max(1, Math.round(size.width * size.dpr))
+          height = Math.max(1, Math.round(size.height * size.dpr))
+          context.canvas.width = width
+          context.canvas.height = height
+        }}
+        onFrame={({ elapsed }) => draw(elapsed)}
+      >
+        <Text type="secondary">{t('Preparing canvas…', '画布准备中…')}</Text>
+      </Canvas>
+      <div class="doc-note">
+        {t(
+          "contextType='none' only provides the container and the canvas: the component measures, clamps the pixel ratio, runs the loop and renders the fallback, while the context stays yours. It covers three.js, OffscreenCanvas and WebGPU; navigator.gpu being missing is not treated as a failure in this mode.",
+          "contextType='none' 只提供容器与 canvas：组件负责测量、夹取像素比、渲染循环与兜底，上下文完全由使用方自建。three.js、OffscreenCanvas 与 WebGPU 都走这条；这个模式下 navigator.gpu 缺失不算失败。",
+        )}
+      </div>
+    </div>
+  )
+}
+
 export const mediaEntries: DocEntry[] = [
   {
     id: 'video-player',
@@ -902,8 +958,8 @@ const [trackLog, setTrackLog] = createSignal('No track change yet')
     name: { zh: 'Canvas 画布', en: 'Canvas' },
     badge: { zh: '0.0.12 新增', en: 'New in 0.0.12' },
     desc: {
-      zh: '一块只管基础设施的画布：容器尺寸、像素比夹取、上下文生命周期与渲染循环都由组件负责，绘制逻辑交给 onCreated / onFrame。contextType 支持 webgl2 / webgl / 2d，webgl2 不可用时回退 webgl，上下文丢失与恢复同样处理。',
-      en: 'A canvas that owns the plumbing: container size, pixel-ratio clamping, context lifecycle and the render loop, leaving drawing to onCreated / onFrame. contextType accepts webgl2 / webgl / 2d, webgl2 falls back to webgl and context loss is handled for you.',
+      zh: '一块只管基础设施的画布：容器尺寸、像素比夹取、上下文生命周期与渲染循环都由组件负责，绘制逻辑交给 onCreated / onFrame。contextType 支持 webgl2 / webgl / 2d，webgl2 不可用时回退 webgl，上下文丢失与恢复同样处理；另有 webgpu 与 none 两种形态，后者把上下文完全交给使用方。',
+      en: 'A canvas that owns the plumbing: container size, pixel-ratio clamping, context lifecycle and the render loop, leaving drawing to onCreated / onFrame. contextType accepts webgl2 / webgl / 2d, webgl2 falls back to webgl and context loss is handled for you; webgpu and none cover WebGPU and consumer-owned contexts.',
     },
     demo: () => <CanvasDemo />,
     code: `import { Canvas } from 'ew-solid-ui'
@@ -989,25 +1045,61 @@ const [loading, setLoading] = createSignal(true)
   }}
 />`,
       },
+      {
+        title: { zh: '自建上下文 / WebGPU', en: 'Own context / WebGPU' },
+        desc: {
+          zh: 'contextType="none" 时组件只提供容器、尺寸测量、渲染循环与兜底，上下文由使用方自建（three 的 WebGLRenderer、WebGPU 的 getContext 都是这条）。该模式默认 bufferMode 为 external，尺寸由使用方按 dpr 写回；navigator.gpu 缺失也不算失败。contextType="webgpu" 则由组件完成 adapter / device / configure，把 gpu.device 交给使用方。',
+          en: 'With contextType="none" the component only provides the container, measurement, the loop and the fallback, while the context stays yours (three\'s WebGLRenderer or WebGPU\'s getContext both take this path). That mode defaults bufferMode to external, so the consumer writes the buffer from the dpr, and a missing navigator.gpu is not a failure. contextType="webgpu" instead negotiates adapter / device / configure and hands you gpu.device.',
+        },
+        since: '0.0.14',
+        demo: () => <CanvasOwnContextDemo />,
+        code: `import { Canvas } from 'ew-solid-ui'
+
+// 形态一：'none'，场景自己建上下文，组件只管容器、尺寸、降级与叠层
+// Form 1: 'none' — the scene owns the context, the component owns container, size and fallback
+<Canvas
+  contextType="none"
+  ariaLabel="Kelp scene"
+  style={{ height: '320px' }}
+  onCreated={({ canvas }) => {
+    mount = mountKelp({ root: stageEl!, canvas: canvas! })
+  }}
+  onResize={size => mount?.resize(size)}
+  fallback={<WebGpuFallback />}
+/>
+
+// 形态二：'webgpu'，组件负责 adapter / device / configure，场景只拿 device 画
+// Form 2: 'webgpu' — the component negotiates the device and the scene just draws
+<Canvas
+  contextType="webgpu"
+  style={{ height: '320px' }}
+  onCreated={({ canvas, gpu }) => {
+    mount = mountKelp({ root: stageEl!, canvas: canvas!, device: gpu!.device, format: gpu!.format })
+  }}
+/>`,
+      },
     ],
     props: [
-      { name: 'contextType', type: "'webgl2' | 'webgl' | '2d'", default: "'webgl2'", desc: { zh: '上下文类型，webgl2 创建失败时回退 webgl', en: 'Context type; webgl2 falls back to webgl when creation fails' } },
+      { name: 'contextType', type: "'webgl2' | 'webgl' | '2d' | 'webgpu' | 'none'", default: "'webgl2'", desc: { zh: '上下文类型：webgl2 创建失败回退 webgl；webgpu 由组件协商设备；none 只提供容器与 canvas，上下文由使用方自建（0.0.14 新增 webgpu / none）', en: "Context type: webgl2 falls back to webgl; webgpu negotiates the device; none only provides the container and canvas and leaves the context to the consumer (webgpu / none added in 0.0.14)" } },
       { name: 'dpr', type: '[number, number]', default: '[1, 2]', desc: { zh: 'devicePixelRatio 的夹取区间，用来限制高分屏的绘制缓冲区大小', en: 'Clamp range for devicePixelRatio, capping the drawing buffer on high-density screens' } },
       { name: 'maxPixels', type: 'number', desc: { zh: '像素预算：按容器面积压低有效 DPR，使绘制缓冲区不超过该像素数（最低 0.5）；不传不限制', en: 'Pixel budget that lowers the effective DPR from the container area so the buffer stays within the given pixel count (floor 0.5); unlimited by default' } },
       { name: 'fps', type: 'number', desc: { zh: '渲染帧率上限，默认跟随刷新率；按累计时间跳帧，onFrame 的 delta 仍覆盖被跳过的帧，动画速度不变', en: 'Render frame rate cap following the refresh rate by default; frames are skipped by accumulated time while onFrame delta still spans skipped frames, keeping playback speed intact' } },
       { name: 'contextAttributes', type: 'WebGLContextAttributes', desc: { zh: '创建期读取的 WebGL 上下文属性，如 antialias: false（后处理自己做 MSAA）、stencil: false、powerPreference: high-performance；2d 忽略', en: 'WebGL context attributes read at creation such as antialias: false when post-processing owns MSAA, stencil: false or powerPreference: high-performance; ignored for 2d' } },
-      { name: 'bufferMode', type: "'canvas' | 'external'", default: "'canvas'", desc: { zh: "canvas 模式由组件写入 canvas.width/height；external 只测量尺寸，交给 three 等渲染器 setSize/setPixelRatio", en: "'canvas' writes canvas.width/height; 'external' only measures and leaves sizing to a renderer such as three" } },
+      { name: 'gpuOptions', type: 'CanvasGpuOptions', desc: { zh: "contextType 为 webgpu 时的创建选项：powerPreference / requiredFeatures / requiredLimits / format / alphaMode，format 默认取 getPreferredCanvasFormat()（0.0.14 新增）", en: 'Creation options for contextType webgpu: powerPreference / requiredFeatures / requiredLimits / format / alphaMode; format defaults to getPreferredCanvasFormat() (new in 0.0.14)' } },
+      { name: 'bufferMode', type: "'canvas' | 'external'", default: "none 为 'external'，其余 'canvas'", desc: { zh: "canvas 模式由组件写入 canvas.width/height；external 只测量尺寸，交给 three 等渲染器 setSize/setPixelRatio。显式传入优先；WebGPU 的 configure 不传 size 时绘制缓冲区跟随 canvas 尺寸，写 buffer 正是它的 resize 路径", en: "'canvas' writes canvas.width/height; 'external' only measures and leaves sizing to a renderer such as three. An explicit value wins; a WebGPU configure without a size follows the canvas size, so writing the buffer is exactly its resize path" } },
       { name: 'quality', type: '0 | 1 | 2', default: '0', desc: { zh: '画质档位：0 不限制、1 像素比上限 1.5、2 上限 1；只降不升，可与 createPerformanceMonitor 的 level 直连', en: 'Quality level: 0 uncapped, 1 caps DPR at 1.5, 2 at 1; only lowers and can be wired to createPerformanceMonitor level' } },
-      { name: 'onCreated', type: '(context: CanvasContext) => void', desc: { zh: '上下文首次创建与 webglcontextrestored 之后触发，拿到 { canvas, gl }', en: 'Fired on first creation and after webglcontextrestored with { canvas, gl }' } },
+      { name: 'onCreated', type: '(context: CanvasContext) => void', desc: { zh: '上下文就绪后触发，拿到 { canvas, gl, gpu? }；WebGL / 2d / none 同步触发，webgpu 等设备协商完成后触发', en: 'Fired once the context is ready with { canvas, gl, gpu? }; synchronous for WebGL / 2d / none and after device negotiation for webgpu' } },
       { name: 'onContextLost', type: '(event: Event) => void', desc: { zh: 'webglcontextlost 时触发，业务可暂停计时或逻辑；组件会同时停止渲染循环并显示 fallback', en: 'Fired on webglcontextlost so consumers can pause timers or logic; the component also stops the loop and shows the fallback' } },
       { name: 'onContextRestored', type: '(context: CanvasContext) => void', desc: { zh: 'webglcontextrestored 后触发，用于重建 GPU 资源；onCreated 仍会再触发一次', en: 'Fired after webglcontextrestored to rebuild GPU resources; onCreated still fires once more' } },
+      { name: 'onError', type: '(info: CanvasFailureInfo) => void', desc: { zh: "上下文不可用时触发（含运行中丢失），reason 为 'no-support' | 'no-adapter' | 'no-device' | 'no-context' | 'lost'，与 fallback 收到的一致（0.0.14 新增）", en: "Fired when no context is available, including a loss at runtime; reason is 'no-support' | 'no-adapter' | 'no-device' | 'no-context' | 'lost', matching what the fallback receives (new in 0.0.14)" } },
+      { name: 'onGpuError', type: '(error: unknown) => void', desc: { zh: 'WebGPU 的未捕获错误（uncapturederror），不影响 device.onuncapturederror 上的自有处理器（0.0.14 新增）', en: "WebGPU uncaptured errors; a consumer's own device.onuncapturederror handler keeps working (new in 0.0.14)" } },
       { name: 'onFrame', type: '(frame: CanvasFrameInfo) => void', desc: { zh: '每帧回调，参数为 { delta, elapsed, fps }；存在时才启动渲染循环', en: 'Per-frame callback receiving { delta, elapsed, fps }; the loop only starts when provided' } },
       { name: 'onStats', type: '(stats: CanvasStats) => void', desc: { zh: '每帧渲染统计 { fps, frameMs, pixels }，可单独使用或与 onFrame 并存，同样会启动渲染循环；draw calls 仍从 renderer.info 取', en: 'Per-frame render stats { fps, frameMs, pixels }, usable alone or alongside onFrame and starting the loop too; draw calls still come from renderer.info' } },
-      { name: 'onResize', type: '(size: CanvasSize) => void', desc: { zh: '容器尺寸或像素比变化后触发，参数为 { width, height, dpr }，用于同步相机 aspect 或 renderer.setSize', en: 'Fired when the container size or pixel ratio changes with { width, height, dpr }, for camera aspect or renderer.setSize' } },
+      { name: 'onResize', type: '(size: CanvasSize) => void', desc: { zh: '容器尺寸或像素比变化后触发，参数为 { width, height, dpr, canvas }，用于同步相机 aspect、renderer.setSize 或重建纹理；上下文就绪前不触发（webgpu 会等设备协商完成）', en: 'Fired when the container size or pixel ratio changes with { width, height, dpr, canvas }, for camera aspect, renderer.setSize or rebuilding textures; it waits for the context, so webgpu fires after device negotiation' } },
       { name: 'paused', type: 'boolean', default: 'false', desc: { zh: '暂停渲染循环并保留最后一帧，不销毁上下文', en: 'Pauses the render loop and keeps the last frame without destroying the context' } },
       { name: 'overlay', type: 'JSX.Element', desc: { zh: '常驻叠层，始终显示在画布上方（如 LoadingOverlay）；默认不拦截指针事件，交互子元素需自行设置 pointer-events', en: 'Always-on overlay above the canvas such as LoadingOverlay; it does not take pointer events, so interactive children opt back in' } },
       { name: 'ref', type: '(element: HTMLDivElement) => void', desc: { zh: '根容器引用，供 createPointer / createFullscreen 等需要真实元素的工具使用', en: 'Root container ref for utilities such as createPointer / createFullscreen that need a real element' } },
-      { name: 'fallback', type: 'JSX.Element', default: 'locale.canvas.fallback', desc: { zh: '无法创建上下文或上下文丢失时的占位内容', en: 'Placeholder when no context can be created or after context loss' } },
+      { name: 'fallback', type: 'JSX.Element | ((info: CanvasFailureInfo) => JSX.Element)', default: 'locale.canvas.*', desc: { zh: '无法创建上下文或上下文丢失时的占位内容；函数形态可拿到 reason 分别渲染（0.0.14 起支持函数）', en: 'Placeholder when no context can be created or after context loss; the function form receives the reason so each case can render differently (function form since 0.0.14)' } },
       { name: 'ariaLabel', type: 'string', default: 'locale.canvas.label', desc: { zh: 'canvas 元素的可访问名称，与 role 搭配使用', en: 'Accessible name of the canvas element, paired with role' } },
       { name: 'role', type: "'img' | 'application'", default: "'img'", desc: { zh: '画布语义：静态画面用 img，可交互画布（拖拽 / 点选）用 application，读屏会进入应用模式', en: "Canvas semantics: 'img' for static content and 'application' for interactive canvases where screen readers switch into application mode" } },
       { name: 'tabindex', type: 'number', default: 'role 为 application 时 0', desc: { zh: '键盘焦点顺序；application 角色默认 0，可传 -1 等覆盖', en: 'Tab order; defaults to 0 for the application role and can be overridden with -1 and so on' } },
