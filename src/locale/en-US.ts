@@ -351,6 +351,10 @@ export const enUS: LocaleMessages = {
   },
   canvas: {
     fallback: 'Canvas is not available',
+    noSupport: 'This browser does not support a WebGPU canvas',
+    noAdapter: 'No GPU adapter is available',
+    noDevice: 'Could not create a GPU device',
+    lost: 'The canvas context was lost',
     label: 'Canvas',
   },
   loadingOverlay: {

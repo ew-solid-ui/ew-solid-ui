@@ -4,6 +4,36 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.2] - 2026-12-25
+
+### Added
+
+- `Canvas`: `contextType` accepts `'none'`, which only provides the container and the canvas while the
+  context stays yours. It covers three.js (`new WebGLRenderer({ canvas })`), OffscreenCanvas and WebGPU.
+  That mode defaults to `bufferMode: 'external'` (measure only, fire `onResize`, leave sizing to the
+  consumer), a missing `navigator.gpu` is not a failure and `onCreated` still fires
+- `Canvas`: `contextType` accepts `'webgpu'`, so the component runs `requestAdapter` / `requestDevice` /
+  `getContext('webgpu')` / `configure` and hands over `gpu: { adapter, device, context, format, alphaMode }`.
+  New `gpuOptions` (`powerPreference` / `requiredFeatures` / `requiredLimits` / `format` / `alphaMode`,
+  with `format` defaulting to `getPreferredCanvasFormat()`) and `onGpuError` (`uncapturederror`; a
+  consumer's own `device.onuncapturederror` handler is left alone)
+- `Canvas`: `fallback` accepts a function receiving `{ reason }` (`'no-support' | 'no-adapter' |
+  'no-device' | 'no-context' | 'lost'`), and the new `onError` reports the same reason. `locale.canvas`
+  gains `noSupport` / `noAdapter` / `noDevice` / `lost` default copy
+- `Canvas`: `onResize` now receives `canvas` alongside the size, for rebuilding textures, and it only
+  fires once the context is ready — WebGPU waits for device negotiation while WebGL / 2d / none keep
+  their timing
+
+### Fixed
+
+- `Canvas`: building a `'webgpu'` context is async, so an unmount or a fast route round-trip could hand
+  back a stale device. A generation counter now drops late results and calls `device.destroy()`, cleanup
+  destroys the current device, `device.lost` feeds the existing lost signal (the `'destroyed'` reason
+  from our own destroy is ignored), and a `requestDevice` rejection for unsupported features or limits
+  lands on the `'no-device'` fallback instead of an unhandled promise rejection
+- `Canvas`: `webglcontextlost` / `webglcontextrestored` are only bound for webgl / 2d; `'webgpu'` and
+  `'none'` no longer add listeners they can never use
+
 ## [0.0.14-beta.1] - 2026-12-24
 
 ### Fixed

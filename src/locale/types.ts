@@ -361,8 +361,16 @@ export interface LocaleMessages {
   }
   /** 画布 / Canvas */
   canvas: {
-    /** 无法创建上下文或上下文丢失时的兜底文案 */
+    /** 无法创建上下文时的兜底文案 */
     fallback: string
+    /** 环境没有 navigator.gpu */
+    noSupport: string
+    /** 拿不到 GPU 适配器 */
+    noAdapter: string
+    /** 适配器拒绝请求设备 */
+    noDevice: string
+    /** 上下文丢失 */
+    lost: string
     /** 画布默认可访问名称 */
     label: string
   }
