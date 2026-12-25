@@ -67,6 +67,19 @@ versions are independent of each other and of the root package:
 - When it starts, develop on a separate branch (for example `solid-2`) and begin at `0.1.0`
 - `main` keeps maintaining `0.0.x`; the two lines never share version numbers
 
+## Compatibility aliases and deprecations
+
+A new callback or prop name never breaks the old one: the previous name stays as a compatibility
+alias and both fire together.
+
+- Aliases carry no removal date, and `0.1.0` is never used for cleanup — `0.1.x` is reserved for
+  `solid-js` 2.x support
+- They converge only in the next breaking window of the `0.0.x` line, and the exact version is
+  decided when that window opens; the removal lands in a beta section under `Removed`, with the
+  alias dropped from the docs in the same release
+- Docs show the primary name in examples and keep the alias in props tables, marked as a
+  compatibility alias
+
 ## Recording changes
 
 1. Bump the **stable patch version** of every package you touch; while that version is unreleased,
@@ -74,7 +87,8 @@ versions are independent of each other and of the root package:
 2. Update both `CHANGELOG.md` and `CHANGELOG.zh-CN.md` with matching version sections and entries:
    - beta changes go under `## [x.y.z-beta.N] - YYYY-MM-DD`
    - stable changes go under `## [x.y.z] - YYYY-MM-DD`
-   - never edit a published version section
+   - never edit a published version section: a factual error may be corrected in place, but entries
+     are never added or removed
 
    `ew-solid-press` and its theme packages keep their release notes in the docs site changelog
    (`packages/ew-solid-press/fixtures/basic/content/{en,zh}/guide/changelog.md`); the root
