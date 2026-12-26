@@ -47,4 +47,48 @@ describe('Checkbox', () => {
     expect(input.value).toBe('yes')
     expect(input.required).toBe(true)
   })
+
+  it('inputProps 写到隐藏 input，data-* / aria-* 同时镜像到根节点', () => {
+    const { container, getByRole } = render(() => (
+      <Checkbox label="同意" inputProps={{ 'data-view': 'box', 'aria-describedby': 'hint' }} />
+    ))
+    const input = getByRole('checkbox')
+    const root = container.querySelector('.ew-checkbox') as HTMLElement
+
+    expect(input.getAttribute('data-view')).toBe('box')
+    expect(input.getAttribute('aria-describedby')).toBe('hint')
+    // vendor 会把 aria-* / data-* 镜像到根节点 / The vendor mirrors aria-* and data-* onto the root
+    expect(root.getAttribute('data-view')).toBe('box')
+    expect(root.getAttribute('aria-describedby')).toBe('hint')
+  })
+
+  it('inputProps 的显式 id / aria-label 优先级低于同名 props', () => {
+    const { getByRole } = render(() => (
+      <Checkbox
+        id="agree"
+        ariaLabel="同意条款"
+        inputProps={{ id: 'ignored', 'aria-label': 'ignored' }}
+      />
+    ))
+    const input = getByRole('checkbox')
+
+    expect(input.id).toBe('agree')
+    expect(input.getAttribute('aria-label')).toBe('同意条款')
+  })
+
+  it('ref 暴露原生 input，可直接命令式读写 checked', () => {
+    let input: HTMLInputElement | undefined
+    render(() => (
+      <Checkbox
+        label="同意"
+        ref={el => {
+          input = el
+        }}
+      />
+    ))
+
+    expect(input).toBeInstanceOf(HTMLInputElement)
+    input!.checked = true
+    expect(input!.checked).toBe(true)
+  })
 })
