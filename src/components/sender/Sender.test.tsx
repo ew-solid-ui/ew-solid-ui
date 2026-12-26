@@ -44,6 +44,26 @@ describe('Sender', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
+  it('loadingIcon 为 spinner 时只展示转圈并禁用按钮', () => {
+    const onCancel = vi.fn()
+    const { getByRole } = render(() => (
+      <Sender
+        value="你好"
+        onChange={() => {}}
+        loading
+        loadingIcon="spinner"
+        onCancel={onCancel}
+      />
+    ))
+
+    const button = getByRole('button', { name: '停止生成' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(button.querySelector('.ew-icon--spin')).toBeTruthy()
+
+    fireEvent.click(button)
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
   it('内容为空时发送按钮不可用', () => {
     const onSubmit = vi.fn()
     const { getByRole } = render(() => <Sender value="   " onChange={() => {}} onSubmit={onSubmit} />)

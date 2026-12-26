@@ -14,6 +14,11 @@ export interface SenderProps {
   /** loading 时点击停止按钮触发 / Fired when the stop button is clicked while loading */
   onCancel?: () => void
   loading?: boolean
+  /**
+   * loading 时的按钮形态：`stop` 保持可点击用于中断，`spinner` 只展示转圈并禁用
+   * Loading button form: `stop` stays clickable for cancelling, `spinner` is display-only and disabled
+   */
+  loadingIcon?: 'stop' | 'spinner'
   disabled?: boolean
   placeholder?: string
   /** 浏览器支持 Web Speech API 时才渲染麦克风按钮 / Render the mic button only when the browser supports the Web Speech API */
@@ -69,6 +74,7 @@ export function Sender(props: SenderProps) {
     'onSubmit',
     'onCancel',
     'loading',
+    'loadingIcon',
     'disabled',
     'placeholder',
     'allowSpeech',
@@ -87,6 +93,7 @@ export function Sender(props: SenderProps) {
   const autoSize = () => (isShallowObject(local.autoSize) ? local.autoSize : undefined)
   const minRows = () => autoSize()?.minRows ?? 1
   const maxRows = () => autoSize()?.maxRows ?? 6
+  const spinner = () => local.loadingIcon === 'spinner'
 
   const submit = () => {
     const value = local.value.trim()
@@ -190,9 +197,10 @@ export function Sender(props: SenderProps) {
               size="sm"
               variant="primary"
               aria-label={t.sender.cancel}
+              disabled={spinner()}
               onClick={() => local.onCancel?.()}
             >
-              <Icon name="stop" size="sm" />
+              <Icon name={spinner() ? 'loading' : 'stop'} size="sm" spin={spinner()} />
             </Button>
           </Show>
         </div>

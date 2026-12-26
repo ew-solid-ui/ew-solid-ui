@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.4] - 2026-12-26
+
+### Added
+
+- `Sender`: new `loadingIcon` accepting `'stop'` (default, stays clickable to cancel) or `'spinner'` (only spins and
+  disables the button), so "always interruptible" and "busy and read-only" are both expressible
+
+### Docs
+
+- New "Loading button form" demo for `Sender` (badged `0.0.14-beta.4`) and a `loadingIcon` row in the API table
+
 ## [0.0.14-beta.3] - 2026-12-26
 
 ### Added

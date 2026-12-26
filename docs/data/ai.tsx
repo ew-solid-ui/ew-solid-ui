@@ -399,6 +399,47 @@ function SenderLoadingDemo() {
   )
 }
 
+function SenderLoadingIconDemo() {
+  const t = useDocT()
+  const [value, setValue] = createSignal(t('Draft a changelog entry', '帮我起一段更新日志'))
+  const [loading, setLoading] = createSignal(false)
+  const [icon, setIcon] = createSignal<'stop' | 'spinner'>('stop')
+
+  return (
+    <div class="doc-col">
+      <Sender
+        value={value()}
+        onChange={setValue}
+        loading={loading()}
+        loadingIcon={icon()}
+        onSubmit={() => {
+          setLoading(true)
+          window.setTimeout(() => setLoading(false), 1500)
+        }}
+        onCancel={() => setLoading(false)}
+      />
+      <div class="doc-row">
+        <Button size="sm" onClick={() => setLoading(v => !v)}>
+          {t('Toggle loading', '切换 loading')}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setIcon(current => (current === 'stop' ? 'spinner' : 'stop'))}
+        >
+          {t(`Loading icon: ${icon()}`, `loading 图标：${icon()}`)}
+        </Button>
+      </div>
+      <div class="doc-note">
+        {t(
+          'loadingIcon="stop" keeps the button clickable for cancelling; "spinner" only shows a spinning icon and disables the button.',
+          'loadingIcon 为 stop 时按钮可点击用于中断；设为 spinner 只展示转圈并禁用按钮。',
+        )}
+      </div>
+    </div>
+  )
+}
+
 function SenderSlotsDemo() {
   const t = useDocT()
   const [value, setValue] = createSignal('')
@@ -1308,6 +1349,24 @@ const [items, setItems] = createSignal<BubbleItem[]>(full)
 <Button size="sm" onClick={() => setLoading(v => !v)}>Toggle loading</Button>`,
       },
       {
+        title: { zh: 'loading 按钮形态', en: 'Loading button form' },
+        since: '0.0.14-beta.4',
+        desc: {
+          zh: 'loadingIcon 控制生成中按钮的形态：stop 保持可点击用于中断，spinner 只展示转圈并禁用按钮，适合不允许中途打断的场景。',
+          en: 'loadingIcon decides the busy button: stop stays clickable to cancel, spinner only spins and is disabled, which suits flows that must not be interrupted.',
+        },
+        demo: () => <SenderLoadingIconDemo />,
+        code: `import { Button, Sender } from 'ew-solid-ui'
+
+<Sender
+  value={value()}
+  onChange={setValue}
+  loading={loading()}
+  loadingIcon="spinner"
+  onSubmit={submit}
+/>`,
+      },
+      {
         title: { zh: '状态行与底部扩展', en: 'Status row and footer' },
         since: '0.0.11',
         desc: {
@@ -1341,6 +1400,7 @@ const [attachments, setAttachments] = createSignal(['report.pdf'])
       { name: 'onSubmit', type: '(value: string) => void', desc: { zh: '发送回调，值为 trim 后内容', en: 'Submit handler with trimmed value' } },
       { name: 'onCancel', type: '() => void', desc: { zh: '停止生成', en: 'Cancel handler' } },
       { name: 'loading / disabled', type: 'boolean', default: 'false', desc: { zh: '生成中 / 禁用', en: 'Loading / disabled' } },
+      { name: 'loadingIcon', type: "'stop' | 'spinner'", default: "'stop'", desc: { zh: '生成中按钮形态，spinner 只展示转圈并禁用按钮（0.0.14-beta.4 起）', en: 'Busy button form; spinner only spins and disables the button (since 0.0.14-beta.4)' } },
       { name: 'placeholder', type: 'string', desc: { zh: '占位文案，默认取 locale', en: 'Placeholder, defaults to locale' } },
       { name: 'allowSpeech', type: 'boolean', default: 'false', desc: { zh: '支持语音时才渲染麦克风按钮', en: 'Render mic only when speech API exists' } },
       { name: 'autoSize', type: 'boolean | { minRows?: number; maxRows?: number }', default: 'true', desc: { zh: '自动增高范围', en: 'Auto-size range' } },
