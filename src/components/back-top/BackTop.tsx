@@ -4,7 +4,7 @@ import { FloatButton } from '../float-button'
 import { Icon } from '../icon'
 import { useLocale } from '../../locale'
 import { cn } from '../../utils/cn'
-import { bindScroll, prefersReducedMotion, resolveElement } from '../../utils/dom'
+import { bindScroll, resolveElement, scrollTo } from '../../utils/dom'
 
 export interface BackTopProps {
   /** 滚动超过该距离后显示，默认 400 / Shows up after scrolling past this distance, defaults to 400 */
@@ -15,6 +15,14 @@ export interface BackTopProps {
   smooth?: boolean
   /** 滚动容器，默认 window / Scroll container, defaults to window */
   target?: string | HTMLElement | (() => HTMLElement | undefined)
+  /**
+   * 滚动动画时长（毫秒）。传入后改用逐帧缓动，时长可控；省略则交给原生平滑滚动
+   * Scroll animation duration in ms. When set, a frame-based easing runs so the duration is
+   * exact; omit it to use the native smooth scroll.
+   */
+  duration?: number
+  /** 滚动结束回调 / Called when the scroll finishes */
+  onEnd?: () => void
   onClick?: () => void
   class?: string
   children?: JSX.Element
@@ -29,6 +37,8 @@ export function BackTop(props: BackTopProps) {
     'offset',
     'smooth',
     'target',
+    'duration',
+    'onEnd',
     'onClick',
     'class',
     'children',
@@ -49,11 +59,14 @@ export function BackTop(props: BackTopProps) {
   })
 
   const back = () => {
-    const behavior: ScrollBehavior =
-      local.smooth === false || prefersReducedMotion() ? 'auto' : 'smooth'
-    const el = resolveElement(local.target)
-    if (el) el.scrollTo({ top: 0, behavior })
-    else window.scrollTo({ top: 0, behavior })
+    // 平滑与减少动效的判定统一由 scrollTo 处理 / scrollTo owns the smooth and reduced-motion decision
+    scrollTo({
+      target: local.target,
+      top: 0,
+      smooth: local.smooth !== false,
+      duration: local.duration,
+      onEnd: local.onEnd,
+    })
     local.onClick?.()
   }
 

@@ -1246,6 +1246,108 @@ function BackTopContentDemo() {
   )
 }
 
+function BackTopDurationDemo() {
+  const t = useDocT()
+  const [finished, setFinished] = createSignal(false)
+  let box: HTMLDivElement | undefined
+
+  return (
+    <div class="doc-col">
+      <div
+        ref={el => {
+          box = el
+        }}
+        style={{
+          height: '160px',
+          overflow: 'auto',
+          padding: '12px',
+          border: '1px solid var(--ew-line)',
+          'border-radius': 'var(--ew-radius-md)',
+        }}
+      >
+        <div class="doc-col">
+          <For each={Array.from({ length: 20 })}>
+            {(_, index) => (
+              <Text type="secondary">
+                {t(`Row ${index() + 1}: this content scrolls inside the container.`, `第 ${index() + 1} 行内容，容器内部滚动。`)}
+              </Text>
+            )}
+          </For>
+        </div>
+      </div>
+      <div class="doc-note">
+        {finished()
+          ? t(
+              'Scroll finished: onEnd fired once the 600ms animation ended.',
+              '滚动已完成：600ms 动画结束后触发了 onEnd。',
+            )
+          : t(
+              'Scroll inside the container, then hit the button; duration is 600ms here (moved up 360px).',
+              '先在容器内向下滚动，再点右下角按钮；这里把 duration 设为 600ms（示例上移 360px）。',
+            )}
+      </div>
+      <BackTop
+        target={() => box}
+        visibilityHeight={60}
+        bottom={360}
+        duration={600}
+        onEnd={() => setFinished(true)}
+      />
+    </div>
+  )
+}
+
+function BackTopInstantDemo() {
+  const t = useDocT()
+  const [finished, setFinished] = createSignal(false)
+  let box: HTMLDivElement | undefined
+
+  return (
+    <div class="doc-col">
+      <div
+        ref={el => {
+          box = el
+        }}
+        style={{
+          height: '160px',
+          overflow: 'auto',
+          padding: '12px',
+          border: '1px solid var(--ew-line)',
+          'border-radius': 'var(--ew-radius-md)',
+        }}
+      >
+        <div class="doc-col">
+          <For each={Array.from({ length: 20 })}>
+            {(_, index) => (
+              <Text type="secondary">
+                {t(`Row ${index() + 1}: this content scrolls inside the container.`, `第 ${index() + 1} 行内容，容器内部滚动。`)}
+              </Text>
+            )}
+          </For>
+        </div>
+      </div>
+      <div class="doc-note">
+        {finished()
+          ? t(
+              'Done: smooth={false} jumped straight to the top and onEnd still fired.',
+              '已完成：smooth={false} 直接跳到顶部，onEnd 依然会触发。',
+            )
+          : t(
+              'Scroll inside the container, then hit the button; smooth is off here (moved up 432px).',
+              '先在容器内向下滚动，再点右下角按钮；这里关掉了平滑滚动（示例上移 432px）。',
+            )}
+      </div>
+      <BackTop
+        target={() => box}
+        visibilityHeight={40}
+        bottom={432}
+        smooth={false}
+        onEnd={() => setFinished(true)}
+      />
+    </div>
+  )
+}
+
 function TourDemo() {
   const t = useDocT()
   const [open, setOpen] = createSignal(false)
@@ -2609,11 +2711,45 @@ let box: HTMLDivElement | undefined
   <Icon name="chevron-up" />
 </BackTop>`,
       },
+      {
+        title: { zh: '自定义动画时长与结束回调', en: 'Custom duration & end callback' },
+        since: '0.0.14-beta.3',
+        desc: {
+          zh: 'duration 指定回顶动画时长（毫秒），此时走逐帧缓动；onEnd 在滚动结束时触发，可用来收起提示或上报埋点。不传 duration 时仍交给原生平滑滚动。',
+          en: 'duration sets the back-to-top animation length in ms and switches to frame-based easing; onEnd fires once scrolling stops, e.g. to hide a hint or report analytics. Without duration the native smooth scroll is kept.',
+        },
+        demo: () => <BackTopDurationDemo />,
+        code: `import { BackTop } from 'ew-solid-ui'
+
+<BackTop
+  target={() => box}
+  duration={600}
+  onEnd={() => setFinished(true)}
+/>`,
+      },
+      {
+        title: { zh: '即时回顶与结束回调', en: 'Instant back-to-top' },
+        since: '0.0.14-beta.3',
+        desc: {
+          zh: 'smooth={false} 时直接跳到顶部、不做动画，适合「一键归位」这类不需要过渡的场景；onEnd 仍然会在定位完成后触发。',
+          en: 'smooth={false} jumps straight to the top without any animation, which suits a "snap back" flow; onEnd still fires once the jump is done.',
+        },
+        demo: () => <BackTopInstantDemo />,
+        code: `import { BackTop } from 'ew-solid-ui'
+
+<BackTop
+  target={() => box}
+  smooth={false}
+  onEnd={() => setFinished(true)}
+/>`,
+      },
     ],
     props: [
       { name: 'visibilityHeight', type: 'number', default: '400', desc: { zh: '出现阈值', en: 'Show threshold' } },
       { name: 'target', type: 'string | HTMLElement | (() => HTMLElement | undefined)', desc: { zh: '滚动容器（选择器或元素），默认 window', en: 'Scroll container (selector or element), defaults to window' } },
       { name: 'smooth', type: 'boolean', default: 'true', desc: { zh: '平滑滚动，尊重减少动效设置', en: 'Smooth scroll honoring reduced motion' } },
+      { name: 'duration', type: 'number', desc: { zh: '回顶动画时长（毫秒），传入后走逐帧缓动（0.0.14-beta.3 起）', en: 'Back-to-top animation length in ms; switches to frame-based easing (since 0.0.14-beta.3)' } },
+      { name: 'onEnd', type: '() => void', desc: { zh: '滚动结束回调（0.0.14-beta.3 起）', en: 'Called when the scroll ends (since 0.0.14-beta.3)' } },
       { name: 'bottom / offset', type: 'number', default: '32 / 32', desc: { zh: '距底部 / 侧边距离', en: 'Distance to bottom / side' } },
       { name: 'onClick', type: '() => void', desc: { zh: '点击回调', en: 'Click handler' } },
     ],

@@ -4,6 +4,36 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.3] - 2026-12-26
+
+### Added
+
+- `Anchor`: new `duration` and `onEnd`. `duration` sets the jump animation length in ms (frame-based
+  easing), while `onEnd` fires when the scroll stops, e.g. to close a menu or report analytics; without
+  either prop the native smooth scroll is kept
+- `BackTop`: new `duration` and `onEnd` as well, so the back-to-top animation length is controllable and
+  its completion is observable
+
+### Fixed
+
+- `BackTop`: `smooth={false}` and the reduced-motion case now jump instantly for real. It used to pass
+  `behavior: 'auto'`, which still animated whenever the page sets `scroll-behavior: smooth`
+- `Anchor`: anchor jumps now respect the reduced-motion setting as well and jump instantly instead of always
+  animating
+
+### Changed
+
+- `Anchor`, `BackTop`, `BubbleList`: scroll positioning now goes through a new internal `scrollTo` helper, so the
+  custom-container vs. page branch lives in a single place. `duration` / `onEnd` are reachable through the
+  `Anchor` and `BackTop` props; the helper itself stays internal
+
+### Docs
+
+- Four new demos on `Anchor` and `BackTop` (all badged `0.0.14-beta.3`): custom duration & end callback,
+  adjustable jump duration and instant back-to-top; both API tables now list `duration` / `onEnd`
+- New unit tests and an E2E spec for `scrollTo` (`e2e/components/scroll-to.spec.ts`) covering click-to-scroll,
+  adjustable duration, window and container back-to-top and the `onEnd` timing
+
 ## [0.0.14-beta.2] - 2026-12-25
 
 ### Added
