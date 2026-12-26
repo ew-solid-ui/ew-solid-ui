@@ -285,6 +285,49 @@ function CheckboxGroupDemo() {
   )
 }
 
+function CheckboxRefDemo() {
+  const t = useDocT()
+  const [checked, setChecked] = createSignal(false)
+  let input: HTMLInputElement | undefined
+
+  return (
+    <div class="doc-col">
+      <Checkbox
+        checked={checked()}
+        onChange={setChecked}
+        label={t('Follow the changelog', '订阅更新日志')}
+        inputProps={{ 'data-view': 'box', 'aria-describedby': 'checkbox-ref-hint' }}
+        ref={el => {
+          input = el
+        }}
+      />
+      <div class="doc-row">
+        <Button
+          size="sm"
+          onClick={() => {
+            if (!input) return
+            // 直接写 DOM 再派发 change：vendor 的 handleChange 读的是 input.checked
+            // Write the DOM and dispatch change: the vendor handleChange reads input.checked
+            input.checked = !input.checked
+            input.dispatchEvent(new Event('change', { bubbles: true }))
+          }}
+        >
+          {t('Toggle via native ref', '用原生 ref 切换')}
+        </Button>
+        <Text type="secondary" id="checkbox-ref-hint">
+          {t(`checked: ${checked()}`, `当前：${checked()}`)}
+        </Text>
+      </div>
+      <div class="doc-note">
+        {t(
+          'inputProps lands on the hidden input and mirrors data-* / aria-* onto the root; ref exposes the native input for imperative updates.',
+          'inputProps 写到隐藏 input，并把 data-* / aria-* 镜像到根节点；ref 暴露原生 input，可以命令式更新。',
+        )}
+      </div>
+    </div>
+  )
+}
+
 function CheckboxCustomLabelDemo() {
   const t = useDocT()
   const [checked, setChecked] = createSignal(true)
@@ -4243,6 +4286,32 @@ const [checked, setChecked] = createSignal(true)
 />
 <Checkbox checked={false} disabled onChange={() => {}} label="Unchangeable option" />`,
       },
+      {
+        title: { zh: '属性透传与原生 ref', en: 'Attr pass-through and native ref' },
+        since: '0.0.14-beta.5',
+        desc: {
+          zh: 'inputProps 把任意属性写到隐藏 input，其中 data-* / aria-* 会镜像到根节点，方便自定义样式与埋点；ref 暴露原生 input，可直接读写 checked 并派发 change。',
+          en: 'inputProps writes arbitrary attributes onto the hidden input and mirrors data-* / aria-* onto the root for styling and analytics; ref exposes the native input so checked can be read or written imperatively.',
+        },
+        demo: () => <CheckboxRefDemo />,
+        code: `import { Checkbox } from 'ew-solid-ui'
+
+let input: HTMLInputElement | undefined
+
+<Checkbox
+  checked={checked()}
+  onChange={setChecked}
+  label="Follow the changelog"
+  inputProps={{ 'data-view': 'box', 'aria-describedby': 'hint' }}
+  ref={el => {
+    input = el
+  }}
+/>
+
+// 命令式切换 / Imperative toggle
+input.checked = !input.checked
+input.dispatchEvent(new Event('change', { bubbles: true }))`,
+      },
     ],
     props: [
       { name: 'checked', type: 'boolean', desc: { zh: '是否选中', en: 'Checked state' } },
@@ -4264,6 +4333,22 @@ const [checked, setChecked] = createSignal(true)
         desc: {
           zh: '透传到原生 input，可被 FormItem 的 label for 关联；id 未传时自动复用 FormItemContext',
           en: 'Forwarded to the native input and linked by the FormItem label for; id falls back to the FormItemContext',
+        },
+      },
+      {
+        name: 'inputProps',
+        type: 'Record<string, string | number | boolean | null | undefined>',
+        desc: {
+          zh: '透传到隐藏 input 的额外属性，data-* / aria-* 会镜像到根节点（0.0.14-beta.5 起）',
+          en: 'Extra attributes for the hidden input; data-* and aria-* are mirrored onto the root (since 0.0.14-beta.5)',
+        },
+      },
+      {
+        name: 'ref',
+        type: '(el: HTMLInputElement) => void',
+        desc: {
+          zh: '原生 input 引用，便于命令式读写 checked（0.0.14-beta.5 起）',
+          en: 'Native input ref for imperative checked access (since 0.0.14-beta.5)',
         },
       },
     ],

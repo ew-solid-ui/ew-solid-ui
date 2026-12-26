@@ -3,6 +3,17 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.5] - 2026-12-26
+
+### 新增
+
+- `Checkbox`：新增 `inputProps` 与 `ref`。`inputProps` 把任意属性透传到隐藏 input（`data-*` / `aria-*`
+  同时镜像到根节点），`ref` 暴露原生 input，可直接读写 `checked`；两者都可省略，默认行为不变
+
+### 文档
+
+- `Checkbox` 新增「属性透传与原生 ref」示例（带 `0.0.14-beta.5` 角标），props 表补 `inputProps` / `ref`
+
 ## [0.0.14-beta.4] - 2026-12-26
 
 ### 新增

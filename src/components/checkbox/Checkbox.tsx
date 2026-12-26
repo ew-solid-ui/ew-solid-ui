@@ -23,6 +23,15 @@ export interface CheckboxProps {
   required?: boolean
   /** 半选态（如表格全选框） / Indeterminate state (e.g. a table select-all box) */
   indeterminate?: boolean
+  /**
+   * 透传到隐藏 input 的额外属性；`data-*` / `aria-*` 会同时镜像到根节点，
+   * `class` / `disabled` 按 vendor 语义分别加到根节点与实例上。
+   * Extra attributes for the hidden input; `data-*` / `aria-*` are mirrored onto the root
+   * node, while `class` / `disabled` follow the vendor semantics.
+   */
+  inputProps?: Record<string, string | number | boolean | null | undefined>
+  /** 原生 input 引用，便于命令式读写 checked / Native input ref for imperative checked access */
+  ref?: (el: HTMLInputElement) => void
   class?: string
 }
 
@@ -45,6 +54,8 @@ export function Checkbox(props: CheckboxProps) {
     'name',
     'value',
     'required',
+    'inputProps',
+    'ref',
     'class',
   ])
   const formItem = useFormItemContext()
@@ -68,7 +79,11 @@ export function Checkbox(props: CheckboxProps) {
   useFormItemControlId(() => local.id)
 
   const buildAttrs = () => {
-    const attrs: Record<string, string> = {}
+    // 透传属性在前，aria-label / id 这类显式 props 优先覆盖
+    // Pass-through attrs first, explicit props such as aria-label / id win
+    const attrs: Record<string, string | number | boolean | null | undefined> = {
+      ...local.inputProps,
+    }
     if (local.ariaLabel) attrs['aria-label'] = local.ariaLabel
     const id = controlId()
     if (id) attrs.id = id
@@ -105,6 +120,10 @@ export function Checkbox(props: CheckboxProps) {
       },
     } satisfies CheckboxOptions)
     instance.mount(hostEl)
+    // 把 vendor 创建出来的原生 input 交给调用方；实例重建时会再次回调
+    // Hand the native input created by the vendor to the caller; it fires again after a rebuild
+    const input = hostEl.querySelector('input')
+    if (input) local.ref?.(input as HTMLInputElement)
   }
 
   onMount(() => {

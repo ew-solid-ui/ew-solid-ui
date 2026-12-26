@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.5] - 2026-12-26
+
+### Added
+
+- `Checkbox`: new `inputProps` and `ref`. `inputProps` forwards arbitrary attributes to the hidden input
+  (`data-*` / `aria-*` are also mirrored onto the root), while `ref` exposes the native input so `checked`
+  can be read or written imperatively; both are optional and the default behavior is unchanged
+
+### Docs
+
+- New "Attr pass-through and native ref" demo for `Checkbox` (badged `0.0.14-beta.5`) plus `inputProps` / `ref`
+  rows in the API table
+
 ## [0.0.14-beta.4] - 2026-12-26
 
 ### Added
