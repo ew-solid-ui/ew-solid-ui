@@ -3,6 +3,17 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.4] - 2026-12-26
+
+### 新增
+
+- `Sender`：新增 `loadingIcon`，可选 `'stop'`（默认，保持可点击用于中断）与 `'spinner'`（只展示转圈并禁用按钮），
+  让「随时可打断」和「生成中不可操作」两种交互可以按场景选择
+
+### 文档
+
+- `Sender` 新增「loading 按钮形态」示例（带 `0.0.14-beta.4` 角标），props 表补上 `loadingIcon`
+
 ## [0.0.14-beta.3] - 2026-12-26
 
 ### 新增
