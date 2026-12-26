@@ -17,6 +17,7 @@ import {
   Masonry,
   Row,
   Scrollbar,
+  Segmented,
   Space,
   Splitter,
   StatusBadge,
@@ -1236,6 +1237,124 @@ function AnchorNestedDemo() {
   )
 }
 
+/* ---------------- Anchor 自定义动画时长与结束回调 ---------------- */
+
+function AnchorDurationDemo() {
+  const t = useDocT()
+  const [finished, setFinished] = createSignal(false)
+  let box: HTMLDivElement | undefined
+  const items = () => [
+    { key: 'one', href: '#doc-anchor-duration-one', title: t('Section 1', '区块 1') },
+    { key: 'two', href: '#doc-anchor-duration-two', title: t('Section 2', '区块 2') },
+    { key: 'three', href: '#doc-anchor-duration-three', title: t('Section 3', '区块 3') },
+  ]
+  const sectionStyle = { 'min-height': '200px', padding: '12px 0' }
+
+  return (
+    <div class="doc-col">
+      <StatusBadge
+        label={
+          finished()
+            ? t('Scroll finished', '滚动已完成')
+            : t('Click an anchor to start', '点击锚点开始')
+        }
+        tone={finished() ? 'success' : 'primary'}
+      />
+      <div style={{ display: 'flex', gap: '24px', height: '200px' }}>
+        <div
+          ref={el => {
+            box = el
+          }}
+          style={{
+            flex: '1',
+            overflow: 'auto',
+            border: '1px solid var(--ew-line)',
+            'border-radius': '8px',
+          }}
+        >
+          <div id="doc-anchor-duration-one" style={sectionStyle}>
+            <Text>{t('Section 1: duration is 600ms here.', '区块 1：这里把 duration 设为 600ms。')}</Text>
+          </div>
+          <div id="doc-anchor-duration-two" style={sectionStyle}>
+            <Text>{t('Section 2: the easing is frame based, so the length is exact.', '区块 2：逐帧缓动，时长精确可控。')}</Text>
+          </div>
+          <div id="doc-anchor-duration-three" style={sectionStyle}>
+            <Text>{t('Section 3: onEnd fires once the scroll stops.', '区块 3：滚动结束后触发 onEnd。')}</Text>
+          </div>
+        </div>
+        <div style={{ width: '120px' }}>
+          <Anchor
+            items={items()}
+            target={() => box}
+            duration={600}
+            onEnd={() => setFinished(true)}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- Anchor 跳转时长可调 ---------------- */
+
+function AnchorDurationPickerDemo() {
+  const t = useDocT()
+  const [duration, setDuration] = createSignal('native')
+  let box: HTMLDivElement | undefined
+  const items = () => [
+    { key: 'one', href: '#doc-anchor-picker-one', title: t('Section 1', '区块 1') },
+    { key: 'two', href: '#doc-anchor-picker-two', title: t('Section 2', '区块 2') },
+    { key: 'three', href: '#doc-anchor-picker-three', title: t('Section 3', '区块 3') },
+  ]
+  const sectionStyle = { 'min-height': '180px', padding: '12px 0' }
+  // native 表示不传 duration，交回浏览器处理 / 'native' means no duration, letting the browser handle it
+  const animation = () => (duration() === 'native' ? undefined : Number(duration()))
+
+  return (
+    <div class="doc-col">
+      <div class="doc-row">
+        <Text type="secondary">{t('Jump duration', '跳转时长')}</Text>
+        <Segmented
+          size="sm"
+          value={duration()}
+          options={[
+            { label: t('Native', '原生'), value: 'native' },
+            { label: '300ms', value: '300' },
+            { label: '1200ms', value: '1200' },
+          ]}
+          onChange={setDuration}
+        />
+      </div>
+      <div style={{ display: 'flex', gap: '24px', height: '180px' }}>
+        <div
+          ref={el => {
+            box = el
+          }}
+          style={{
+            flex: '1',
+            overflow: 'auto',
+            border: '1px solid var(--ew-line)',
+            'border-radius': '8px',
+          }}
+        >
+          <div id="doc-anchor-picker-one" style={sectionStyle}>
+            <Text>{t('Section 1: switch the duration above, then click an anchor.', '区块 1：先切换上方的时长，再点左侧锚点。')}</Text>
+          </div>
+          <div id="doc-anchor-picker-two" style={sectionStyle}>
+            <Text>{t('Section 2: 300ms feels quick, 1200ms is deliberately slow.', '区块 2：300ms 偏快，1200ms 刻意放慢。')}</Text>
+          </div>
+          <div id="doc-anchor-picker-three" style={sectionStyle}>
+            <Text>{t('Section 3: native keeps the browser smooth scroll.', '区块 3：原生交给浏览器的平滑滚动。')}</Text>
+          </div>
+        </div>
+        <div style={{ width: '120px' }}>
+          <Anchor items={items()} target={() => box} duration={animation()} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function masonryCard(label: string, height: number) {
   return (
     <Card size="sm">
@@ -2210,11 +2329,58 @@ const [active, setActive] = createSignal('overview')
 
 <Anchor items={items} linkAs="button" target={() => scrollBox} />`,
       },
+      {
+        title: { zh: '自定义动画时长与结束回调', en: 'Custom duration & end callback' },
+        since: '0.0.14-beta.3',
+        desc: {
+          zh: 'duration 指定跳转动画时长（毫秒），此时走逐帧缓动，时长精确可控；onEnd 在滚动结束时触发，可用来收起菜单、上报埋点。不传 duration 时仍交给原生平滑滚动，可被用户滚轮即时打断。',
+          en: 'duration sets the jump animation length in ms and switches to frame-based easing, so the length is exact; onEnd fires once the scroll stops, e.g. to close a menu or report analytics. Without duration the native smooth scroll is kept and stays interruptible.',
+        },
+        demo: () => <AnchorDurationDemo />,
+        code: `import { Anchor } from 'ew-solid-ui'
+
+<Anchor
+  items={items}
+  target={() => scrollBox}
+  duration={600}
+  onEnd={() => setFinished(true)}
+/>`,
+      },
+      {
+        title: { zh: '跳转时长可调', en: 'Adjustable jump duration' },
+        since: '0.0.14-beta.3',
+        desc: {
+          zh: '把 duration 接成状态即可让使用方切换时长；切到「原生」时不传 duration，回到浏览器的平滑滚动，跳转可被用户随时打断。',
+          en: 'Wiring duration to state lets the consumer switch lengths; the Native option passes nothing so the browser smooth scroll takes over and stays interruptible.',
+        },
+        demo: () => <AnchorDurationPickerDemo />,
+        code: `import { Anchor, Segmented } from 'ew-solid-ui'
+
+const [duration, setDuration] = createSignal('native')
+
+<Segmented
+  value={duration()}
+  options={[
+    { label: 'Native', value: 'native' },
+    { label: '300ms', value: '300' },
+    { label: '1200ms', value: '1200' },
+  ]}
+  onChange={setDuration}
+/>
+
+<Anchor
+  items={items}
+  target={() => scrollBox}
+  duration={duration() === 'native' ? undefined : Number(duration())}
+/>`,
+      },
     ],
     props: [
       { name: 'items', type: 'AnchorItem[]', desc: { zh: '{ key, title, href, children? }', en: '{ key, title, href, children? }' } },
       { name: 'target', type: 'string | HTMLElement | (() => HTMLElement | undefined)', desc: { zh: '滚动容器（选择器或元素），默认 window', en: 'Scroll container (selector or element), defaults to window' } },
       { name: 'offsetTop', type: 'number', default: '0', desc: { zh: '高亮判定偏移', en: 'Offset for active detection' } },
+      { name: 'duration', type: 'number', desc: { zh: '跳转动画时长（毫秒），传入后走逐帧缓动（0.0.14-beta.3 起）', en: 'Jump animation length in ms; switches to frame-based easing (since 0.0.14-beta.3)' } },
+      { name: 'onEnd', type: '() => void', desc: { zh: '跳转滚动结束回调（0.0.14-beta.3 起）', en: 'Called when the jump scroll ends (since 0.0.14-beta.3)' } },
       { name: 'onChange', type: '(activeKey: string) => void', desc: { zh: '高亮变化', en: 'Active key change' } },
       { name: 'linkAs', type: "'a' | 'button'", default: "'a'", desc: { zh: '链接形态；button 复用 Button 的 link 变体', en: "Link render mode; 'button' reuses the Button link variant" } },
     ],

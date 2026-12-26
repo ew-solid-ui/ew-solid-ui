@@ -12,7 +12,7 @@ import { Button } from '../button'
 import { Icon } from '../icon'
 import { useLocale } from '../../locale'
 import { cn } from '../../utils/cn'
-import { createFrameScheduler } from '../../utils/dom'
+import { createFrameScheduler, scrollTo } from '../../utils/dom'
 
 export interface BubbleItem extends Omit<BubbleProps, 'class'> {
   key: string
@@ -35,7 +35,8 @@ export function BubbleList(props: BubbleListProps) {
   let container: HTMLDivElement | undefined
 
   const scrollToBottom = (smooth = true) => {
-    container?.scrollTo({ top: container.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+    if (!container) return
+    scrollTo({ target: container, top: container.scrollHeight, smooth })
   }
 
   // 同一帧内只滚动一次，统一走 createFrameScheduler / Scroll at most once per frame through createFrameScheduler

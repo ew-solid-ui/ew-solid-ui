@@ -28,6 +28,8 @@ export type ComponentId =
   | 'rich-text-editor'
   | 'code-editor'
   | 'scrollbar'
+  | 'anchor'
+  | 'back-top'
   | 'bits'
 
 /** 打开英文文档页，并等待组件章节渲染完成 */

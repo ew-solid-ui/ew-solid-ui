@@ -3,6 +3,32 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.3] - 2026-12-26
+
+### 新增
+
+- `Anchor`：新增 `duration` 与 `onEnd`。`duration` 指定跳转动画时长（毫秒，传入后走逐帧缓动），
+  `onEnd` 在滚动结束时回调，可用来收起菜单或上报埋点；都不传时仍走原生平滑滚动
+- `BackTop`：同样新增 `duration` 与 `onEnd`，回顶动画时长可控并能感知结束时机
+
+### 修复
+
+- `BackTop`：`smooth={false}` 与系统开启「减少动态效果」时改为真正的瞬时定位。此前传的是
+  `behavior: 'auto'`，页面一旦设置了 `scroll-behavior: smooth` 仍然会平滑滚动
+- `Anchor`：点击锚点跳转同样遵循「减少动态效果」设置，开启时直接定位，不再固定平滑滚动
+
+### 变更
+
+- `Anchor`、`BackTop`、`BubbleList`：滚动定位统一收敛到新的内部工具 `scrollTo`，自定义容器与页面滚动的
+  分支判定只保留一份；`duration` / `onEnd` 通过 `Anchor` 与 `BackTop` 的 props 使用，工具本身仍属内部实现
+
+### 文档
+
+- `Anchor`、`BackTop` 新增 4 个示例（均带 `0.0.14-beta.3` 角标）：跳转时长与结束回调、跳转时长可调、
+  即时回顶与结束回调；props 表同步补上 `duration` / `onEnd`
+- 新增 `scrollTo` 相关的单元测试与 E2E（`e2e/components/scroll-to.spec.ts`）：覆盖点击跳转、时长可调、
+  窗口与容器回顶、`onEnd` 回调时机
+
 ## [0.0.14-beta.2] - 2026-12-25
 
 ### 新增

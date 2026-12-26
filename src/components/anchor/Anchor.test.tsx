@@ -60,12 +60,74 @@ describe('Anchor', () => {
   it('页面上没有对应区块时不触发滚动与 onChange', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const onChange = vi.fn()
-    const { getByRole } = render(() => <Anchor items={items} onChange={onChange} />)
+    const onEnd = vi.fn()
+    const { getByRole } = render(() => (
+      <Anchor items={items} onChange={onChange} onEnd={onEnd} />
+    ))
 
     fireEvent.click(getByRole('link', { name: '介绍' }))
 
     expect(scrollTo).not.toHaveBeenCalled()
     expect(onChange).not.toHaveBeenCalled()
+    expect(onEnd).not.toHaveBeenCalled()
+
+    scrollTo.mockRestore()
+  })
+
+  it('自定义容器与 offsetTop 一起参与跳转位置计算', () => {
+    const box = document.createElement('div')
+    box.scrollTop = 120
+    const scrollTo = vi.spyOn(box, 'scrollTo').mockImplementation(() => {})
+    const { getByRole } = render(() => (
+      <>
+        <div id="intro">介绍区块</div>
+        <Anchor items={items} target={() => box} offsetTop={20} />
+      </>
+    ))
+
+    fireEvent.click(getByRole('link', { name: '介绍' }))
+
+    // 区块在容器内的位置（0）加上当前 scrollTop（120）再减去 offsetTop（20）
+    expect(scrollTo).toHaveBeenCalledWith({ top: 100, behavior: 'smooth' })
+    scrollTo.mockRestore()
+  })
+
+  it('系统开启减少动态效果时直接定位，不调原生滚动', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
+    const box = document.createElement('div')
+    box.scrollTop = 120
+    const scrollTo = vi.spyOn(box, 'scrollTo').mockImplementation(() => {})
+    const onEnd = vi.fn()
+    const { getByRole } = render(() => (
+      <>
+        <div id="intro">介绍区块</div>
+        <Anchor items={items} target={() => box} offsetTop={20} onEnd={onEnd} />
+      </>
+    ))
+
+    fireEvent.click(getByRole('link', { name: '介绍' }))
+
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(box.scrollTop).toBe(100)
+    expect(onEnd).toHaveBeenCalledTimes(1)
+    scrollTo.mockRestore()
+  })
+
+  it('duration 与 onEnd 交给逐帧滚动，结束时回调一次', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const onEnd = vi.fn()
+    const { getByRole } = render(() => (
+      <>
+        <div id="intro">介绍区块</div>
+        <Anchor items={items} duration={0} onEnd={onEnd} />
+      </>
+    ))
+
+    fireEvent.click(getByRole('link', { name: '介绍' }))
+
+    expect(onEnd).toHaveBeenCalledTimes(1)
+    // 逐帧路径直接写 scrollTop，不再调原生 scrollTo / The frame path writes scrollTop instead of calling scrollTo
+    expect(scrollTo).not.toHaveBeenCalled()
 
     scrollTo.mockRestore()
   })

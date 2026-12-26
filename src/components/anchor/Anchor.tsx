@@ -1,7 +1,7 @@
 import { For, Show, createSignal, onCleanup, onMount, splitProps, type JSX } from 'solid-js'
 import { Button } from '../button'
 import { cn } from '../../utils/cn'
-import { bindScroll, canUseDOM, createFrameScheduler, resolveElement } from '../../utils/dom'
+import { bindScroll, canUseDOM, createFrameScheduler, resolveElement, scrollTo } from '../../utils/dom'
 
 export interface AnchorItem {
   key: string
@@ -17,6 +17,14 @@ export interface AnchorProps {
   target?: string | HTMLElement | (() => HTMLElement | undefined)
   /** 高亮判定的顶部偏移 / Top offset used to decide the highlighted item */
   offsetTop?: number
+  /**
+   * 跳转动画时长（毫秒）。传入后改用逐帧缓动，时长可控；省略则交给原生平滑滚动
+   * Jump animation duration in ms. When set, a frame-based easing runs so the duration is exact;
+   * omit it to use the native smooth scroll.
+   */
+  duration?: number
+  /** 跳转滚动结束回调 / Called when the jump scroll finishes */
+  onEnd?: () => void
   onChange?: (activeKey: string) => void
   /**
    * 链接形态：a（默认，原生锚点）| button（复用 Button 的 link 变体，
@@ -36,6 +44,8 @@ export function Anchor(props: AnchorProps) {
     'items',
     'target',
     'offsetTop',
+    'duration',
+    'onEnd',
     'onChange',
     'linkAs',
     'class',
@@ -82,12 +92,10 @@ export function Anchor(props: AnchorProps) {
     event.preventDefault()
     const offset = local.offsetTop ?? 0
     const container = resolveElement(local.target)
-    if (container) {
-      const top = el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - offset
-      container.scrollTo({ top, behavior: 'smooth' })
-    } else {
-      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: 'smooth' })
-    }
+    const top = container
+      ? el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - offset
+      : el.getBoundingClientRect().top + window.scrollY - offset
+    scrollTo({ target: container, top, duration: local.duration, onEnd: local.onEnd })
   }
 
   const linkClass = (item: AnchorItem) =>
