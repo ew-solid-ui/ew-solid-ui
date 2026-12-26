@@ -727,6 +727,21 @@ No DOM and no Solid dependency — they run (and are unit-tested) in plain Node.
 (`hexToHsl`, `readableTextColor`, `getColorBrightness`, …) are implemented by `@ew-color-picker/utils`;
 HSL uses `s / l` in 0-100.
 
+For more primitives (`isString` / `isNumber` / `clamp` / `debounce` / `throttle` / `on` / `off` /
+`isHTMLElement` and so on) use
+[`@ew-color-picker/utils`](https://www.npmjs.com/package/@ew-color-picker/utils) instead of hand-written
+`typeof` / `instanceof` checks:
+
+```bash
+pnpm add @ew-color-picker/utils
+```
+
+It is already in this library's `dependencies`, so installation size barely moves, and `sideEffects: false`
+means only the functions you use are bundled. Declare it in your own `package.json` all the same — do not
+rely on dependency hoisting: the default pnpm (isolated) layout cannot resolve it at all, and under npm the
+resolved version is not yours to control. `isHTMLElement` uses `instanceof HTMLElement`, so call it on the
+client only (`onMount`, event handlers).
+
 ## ew-color-picker based components
 
 `Button`, `Checkbox`, `Select`, `InputField`, `PasswordField`, `ColorPicker`, `Tooltip`, `NumberInput` and `Toasts` do not reimplement behavior;

@@ -20,6 +20,7 @@ const HERO = {
     sub: `${COMPONENT_COUNT} 个组件，外加 ProComponents（ProTable / ProForm / ProLayout / JsonSchemaForm）、bits 动效与 charts 图表；6 套主题、内置中英文文案、零 CSS-in-JS 运行时。`,
     install: '安装',
     quick: '快速开始',
+    utilities: '工具函数',
     features: '特性',
   },
   en: {
@@ -27,6 +28,7 @@ const HERO = {
     sub: `${COMPONENT_COUNT} components plus ProComponents (ProTable / ProForm / ProLayout / JsonSchemaForm), bits effects and ECharts charts — 6 themes, built-in zh/en copy, no CSS-in-JS runtime.`,
     install: 'Install',
     quick: 'Quick start',
+    utilities: 'Utilities',
     features: 'Features',
   },
 }
@@ -77,6 +79,13 @@ render(
   ),
   document.getElementById('root')!,
 )`
+
+const UTILS_CODE = `// 纯函数工具，无 DOM、无 Solid 依赖
+import { cn, parseDate, formatDate, hexToHsl, readableTextColor } from 'ew-solid-ui'
+
+// 更多基础原语来自厂商包，请把它写进你自己的 package.json
+// pnpm add @ew-color-picker/utils
+import { isString, clamp, debounce, on, off } from '@ew-color-picker/utils'`
 
 /** 迁移对照表中的一行：源框架写法 → 本库写法 / One migration row: source framework to this library */
 interface MigrationRow {
@@ -477,6 +486,16 @@ export function Overview(props: { lang: Lang }) {
       <section class="doc-section">
         <h2>{t().quick}</h2>
         <CodeBlock language="tsx" code={QUICK_CODE} />
+      </section>
+
+      <section class="doc-section">
+        <h2>{t().utilities}</h2>
+        <CodeBlock language="ts" code={UTILS_CODE} />
+        <p class="doc-note">
+          {props.lang === 'zh'
+            ? 'cn / 日期 / SSE / 颜色工具都无 DOM、无 Solid 依赖，可在 Node 里独立单测；颜色实现来自 @ew-color-picker/utils（HSL 的 s/l 为 0-100）。需要更多基础原语（isString / isNumber / clamp / debounce / throttle / on / off / isHTMLElement 等）时直接装 @ew-color-picker/utils，别手写 typeof / instanceof：它本来就在本库的 dependencies 里，安装体积几乎不变，sideEffects 为 false、只打进用到的函数。但请把它写进你自己项目的 package.json —— 不要依赖包管理器的提升，pnpm 的默认（isolated）布局下根本解析不到，npm 下拿到的版本也不受你控制；isHTMLElement 走 instanceof HTMLElement，只能在 onMount 或事件回调里调用。'
+            : 'The cn / date / SSE / color helpers have no DOM and no Solid dependency, so they run and unit-test in plain Node; color helpers are implemented by @ew-color-picker/utils (HSL uses s / l in 0-100). For more primitives (isString / isNumber / clamp / debounce / throttle / on / off / isHTMLElement and so on) install @ew-color-picker/utils instead of hand-written typeof / instanceof checks: it is already in this library dependencies, installation size barely moves, and sideEffects: false keeps only the functions you use. Declare it in your own package.json all the same — do not rely on hoisting, since the default pnpm (isolated) layout cannot resolve it at all and under npm the resolved version is not yours to control. isHTMLElement uses instanceof HTMLElement, so call it on the client only, inside onMount or event handlers.'}
+        </p>
       </section>
 
       <section class="doc-section">

@@ -704,6 +704,19 @@ import { cn, parseDate, formatDate, buildCalendar, hexToHsl, readableTextColor }
 全部无 DOM、无 Solid 依赖，可在 Node 环境独立单测。颜色工具（`hexToHsl`、`readableTextColor`、
 `getColorBrightness` 等）的实现来自 `@ew-color-picker/utils`，HSL 的 `s / l` 为 0-100。
 
+需要更多基础原语时（`isString` / `isNumber` / `clamp` / `debounce` / `throttle` / `on` / `off` /
+`isHTMLElement` 等），直接使用 [`@ew-color-picker/utils`](https://www.npmjs.com/package/@ew-color-picker/utils)，
+不要自己手写 `typeof` / `instanceof`：
+
+```bash
+pnpm add @ew-color-picker/utils
+```
+
+它本来就在本库的 `dependencies` 里，安装体积几乎不增加，且 `sideEffects: false`、只打进用到的函数。
+但请把它写进你自己项目的 `package.json` —— 不要依赖包管理器的依赖提升：pnpm 的默认（isolated）布局下
+根本解析不到，npm 下拿到的版本也不受你控制。`isHTMLElement` 走 `instanceof HTMLElement`，只能在客户端
+（`onMount`、事件回调）调用。
+
 ## 按需引入
 
 ```ts
