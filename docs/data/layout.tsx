@@ -1776,8 +1776,8 @@ export const layoutEntries: DocEntry[] = [
         title: { zh: '断点映射：媒体查询自己接管方向与间距', en: 'Breakpoint maps: media queries take over direction and gap' },
         since: '0.0.13',
         desc: {
-          zh: 'direction / gap / align / justify / wrap 都接受 { base, sm, md, lg, xl } 映射：传映射后不再写内联样式，改由 CSS 变量与媒体查询切换，服务端首屏就是正确布局。标量写法与旧版一致，仍是内联样式。',
-          en: 'direction / gap / align / justify / wrap all accept a { base, sm, md, lg, xl } map: with a map no inline style is written and CSS variables plus media queries take over, so the first SSR paint is already correct. Scalar values keep the old inline behaviour.',
+          zh: 'direction / gap / align / justify / wrap 都接受 { base, sm, md, lg, xl } 映射：传映射后不再写内联样式，改由 CSS 变量与媒体查询切换，服务端首屏就是正确布局。标量写法与旧版一致，仍是内联样式。断点固定为 640 / 768 / 1024 / 1280（都是 min-width）；display 始终以内联形式写出，这是 Flex 的语义，所以需要在媒体查询里把 display 切成 none / grid 时请改用业务 class，而不是依赖 Flex。',
+          en: 'direction / gap / align / justify / wrap all accept a { base, sm, md, lg, xl } map: with a map no inline style is written and CSS variables plus media queries take over, so the first SSR paint is already correct. Scalar values keep the old inline behaviour. Breakpoints are fixed at 640 / 768 / 1024 / 1280 (all min-width), and display is always written inline — that is what Flex means — so switch display to none / grid inside a media query with a business class instead of relying on Flex.',
         },
         demo: () => <FlexResponsiveDemo />,
         code: `import { Flex } from 'ew-solid-ui'
@@ -1819,6 +1819,7 @@ export const layoutEntries: DocEntry[] = [
       { name: 'align / justify', type: 'string | 断点映射', desc: { zh: '交叉轴 / 主轴对齐', en: 'Cross / main axis alignment' } },
       { name: 'flex', type: 'number | string', desc: { zh: '自身 flex 简写', en: 'Self flex shorthand' } },
       { name: 'inline', type: 'boolean', default: 'false', desc: { zh: 'inline-flex', en: 'inline-flex' } },
+      { name: 'display', type: "'flex' | 'inline-flex' | 'grid' | 'inline-grid'", desc: { zh: '显式 display，覆盖 inline 的推导；始终以内联样式写出（0.0.13 起）', en: 'Explicit display overriding the inline shorthand; always written inline (since 0.0.13)' } },
       { name: 'as', type: "'div' | 'section' | 'article' | 'header' | 'footer' | 'aside' | 'nav' | 'main' | 'ul' | 'ol' | 'li' | 'form' | 'fieldset'", default: "'div'", desc: { zh: '渲染的语义标签（0.0.13 起）', en: 'Rendered semantic tag (since 0.0.13)' } },
       { name: 'display', type: "'flex' | 'inline-flex' | 'grid' | 'inline-grid'", desc: { zh: '显式 display，默认由 inline 推导；传 grid 即网格容器（0.0.13 起）', en: 'Explicit display, derived from inline by default; grid turns it into a grid container (since 0.0.13)' } },
       { name: 'class / style / onClick / ref / aria-*', type: '原生属性', desc: { zh: '透传到根节点，style 与内置布局样式合并', en: 'Forwarded to the root element; style merges with the built-in layout rules' } },
@@ -2130,8 +2131,8 @@ const [sizes, setSizes] = createSignal<[number, number]>([30, 70])
     badge: { zh: '0.0.12 新增', en: 'New in 0.0.12' },
     name: { zh: 'Scrollbar 滚动条', en: 'Scrollbar' },
     desc: {
-      zh: '自定义滚动条：隐藏原生滚动条，按内容比例绘制滑块，支持拖动、点击轨道跳转、常显与原生模式。',
-      en: 'Custom scrollbar: hides the native bars, derives the thumb size from the content ratio, and supports dragging, track clicks, always-on and native modes.',
+      zh: '自定义滚动条：隐藏原生滚动条，按内容比例绘制滑块，支持拖动、点击轨道跳转、常显与原生模式。滑块要贴着容器内壁绘制，所以容器会裁剪溢出内容——选中态外扩的高亮条、负偏移的 ::before 这类装饰会被切掉，需要溢出可见时请用 native 模式，把滚动交回浏览器。',
+      en: 'Custom scrollbar: hides the native bars, derives the thumb size from the content ratio, and supports dragging, track clicks, always-on and native modes. The thumb must hug the container, so the container clips overflow — decoration such as outset selection bars or negatively offset ::before pseudo-elements gets cut off; use native mode when overflow must stay visible.',
     },
     demo: () => <ScrollbarDemo />,
     code: `import { Scrollbar } from 'ew-solid-ui'

@@ -4562,8 +4562,8 @@ const [pageSize, setPageSize] = createSignal(10)
     group: 'data',
     name: { zh: 'Segmented 分段控制器', en: 'Segmented' },
     desc: {
-      zh: 'radiogroup 语义的段选控件，滑块指示器随选项数量等分，支持方向键与禁用项。',
-      en: 'Radio-group segmented control with an equal-width sliding thumb; arrow keys and disabled items supported.',
+      zh: 'radiogroup 语义的段选控件，滑块指示器随选项数量等分，支持方向键与禁用项。文案长短差异大时传 minItemWidth（可取最长项的实测宽度）：选项改为固定项宽并横向滚动，thumb 跟随项宽；组件不会按最长文案自动定宽，因为那需要逐项测量再同步滑块位置。',
+      en: 'Radio-group segmented control with an equal-width sliding thumb; arrow keys and disabled items supported. When labels vary a lot in length, pass minItemWidth (the measured width of the longest item): options become fixed-width and the control scrolls horizontally with the thumb following the item width. Auto-sizing to the longest label is not built in, since that needs per-item measurement to keep the thumb in sync.',
     },
     demo: () => <SegmentedDemo />,
     code: `import { Segmented } from 'ew-solid-ui'

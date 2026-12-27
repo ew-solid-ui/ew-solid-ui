@@ -1100,6 +1100,13 @@ export function HeadlessGuide(props: { lang: Lang }) {
         )}
       </div>
 
+      <div class="doc-note">
+        {t(
+          '这一层统一从 ew-solid-ui/headless 子路径导入，根入口不再 re-export：useStorage、useHotkey、createPointer 这类名字太通用，放进主入口容易和业务命名撞车，而子路径同样支持 tree-shaking，不会增加包体。',
+          'This layer is imported from the ew-solid-ui/headless subpath; the root entry does not re-export it. Names such as useStorage, useHotkey and createPointer are generic enough to collide with application code, and the subpath tree-shakes just as well, so nothing is lost in bundle size.',
+        )}
+      </div>
+
       <h2>01 {t('引入', 'Import')}</h2>
       <CodeBlock language="ts" code={IMPORT_CODE} />
 
