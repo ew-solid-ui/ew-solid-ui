@@ -2512,3 +2512,53 @@ pre {
   margin-left: auto;
   text-align: right;
 }
+
+/* Canvas 示例：双球 loading 的 CSS 对照版，perspective 负责 3D 投影
+   Canvas demo: the CSS twin of the two-ball loading, perspective does the 3D projection */
+.doc-balls-row {
+  align-items: center;
+  gap: 12px;
+}
+
+.doc-balls {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  perspective: 40px;
+}
+
+.doc-balls__orbit {
+  position: relative;
+  width: 22px;
+  height: 12px;
+  transform-style: preserve-3d;
+  animation: doc-balls-orbit 1.2s linear infinite;
+}
+
+.doc-balls__ball {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.doc-balls__ball--left {
+  left: 0;
+  background: #e94359;
+}
+
+.doc-balls__ball--right {
+  right: 0;
+  background: #74f0ed;
+}
+
+@keyframes doc-balls-orbit {
+  from {
+    transform: rotateY(0deg);
+  }
+
+  to {
+    transform: rotateY(360deg);
+  }
+}
