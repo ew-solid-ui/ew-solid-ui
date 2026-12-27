@@ -3,13 +3,6 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [0.0.14-beta.6] - 2026-12-27
-
-### 文档
-
-- `Canvas` 新增「与 CSS 实现对比」示例：同一个双球 loading 分别用 `perspective + preserve-3d` 与
-  `onFrame` 相位绘制，配合说明两种方案的取舍（无新增 API，`since` 仍为 `0.0.12`）
-
 ## [0.0.14-beta.5] - 2026-12-26
 
 ### 新增

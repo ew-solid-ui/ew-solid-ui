@@ -1,0 +1,33 @@
+name: Unpublish
+
+# 一次性运维用途：撤销误发的版本并把 dist-tag 指回上一个可用版本
+# One-off maintenance: withdraw a mis-published version and point the dist-tag back
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 要撤销的主包版本 / Root package version to withdraw
+        required: true
+      restore-tag:
+        description: 恢复后的 dist-tag 指向 / dist-tag to restore, e.g. 0.0.14-beta.5
+        required: true
+      dist-tag:
+        description: 要恢复的 dist-tag 名称 / dist-tag name to restore
+        required: false
+        default: beta
+
+jobs:
+  unpublish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Withdraw version and restore dist-tag
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm unpublish "ew-solid-ui@${{ inputs.version }}" --force
+          npm dist-tag add "ew-solid-ui@${{ inputs.restore-tag }}" "${{ inputs.dist-tag }}"
+          npm view ew-solid-ui dist-tags --json
