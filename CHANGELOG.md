@@ -4,13 +4,6 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.0.14-beta.6] - 2026-12-27
-
-### Docs
-
-- New "Compared with CSS" demo for `Canvas`: the same two-ball loading built with `perspective + preserve-3d`
-  and with a phase-driven `onFrame`, plus a note on when each is the better fit (no new API, `since` stays `0.0.12`)
-
 ## [0.0.14-beta.5] - 2026-12-26
 
 ### Added
