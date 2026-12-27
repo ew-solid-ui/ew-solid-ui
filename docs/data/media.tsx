@@ -614,6 +614,82 @@ function CanvasOwnContextDemo() {
   )
 }
 
+function CanvasVsCssDemo() {
+  const t = useDocT()
+  let context: CanvasRenderingContext2D | undefined
+  let view = { width: 34, height: 20, dpr: 1 }
+  let theta = 0
+
+  const drawBall = (cx: number, cy: number, r: number, squash: number, fill: string) => {
+    if (!context) return
+    context.beginPath()
+    // 横轴半径乘 squash，等于绕 Y 轴转出来的投影宽度
+    // The horizontal radius times squash is the projected width of a Y-axis turn
+    context.ellipse(cx, cy, Math.max(r * squash, 0.5), r, 0, 0, Math.PI * 2)
+    context.fillStyle = fill
+    context.fill()
+  }
+
+  return (
+    <div class="doc-col">
+      <div class="doc-row doc-balls-row">
+        <Text type="secondary">CSS</Text>
+        <div class="doc-balls">
+          <div class="doc-balls__orbit">
+            <span class="doc-balls__ball doc-balls__ball--left" />
+            <span class="doc-balls__ball doc-balls__ball--right" />
+          </div>
+        </div>
+      </div>
+      <div class="doc-row doc-balls-row">
+        <Text type="secondary">Canvas</Text>
+        <Canvas
+          contextType="2d"
+          fps={30}
+          ariaLabel={t('Two balls loading', '双球加载')}
+          style={{ width: '34px', height: '20px' }}
+          onCreated={({ gl }) => {
+            context = gl as unknown as CanvasRenderingContext2D
+          }}
+          onResize={size => {
+            view = { width: size.width, height: size.height, dpr: size.dpr }
+          }}
+          onFrame={({ delta }) => {
+            if (!context) return
+            const { width, height, dpr } = view
+            const r = height * 0.3
+            const orbit = width / 2 - r
+            const cx = width / 2
+            const cy = height / 2
+
+            // 1.2s 一圈，按 delta 推进，帧率高低于速度无影响
+            // One turn every 1.2s, driven by delta so the frame rate does not affect speed
+            theta = (theta + (delta / 1200) * Math.PI * 2) % (Math.PI * 2)
+            const cos = Math.cos(theta)
+            const squash = Math.abs(Math.sin(theta))
+
+            context.setTransform(dpr, 0, 0, dpr, 0, 0)
+            context.clearRect(0, 0, width, height)
+
+            const left = { x: cx - orbit * cos, fill: '#e94359' }
+            const right = { x: cx + orbit * cos, fill: '#74f0ed' }
+            // cos 的正负决定谁在前，后画的压在先画的上面
+            // The sign of cos decides who is in front, so the second draw wins
+            const order = cos >= 0 ? [right, left] : [left, right]
+            order.forEach(ball => drawBall(ball.x, cy, r, squash, ball.fill))
+          }}
+        />
+      </div>
+      <div class="doc-note">
+        {t(
+          'CSS leans on perspective + preserve-3d and lets the browser project the two dots; the Canvas version computes the horizontal radius and draw order each frame. CSS is shorter, Canvas shares one surface and controls every parameter per frame.',
+          'CSS 版靠 perspective + preserve-3d 让浏览器完成投影；Canvas 版在 onFrame 里按相位算横轴半径与绘制顺序。CSS 代码更短，Canvas 能共用一块画布并逐帧控制每个参数。',
+        )}
+      </div>
+    </div>
+  )
+}
+
 export const mediaEntries: DocEntry[] = [
   {
     id: 'video-player',
@@ -1075,6 +1151,92 @@ const [loading, setLoading] = createSignal(true)
   style={{ height: '320px' }}
   onCreated={({ canvas, gpu }) => {
     mount = mountKelp({ root: stageEl!, canvas: canvas!, device: gpu!.device, format: gpu!.format })
+  }}
+/>`,
+      },
+    {
+        title: { zh: '与 CSS 实现对比', en: 'Compared with CSS' },
+        since: '0.0.12',
+        desc: {
+          zh: '同一个「双球互绕」loading 的两种写法：CSS 版把两个圆放进 preserve-3d 容器，由 perspective 完成投影，代码只有十几行；Canvas 版在 onFrame 里按相位算横轴半径与绘制顺序，多写一点，但能和画布上其他内容共用一块绘制面、逐帧拿到 delta 控制时间。判断标准是需要逐帧控制或统一渲染时选 Canvas，纯装饰选 CSS。',
+          en: 'The same two-ball loading written twice: the CSS version puts both dots in a preserve-3d container and lets perspective project them in a dozen lines; the Canvas version computes the horizontal radius and draw order from a phase each frame — a bit more code, but it shares one drawing surface and gets delta for frame-rate independent timing. Pick Canvas when you need per-frame control or a single surface, CSS for decoration.',
+        },
+        demo: () => <CanvasVsCssDemo />,
+        code: `/* CSS：perspective 负责投影，preserve-3d 让两个圆真的在 3D 里绕 Y 轴转 */
+.doc-balls {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  perspective: 40px;
+}
+
+.doc-balls__orbit {
+  position: relative;
+  width: 22px;
+  height: 12px;
+  transform-style: preserve-3d;
+  animation: doc-balls-orbit 1.2s linear infinite;
+}
+
+.doc-balls__ball {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.doc-balls__ball--left {
+  left: 0;
+  background: #e94359;
+}
+
+.doc-balls__ball--right {
+  right: 0;
+  background: #74f0ed;
+}
+
+@keyframes doc-balls-orbit {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+// Canvas：相位驱动，绘制顺序决定前后遮挡
+<Canvas
+  contextType="2d"
+  fps={30}
+  style={{ width: '34px', height: '20px' }}
+  onCreated={({ gl }) => {
+    context = gl as unknown as CanvasRenderingContext2D
+  }}
+  onResize={size => {
+    view = { width: size.width, height: size.height, dpr: size.dpr }
+  }}
+  onFrame={({ delta }) => {
+    const { width, height, dpr } = view
+    const r = height * 0.3
+    const orbit = width / 2 - r
+    const cx = width / 2
+    const cy = height / 2
+
+    theta = (theta + (delta / 1200) * Math.PI * 2) % (Math.PI * 2)
+    const cos = Math.cos(theta)
+    const squash = Math.abs(Math.sin(theta))
+
+    context.setTransform(dpr, 0, 0, dpr, 0, 0)
+    context.clearRect(0, 0, width, height)
+
+    const order = cos >= 0 ? [1, -1] : [-1, 1]
+    order.forEach(sign => {
+      context.beginPath()
+      context.ellipse(cx + sign * orbit * cos, cy, Math.max(r * squash, 0.5), r, 0, 0, Math.PI * 2)
+      context.fillStyle = sign > 0 ? '#74f0ed' : '#e94359'
+      context.fill()
+    })
   }}
 />`,
       },
