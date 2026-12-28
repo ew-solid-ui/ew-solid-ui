@@ -236,8 +236,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ew-carousel__slide {
-    transition: none !important;
-    animation: none !important;
+  /* 用两个类名追平 .ew-carousel--slide / --fade / --3d 的过渡规则，靠后出现即可压过，不必强制覆盖 */
+  /* Two classes match the --slide / --fade / --3d transition rules; later in the file is enough */
+  .ew-carousel .ew-carousel__slide {
+    transition: none;
+    animation: none;
   }
 }

@@ -21,6 +21,22 @@ describe('ProForm', () => {
     expect(container.querySelector('[role="switch"]')).toBeTruthy()
   })
 
+  it('字段跨度以 CSS 变量下发，不让 inline grid-column 挡住窄屏重排', () => {
+    const { container } = render(() => (
+      <ProForm
+        fields={[
+          { name: 'name', label: 'Name' },
+          { name: 'bio', label: 'Bio', span: 2 },
+        ]}
+      />
+    ))
+
+    const cells = container.querySelectorAll('.ew-pro-form__cell')
+    expect((cells[0] as HTMLElement).style.getPropertyValue('--ew-pro-form-span')).toBe('1')
+    expect((cells[1] as HTMLElement).style.getPropertyValue('--ew-pro-form-span')).toBe('2')
+    expect((cells[1] as HTMLElement).style.gridColumn).toBe('')
+  })
+
   it('必填字段展示星号，提交通过后回调 onSubmit', async () => {
     const onSubmit = vi.fn()
     const { container, getByText } = render(() => (

@@ -158,6 +158,8 @@
 }
 
 .ew-pro-form__cell {
+  /* 跨度由 ProForm 以变量下发，默认 1 列 / Span comes from ProForm as a variable, one column by default */
+  grid-column: span var(--ew-pro-form-span, 1);
   min-width: 0;
 }
 
@@ -174,7 +176,8 @@
   }
 
   .ew-pro-form__cell {
-    grid-column: span 1 !important;
+    /* 单列时所有字段都占满，后出现的同权重规则即可覆盖 / Single column: a later rule of equal weight is enough */
+    grid-column: span 1;
   }
 }
 
