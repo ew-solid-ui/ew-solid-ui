@@ -296,7 +296,13 @@ function openEditorWithCode(code: string) {
     { type: 'css', content: EDITOR_CSS },
     { type: 'js', content: code },
   ]
-  const carrier = new URL('editor.html', window.location.href)
+  // 承载页躺在站点部署根目录，必须按 BASE_URL 定位：path 路由下
+  // `${BASE_URL}zh/playground` 会相对解析成 `/zh/editor.html`，带尾斜杠时还会落到页面目录里
+  // The carrier page lives at the deploy root, so resolve it against BASE_URL: under path
+  // routing a page-relative URL becomes `/zh/editor.html`, or the page directory on a
+  // trailing-slash URL.
+  const base = `${import.meta.env.BASE_URL.replace(/\/*$/, '/')}editor.html`
+  const carrier = new URL(base, window.location.origin)
   carrier.hash = encodeURIComponent(JSON.stringify(messages))
   window.open(carrier.href, '_blank')
 }

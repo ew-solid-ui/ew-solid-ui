@@ -1,4 +1,5 @@
 import { Show, createSignal, onMount } from 'solid-js'
+import { ConfirmHost } from 'ew-solid-ui'
 import { ChatApp } from '../../packages/cli/templates/chat/src/ChatApp'
 import type { Lang } from '../../docs/types'
 
@@ -24,6 +25,8 @@ export function ChatPage(props: { lang: Lang }) {
   return (
     <div class="doc-chat">
       <Show when={ready()}>
+        {/* 删除会话、清空历史都走 confirmDialog，宿主由本页随聊天一起挂载 / The host for confirmDialog */}
+        <ConfirmHost />
         <ChatApp lang={props.lang} storageKey="ew-solid-ui-docs-chat" />
       </Show>
     </div>

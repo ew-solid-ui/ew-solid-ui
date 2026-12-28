@@ -1,7 +1,6 @@
 import { For, Show, createMemo, createSignal } from 'solid-js'
 import { Button, EWImage, Icon, InputField, Modal } from 'ew-solid-ui'
 import { useExamples, type UseExample } from '../../docs/data/use-examples.generated'
-import { resolveDemoUrl } from '../../docs/site'
 import type { Lang } from '../../docs/types'
 
 /** 提交案例 issue 模板地址 / Issue template for new submissions */
@@ -18,6 +17,15 @@ const assetUrl = (path: string): string => {
   if (/^https?:/.test(path)) return path
   return `${import.meta.env.BASE_URL}${path.replace(/^\.?\//, '')}`
 }
+
+/**
+ * 案例正文里的本地图片同样是相对形式，插入前补上站点 base；外链、绝对路径与 data: 保持原样。
+ * Local images inside the body HTML are relative too: join them with the site base before
+ * insertion, leaving external, root-absolute and data: URLs untouched.
+ */
+const LOCAL_IMG_SRC = /(<img\b[^>]*?\ssrc=["'])(?![a-z][a-z0-9+.-]*:|\/\/|\/)/gi
+const htmlWithBase = (html: string): string =>
+  html.replace(LOCAL_IMG_SRC, `$1${import.meta.env.BASE_URL}`)
 
 /** 使用案例页：语言由内容包装层传入，页面里不调 useDocs() */
 export function UseExamplesPage(props: { lang: Lang }) {
@@ -52,11 +60,14 @@ export function UseExamplesPage(props: { lang: Lang }) {
     props.lang === 'zh' ? item.summary : item.summaryEn || item.summary
 
   const links = {
-    site: (item: UseExample): string | undefined => {
-      const url = resolveDemoUrl(item.site)
-      if (!url) return undefined
-      return url.startsWith('./') ? assetUrl(url) : url
-    },
+    /**
+     * 官方演示的绝对地址原样保留：press 产物只交付文档页，没有 admin / full 演示目录，
+     * 改写成 `${BASE_URL}admin/` 只会得到 404。
+     * Keep the official absolute URLs: the press build ships docs pages only and has no
+     * admin / full demo directories, so rewriting them to `${BASE_URL}admin/` would 404.
+     */
+    site: (item: UseExample): string | undefined =>
+      item.site ? assetUrl(item.site) : undefined,
   }
 
   const submit = () => window.open(USE_CASE_SUBMIT_URL, '_blank', 'noopener')
@@ -227,7 +238,7 @@ export function UseExamplesPage(props: { lang: Lang }) {
                   <For each={item().components}>{name => <code>{name}</code>}</For>
                 </p>
               </Show>
-              <div class="use-case-detail__html" innerHTML={item().html} />
+              <div class="use-case-detail__html" innerHTML={htmlWithBase(item().html)} />
             </div>
           )}
         </Show>

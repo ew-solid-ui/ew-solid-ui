@@ -5,6 +5,10 @@ import { DocContent, PageMeta, localeLink, resolvePrevNext, useDocs, withBase } 
 
 export type PageModule = DocsPageModule
 
+/** 标题即站点名时不重复拼接，首页只会得到一份站点标题 / Skip the suffix when the page is the site home */
+const composeTitle = (title: string | undefined, siteTitle: string): string =>
+  title && title !== siteTitle ? `${title} · ${siteTitle}` : siteTitle
+
 export const DocPage = (props: { route: RouteRecord; mod: PageModule }) => {
   const docs = useDocs()
   const links = createMemo(() =>
@@ -16,7 +20,7 @@ export const DocPage = (props: { route: RouteRecord; mod: PageModule }) => {
   return (
     <article class="ewp-page">
       <PageMeta
-        title={props.route.title ? `${props.route.title} · ${docs.config.title}` : docs.config.title}
+        title={composeTitle(props.route.title, docs.config.title)}
         description={description()}
       />
       <Show when={props.route.title}>
@@ -53,7 +57,7 @@ export const PageLayout = (props: { route: RouteRecord; mod: PageModule }) => {
   return (
     <div class="ewp-page">
       <PageMeta
-        title={props.route.title ? `${props.route.title} · ${docs.config.title}` : docs.config.title}
+        title={composeTitle(props.route.title, docs.config.title)}
       />
       <Dynamic component={props.mod.default} />
     </div>

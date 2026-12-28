@@ -127,6 +127,15 @@ export const GROUP_ICONS: Record<string, IconName> = {
 }
 
 /**
+ * 友情链接里的相对地址只拼站点 base，不带语言前缀：press 自己的文档站部署在
+ * `${BASE_URL}ew-solid-press/`，拼上 `zh/` 会 404。绝对地址原样保留。
+ * Relative lib links join the site base only — the press site lives at
+ * `${BASE_URL}ew-solid-press/`, and adding the locale prefix would 404.
+ */
+const libHref = (href: string): string =>
+  /^https?:/.test(href) ? href : `${import.meta.env.BASE_URL}${href.replace(/^\.?\//, '')}`
+
+/**
  * 首页落地页：外壳（导航、语言、搜索、主题切换、页脚之外的部分）全部复用 press 主题，
  * 这里只保留主视觉与各内容区块；站内链接按当前语言与站点 base 拼成 path 路由。
  * Landing page: the shell (nav, locale, search, theme switcher) comes from the press theme,
@@ -142,7 +151,9 @@ export function HomePage(props: { lang: Lang }) {
 
   return (
     <div class="landing">
-      <main class="landing__main">
+      {/* 主题的 Layout 已经提供唯一的 <main>，这里只能用 div，避免重复的主内容地标 */}
+      {/* The theme Layout already owns the only <main>: a nested one would duplicate the landmark */}
+      <div class="landing__main">
         <section class="landing__hero">
           <AuroraBackground class="landing__hero-bg" speed={24} opacity={0.6} />
           <p class="doc-hero__eyebrow">{t().eyebrow}</p>
@@ -304,7 +315,7 @@ export function HomePage(props: { lang: Lang }) {
             </For>
           </div>
         </section>
-      </main>
+      </div>
 
       <footer class="landing__footer">
         <div class="landing__footer-inner">
@@ -343,7 +354,7 @@ export function HomePage(props: { lang: Lang }) {
               {link => (
                 <Link
                   class="landing__footer-link"
-                  href={link.href}
+                  href={libHref(link.href)}
                   target="_blank"
                   rel="noreferrer"
                   underline={false}
