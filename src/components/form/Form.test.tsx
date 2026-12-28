@@ -360,6 +360,21 @@ describe('createForm', () => {
     expect(onSpeak).toHaveBeenCalledTimes(1)
   })
 
+  it('labelWidth 以 CSS 变量下发，不让 inline width 挡住布局重置', () => {
+    const form = createForm({ initialValues: { title: '' } })
+    const { container } = render(() => (
+      <Form form={form} labelWidth="80px" layout="vertical">
+        <FormItem label="标题" name="title">
+          <InputField value="" onInput={() => {}} />
+        </FormItem>
+      </Form>
+    ))
+
+    const row = container.querySelector('.ew-form-item__label-row') as HTMLElement
+    expect(row.style.getPropertyValue('--ew-form-label-width')).toBe('80px')
+    expect(row.style.width).toBe('')
+  })
+
   it('label 支持 JSX 节点', () => {
     const form = createForm({ initialValues: { title: '' } })
     const { container } = render(() => (

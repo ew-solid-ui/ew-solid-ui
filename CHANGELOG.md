@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.7] - 2026-12-28
+
+### Fixed
+
+- `Form`: labels of horizontal forms now center against single-line controls. The label row takes the
+  height of a medium control and the control wrapper centers its content, so labels no longer sit a few
+  pixels too high for radio groups, checkboxes and single-line inputs; vertical forms still keep the
+  label on a line of its own
+
 ## [0.0.14-beta.5] - 2026-12-26
 
 ### Added
