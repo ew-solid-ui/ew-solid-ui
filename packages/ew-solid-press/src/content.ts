@@ -84,6 +84,37 @@ export interface IndexedComponent {
   props: IndexedProp[]
 }
 
+/**
+ * 把字符串字面量的内容替换成空格（长度与换行保持不变），这样可以在「代码结构」上做匹配，
+ * 不会被 demo 代码字符串里长得一样的键骗到。索引与原文一一对应。
+ *
+ * Blank string literal contents (same length, newlines kept) so structure can be matched without
+ * being fooled by look-alike keys inside demo code. Indices stay aligned with the original.
+ */
+const maskStrings = (source: string): string => {
+  const chars = source.split('')
+  let quote = ''
+  for (let index = 0; index < chars.length; index += 1) {
+    const char = chars[index]
+    if (quote) {
+      if (char === '\\') {
+        chars[index] = ' '
+        if (index + 1 < chars.length) chars[index + 1] = ' '
+        index += 1
+        continue
+      }
+      if (char === quote) quote = ''
+      if (char !== '\n') chars[index] = ' '
+      continue
+    }
+    if (char === "'" || char === '"' || char === '`') {
+      quote = char
+      chars[index] = ' '
+    }
+  }
+  return chars.join('')
+}
+
 /** 读取形如 `key: 'value'` 或 `key: "value"` 的字符串字段 / Read a `key: 'value'` style field */
 const readString = (source: string, key: string): string | undefined => {
   const match = source.match(
@@ -94,11 +125,34 @@ const readString = (source: string, key: string): string | undefined => {
 }
 
 /** 读取 `desc: { zh: '…', en: '…' }` 这类本地化对象 / Read a `{ zh, en }` object */
-const readLocalized = (source: string, key: string): { zh?: string; en?: string } | undefined => {
-  const match = source.match(new RegExp(`\\b${key}:\\s*\\{([\\s\\S]*?)\\}`))
+const readLocalized = (
+  source: string,
+  key: string,
+  masked = maskStrings(source),
+): { zh?: string; en?: string } | undefined => {
+  const match = new RegExp(`\\b${key}:\\s*\\{`).exec(masked)
   if (!match) return undefined
-  const zh = readString(match[1], 'zh')
-  const en = readString(match[1], 'en')
+  const open = match.index + match[0].length - 1
+  let depth = 0
+  let close = -1
+  for (let index = open; index < masked.length; index += 1) {
+    const char = masked[index]
+    if (char === '{') depth += 1
+    else if (char === '}') {
+      depth -= 1
+      if (depth === 0) {
+        close = index
+        break
+      }
+    }
+  }
+  if (close < 0) return undefined
+  // 说明文案里可能出现 `{ name, src, lrc? }` 这类花括号，已由掩码排除，按原文取值
+  // Descriptions may contain braces such as `{ name, src, lrc? }`; the mask keeps them out of the
+  // boundary scan, values are still read from the original text
+  const body = source.slice(open + 1, close)
+  const zh = readString(body, 'zh')
+  const en = readString(body, 'en')
   return zh || en ? { zh, en } : undefined
 }
 
@@ -163,7 +217,7 @@ const parsePropsArray = (array: string): IndexedProp[] => {
   for (const object of splitTopLevelObjects(array)) {
     const name = readString(object, 'name')
     if (!name) continue
-    const desc = readLocalized(object, 'desc')
+    const desc = readLocalized(object, 'desc', maskStrings(object))
     const type = readString(object, 'type')
     props.push({
       name,
@@ -187,6 +241,7 @@ const parsePropsArray = (array: string): IndexedProp[] => {
 const scanComponentEntries = (file: string): IndexedComponent[] => {
   const source = readFileSync(file, 'utf-8')
   const lines = source.split('\n')
+  const maskedLines = maskStrings(source).split('\n')
   const offsets: number[] = []
   let cursor = 0
   for (const line of lines) {
@@ -214,8 +269,9 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
         // 名称紧跟在 id / group 之后，取邻近若干行即可，不必切出整个条目
         // The name sits right after id / group, so a few neighbouring lines are enough
         const near = lines.slice(index, index + 6).join('\n')
+        const nearMasked = maskedLines.slice(index, index + 6).join('\n')
         const entry: IndexedComponent = { id: match[1], props: [] }
-        const localizedName = readLocalized(near, 'name')
+        const localizedName = readLocalized(near, 'name', nearMasked)
         if (localizedName) entry.name = localizedName
         else {
           const plainName = readString(near, 'name')
@@ -227,9 +283,9 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
       }
     }
 
-    // props 块：行首缩进 2–8 个空格，避免命中 demo 代码里的字符串
-    // Props block: 2–8 leading spaces, which keeps demo strings out
-    const propsMatch = /^\s{2,8}props:\s*\[/.exec(lines[index])
+    // props 块：只认掩码后的结构，demo 代码字符串里的 `props: [` 不会被当真
+    // Props block: matched on the masked structure, so `props: [` inside demo code is ignored
+    const propsMatch = /^\s{2,8}props:\s*\[/.exec(maskedLines[index])
     if (!propsMatch || !current) continue
     const open = offsets[index] + lines[index].indexOf('[')
     const array = sliceBalancedArray(source, open)
@@ -374,9 +430,11 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
             title,
             text: `${title} ${entry.id}`,
           })
-          // props 单独建一条，命中后跳到页面里的 API 锚点，正文里会写清属性名、类型与说明
-          // Props get their own entry so a hit jumps to the API anchor, carrying name, type and desc
-          if (entry.props.length) {
+          // props 单独建一条，命中后跳到页面里的 API 锚点，正文里会写清属性名、类型与说明；
+          // 关掉 props 表时不建，否则结果指向不存在的锚点
+          // Props get their own entry so a hit jumps to the API anchor, carrying name, type and
+          // desc; skipped when the props table is disabled, otherwise the anchor would not exist
+          if (config.componentDocs.propsTable !== false && entry.props.length) {
             const label = zhLocale ? '属性' : 'Props'
             searchDocs.push({
               id: `${locale.key}:${path}#props`,

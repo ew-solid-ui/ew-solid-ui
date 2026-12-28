@@ -12,6 +12,17 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 - Component page titles now use the entry's localized `name` (falling back to the humanized id), which
   also improves the generated sidebar labels.
 
+### Fixed
+
+- Props scanning works on a string-masked copy of the source, so look-alike keys such as `props: [`
+  inside a demo's `code` template no longer replace the real prop list.
+- Descriptions containing braces (for example `{ name, src, lrc? }`) are read to their own closing
+  brace instead of being cut at the first `}`, so their text reaches the index.
+- `#props` entries are skipped when `componentDocs.propsTable` is disabled, since the anchor would
+  not exist in that case.
+- `installSsrStorage()` no longer throws when the native `localStorage` getter itself throws (Node's
+  `--experimental-webstorage` without a backing file), and it keeps an already usable storage as is.
+
 ## [0.0.7] - 2026-12-27
 
 ### Fixed

@@ -32,15 +32,53 @@ const createMemoryStorage = (): Storage => {
   }
 }
 
+/** 读取现有 Storage，访问本身可能抛错（如 Node 的 --experimental-webstorage 未配文件） */
+/** Read the existing Storage; the access itself may throw (Node's --experimental-webstorage) */
+const readExisting = (name: string): unknown => {
+  try {
+    return (globalThis as Record<string, unknown>)[name]
+  } catch {
+    return undefined
+  }
+}
+
 export const installSsrStorage = (): void => {
   for (const name of ['localStorage', 'sessionStorage'] as const) {
-    if (typeof (globalThis as Record<string, unknown>)[name] === 'undefined') {
+    if (typeof readExisting(name) !== 'undefined') continue
+    try {
       Object.defineProperty(globalThis, name, {
         value: createMemoryStorage(),
         configurable: true,
         writable: true,
       })
+    } catch {
+      // 属性不可配置时放弃安装，渲染仍按「无存储」降级 / Give up when not configurable
     }
+  }
+}
+
+let muted = false
+
+/**
+ * SSR 里没有 window，ew-responsive-store 会把「storage 不可用」当异常上报，然后回退到内存存储。
+ * 这是预渲染的预期状态，逐页打出来会淹掉真实报错；这里只屏蔽这一条，其余日志照常输出。
+ * 构建进程内一直生效，进程结束即消失。
+ *
+ * In SSR there is no window, so ew-responsive-store reports "storage unavailable" and falls back
+ * to memory. That is expected while prerendering and would drown real errors; drop exactly that
+ * line and keep the rest. It lasts for the build process only.
+ */
+export const muteSsrStorageNotice = (): void => {
+  if (muted) return
+  muted = true
+  const originalError = console.error
+  // 该库的日志形如 console.error('[rds error]: (unavailable)', Error(...))，只匹配前缀
+  // The library logs console.error('[rds error]: (unavailable)', Error(...)), so match the prefix
+  const ssrStorageNotice = /^\[rds error\]: \(unavailable\)/
+  console.error = (...args: unknown[]) => {
+    const first = args[0]
+    if (typeof first === 'string' && ssrStorageNotice.test(first)) return
+    originalError(...(args as Parameters<typeof console.error>))
   }
 }
 

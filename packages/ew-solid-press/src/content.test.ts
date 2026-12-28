@@ -131,6 +131,56 @@ describe('scanContent', () => {
     expect(routes.find(route => route.path === '/components/sender')?.title).toBe('Sender')
   })
 
+  it('ignores look-alike keys in demo code and reads braces inside descriptions', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'data/media.tsx',
+      [
+        'export const mediaEntries = [',
+        '  {',
+        "    id: 'player',",
+        "    group: 'media',",
+        '    demo: () => null,',
+        '    code: `',
+        '    props: [',
+        "      { name: 'fake', desc: { zh: '假属性', en: 'Fake' } },",
+        '    ]',
+        '    `,',
+        '    props: [',
+        "      { name: 'tracks', type: '{ name, src, lrc? }[]', desc: { zh: '音轨列表，形如 { name, src, lrc? }', en: 'Track list like { name, src, lrc? }' } },",
+        '    ],',
+        '  },',
+        ']',
+        '',
+      ].join('\n'),
+    )
+    const { searchDocs } = scanContent(resolveConfig(config, root))
+    const doc = searchDocs.find(item => item.path === '/zh/components/player#props')
+
+    expect(doc?.text).toContain('tracks')
+    expect(doc?.text).toContain('音轨列表')
+    expect(doc?.text).toContain('lrc?')
+    expect(doc?.text).not.toContain('fake')
+  })
+
+  it('skips props entries when the props table is disabled', () => {
+    const root = createSite()
+    createRoute(root)
+    const { searchDocs } = scanContent(
+      resolveConfig(
+        {
+          ...config,
+          componentDocs: { dataDir: 'data', routePrefix: '/components/', propsTable: false },
+        },
+        root,
+      ),
+    )
+
+    expect(searchDocs.some(doc => doc.path.endsWith('#props'))).toBe(false)
+  })
+
   it('deduplicates anchors for repeated headings', () => {
     const root = createSite()
     write(
