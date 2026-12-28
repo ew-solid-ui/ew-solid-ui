@@ -262,16 +262,19 @@ body {
 }
 
 /* 在线 Playground 入口（替换旧站的 <PlaygroundEntry /> 组件） */
-.playground-entry {
+.playground-entry,
+.playground-entry:hover {
   display: inline-flex;
   align-items: center;
   margin: 8px 0 16px;
   padding: 10px 22px;
   border-radius: 10px;
-  color: #fff !important;
+  color: #fff;
   font-size: 15px;
   font-weight: 600;
-  text-decoration: none !important;
+  /* 连 hover 一起声明，靠 :hover 这一伪类提权，不需要强制覆盖 */
+  /* Also declared for hover: the pseudo-class supplies the weight that forced overrides used to */
+  text-decoration: none;
   background: linear-gradient(120deg, var(--ew-brand), var(--ew-brand-3));
   box-shadow: 0 10px 24px rgba(79, 70, 229, 0.22);
   transition: transform 0.2s ease, box-shadow 0.2s ease;

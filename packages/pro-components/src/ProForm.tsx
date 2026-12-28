@@ -196,9 +196,11 @@ export function ProForm(props: ProFormProps) {
       >
         <For each={visibleFields()}>
           {field => (
+            // 跨度以变量下发，窄屏把它置回 span 1 时不用 !important
+            // Span travels as a variable so narrow screens can reset it to span 1 without !important
             <div
               class="ew-pro-form__cell"
-              style={{ 'grid-column': `span ${field.span ?? 1}` }}
+              style={{ '--ew-pro-form-span': String(field.span ?? 1) }}
             >
               <FormItem
                 label={field.label}
