@@ -41,9 +41,11 @@
 .ew-form-item__label-row {
   display: flex;
   flex-shrink: 0;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--ew-space-2);
+  /* 与单行控件等高，label 才能和控件垂直居中对齐 / Same height as a single-line control so the label centers against it */
+  min-height: var(--ew-control-md);
   min-width: 0;
 }
 
@@ -56,7 +58,6 @@
 .ew-form-item__label {
   flex: 1 1 auto;
   min-width: 0;
-  padding-top: 6px;
   color: var(--ew-form-label-color);
   font-size: var(--ew-form-font-size);
   line-height: 1.4;
@@ -69,10 +70,11 @@
 
 .ew-form--vertical .ew-form-item__label-row {
   width: auto !important;
+  /* 纵向布局 label 在控件上方，不再需要等高 / In vertical layout the label sits above the control, so no matching height */
+  min-height: 0;
 }
 
 .ew-form--vertical .ew-form-item__label {
-  padding-top: 0;
   text-align: left;
 }
 
@@ -85,6 +87,10 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  /* 单行控件（单选/复选等）与 label 同高居中，保证水平表单里 label 与控件视觉对齐 */
+  /* Center single-row controls (radio, checkbox…) in the control height so labels line up in horizontal forms */
+  justify-content: center;
+  min-height: var(--ew-control-md);
   gap: 4px;
   min-width: 0;
 }

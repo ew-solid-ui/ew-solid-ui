@@ -3,6 +3,13 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.7] - 2026-12-28
+
+### 修复
+
+- `Form`：水平表单的 label 与单行控件垂直居中。label 行改为与中等尺寸控件等高、控件容器内容居中，
+  单选组、复选框与单行输入框的 label 不再偏高几个像素；纵向表单仍保持 label 独占一行
+
 ## [0.0.14-beta.5] - 2026-12-26
 
 ### 新增
