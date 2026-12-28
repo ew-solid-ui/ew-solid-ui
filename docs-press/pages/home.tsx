@@ -112,7 +112,8 @@ render(
   document.getElementById('root')!,
 )`
 
-const GROUP_ICONS: Record<string, IconName> = {
+/** 分组图标：首页分类卡片与组件总览共用 / Shared by the home category cards and the overview */
+export const GROUP_ICONS: Record<string, IconName> = {
   basic: 'spark',
   layout: 'menu',
   form: 'edit',
@@ -136,11 +137,8 @@ export function HomePage(props: { lang: Lang }) {
   const t = () => COPY[props.lang]
   const href = (path: string): string =>
     `${import.meta.env.BASE_URL}${props.lang === 'zh' ? 'zh/' : ''}${path}`
-  /** 分类卡片落到该组的第一个组件页，避免指向不存在的总览路由 */
-  const groupHref = (groupId: string): string => {
-    const first = entries.find(entry => entry.group === groupId)
-    return href(`components/${first?.id ?? 'button'}`)
-  }
+  /** 分类卡片落到总览页对应的分组锚点 / Category cards deep-link into the overview page */
+  const groupHref = (groupId: string): string => `${href('components')}#${groupId}`
 
   return (
     <div class="landing">

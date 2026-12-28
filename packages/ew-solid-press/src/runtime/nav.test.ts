@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RouteRecord, ThemeConfig } from '../types'
-import { buildAutoSidebar, resolvePrevNext } from './nav'
+import { buildAutoSidebar, matchSidebarKey, resolvePrevNext } from './nav'
 
 const route = (path: string, locale = 'root'): RouteRecord => ({
   path,
@@ -115,6 +115,22 @@ describe('resolvePrevNext', () => {
   })
 })
 
+describe('matchSidebarKey', () => {
+  const sidebar = { '/guide/': 'auto', '/components/': 'auto', '/blog': 'auto' } as const
+
+  it('matches the longest prefix and ignores trailing slashes', () => {
+    expect(matchSidebarKey(sidebar, '/components')).toBe('/components/')
+    expect(matchSidebarKey(sidebar, '/components/button')).toBe('/components/')
+    expect(matchSidebarKey(sidebar, '/blog')).toBe('/blog')
+    expect(matchSidebarKey(sidebar, '/blog/post-1')).toBe('/blog')
+  })
+
+  it('does not match sibling paths or unconfigured routes', () => {
+    expect(matchSidebarKey(sidebar, '/guidebook')).toBeUndefined()
+    expect(matchSidebarKey(sidebar, '/chat')).toBeUndefined()
+  })
+})
+
 describe('buildAutoSidebar', () => {
   const component = (
     id: string,
@@ -206,5 +222,22 @@ describe('buildAutoSidebar', () => {
     })
 
     expect(items).toEqual([])
+  })
+
+  it('does not list the scope index page inside its own sidebar', () => {
+    const items = buildAutoSidebar({
+      routes: [
+        { path: '/components', locale: 'root', layout: 'page', file: '/content/en/components.tsx', title: 'Components' },
+        ...componentRoutes,
+      ],
+      locale: 'root',
+      localeBase: '/',
+      scope: '/components/',
+      groups,
+      lang: 'en',
+    })
+
+    expect(items.map(item => item.text)).toEqual(['Basic', 'Data', 'Feedback'])
+    expect(items.flatMap(item => item.items ?? []).some(item => item.link === '/components')).toBe(false)
   })
 })

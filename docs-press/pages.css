@@ -138,6 +138,92 @@
   margin: 16px 0;
 }
 
+/* ---------- 组件总览 ---------- */
+
+/* 总览页比普通文档略宽，分类卡片两行以上也能排开 */
+/* The overview page is a bit wider than a doc page so the cards fit in rows */
+.doc-page--wide {
+  max-width: 1060px;
+}
+
+.doc-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--ew-accent);
+  border-radius: 999px;
+  color: var(--ew-accent);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* 首页分类卡片带 #groupId 跳过来，滚动时让开顶部导航 */
+/* Category cards arrive with #groupId; keep the group clear of the sticky nav */
+.doc-gallery__group {
+  margin-top: 30px;
+  scroll-margin-top: calc(var(--ew-doc-nav-h) + 16px);
+}
+
+.doc-gallery__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.doc-gallery__count {
+  padding: 0 8px;
+  border-radius: var(--ew-radius-full);
+  background: var(--ew-accent-soft);
+  color: var(--ew-accent-strong);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.doc-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.doc-gallery__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--ew-line);
+  border-radius: var(--ew-radius-md);
+  background: var(--ew-card);
+  color: var(--ew-ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.doc-gallery__card:hover {
+  border-color: var(--ew-accent);
+  box-shadow: var(--ew-shadow-sm);
+  text-decoration: none;
+}
+
+.doc-gallery__name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.doc-gallery__desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ew-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* ---------- API 表格 ---------- */
 
 /* 文档静态表统一用 DataTable 渲染，外层沿用原来的卡片样式 */

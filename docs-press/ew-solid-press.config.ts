@@ -79,7 +79,7 @@ export default defineDocsConfig({
       themeConfig: {
         nav: [
           { text: '指南', link: '/guide/overview' },
-          { text: '组件', link: '/components/button' },
+          { text: '组件', link: '/components' },
           { text: 'Playground', link: '/playground' },
           { text: 'AI 对话', link: '/chat' },
           { text: '博客', link: '/blog' },
@@ -125,7 +125,7 @@ export default defineDocsConfig({
   themeConfig: {
     nav: [
       { text: 'Guide', link: '/guide/overview' },
-      { text: 'Components', link: '/components/button' },
+      { text: 'Components', link: '/components' },
       { text: 'Playground', link: '/playground' },
       { text: 'AI chat', link: '/chat' },
       { text: 'Blog', link: '/blog' },

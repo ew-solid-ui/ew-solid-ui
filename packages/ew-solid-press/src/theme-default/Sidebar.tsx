@@ -4,6 +4,7 @@ import {
   useDocs,
   buildAutoSidebar,
   localeLink,
+  matchSidebarKey,
   relativeToLocale,
   withBase,
 } from 'ew-solid-press/runtime'
@@ -16,8 +17,7 @@ export const Sidebar = () => {
   const items = createMemo<SidebarItem[]>(() => {
     const configured = docs.themeConfig.sidebar ?? {}
     const relative = relativeToLocale(docs.currentPath, docs.localeBase)
-    const keys = Object.keys(configured).sort((a, b) => b.length - a.length)
-    const matched = keys.find(key => relative.startsWith(key.replace(/\/+$/, '') + '/') || relative === key.replace(/\/+$/, ''))
+    const matched = matchSidebarKey(configured, relative)
     const value = matched ? configured[matched] : undefined
     if (value && value !== 'auto') return value
     return buildAutoSidebar({
