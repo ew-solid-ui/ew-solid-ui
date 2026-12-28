@@ -1024,3 +1024,84 @@ html.ew-doc-menu-locked {
     display: inline;
   }
 }
+/* ---------- Star 引导弹窗 ---------- */
+
+/* 版式：标题 + 说明 + 进度 + 两个动作，只调 Modal 的留白与分隔线 */
+/* Layout: title, description, progress and two actions; only Modal spacing and dividers are overridden */
+.ew-doc-star-prompt.ew-modal {
+  --ew-modal-radius: 16px;
+  --ew-modal-padding-x: 20px;
+  --ew-modal-title-font-size: 18px;
+  max-width: 400px;
+}
+
+.ew-doc-star-prompt .ew-modal__header {
+  padding: 20px 20px 6px;
+  border-bottom: none;
+}
+
+.ew-doc-star-prompt .ew-modal__body {
+  max-height: none;
+  padding: 0 20px 18px;
+}
+
+.ew-doc-star-prompt .ew-modal__footer {
+  padding: 0 20px 18px;
+  border-top: none;
+  background: transparent;
+}
+
+.ew-doc-star-prompt__desc {
+  margin: 0 0 16px;
+  color: var(--ew-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.ew-doc-star-prompt__stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ew-doc-star-prompt__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 星星用品牌黄，进度条复用同一个色值 / The star uses the brand yellow and the bar reuses it */
+.ew-doc-star-prompt__count .ew-icon {
+  color: #f5b301;
+}
+
+.ew-doc-star-prompt__left {
+  color: var(--ew-muted);
+  font-weight: 500;
+}
+
+.ew-doc-star-prompt__bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ew-fill);
+}
+
+.ew-doc-star-prompt__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #f5b301;
+  transition: width 0.4s ease;
+}
+
+.ew-doc-star-prompt__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}

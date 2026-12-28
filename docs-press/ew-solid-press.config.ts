@@ -166,6 +166,8 @@ export default defineDocsConfig({
       '/changelog': [{ text: 'Changelog', items: [{ text: 'Changelog', link: '/changelog' }] }],
     },
     search: {},
+    // 满足条件后弹一次 Star 引导，关闭后冷却两周 / One star prompt per visitor, snoozed for two weeks
+    starPrompt: { repo: 'ew-solid-ui/ew-solid-ui', goal: 100 },
     footer: {
       message: 'MIT License',
       copyright: '© eveningwater',
