@@ -49,6 +49,7 @@ const config = (overrides: Partial<ResolvedDocsConfig> = {}): ResolvedDocsConfig
     dataDir: 'data',
     demosDir: 'demos',
     routePrefix: '/components/',
+    groups: {},
     propsTable: true,
     codeFromSource: false,
     versionBadge: true,

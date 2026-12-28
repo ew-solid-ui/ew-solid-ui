@@ -149,6 +149,12 @@ export interface MarkdownConfig {
   math?: boolean
 }
 
+/** 分组名：按语言取值，缺一侧时回退到另一侧 / Group label per locale, falling back to the other side */
+export interface LocalizedLabel {
+  zh?: string
+  en?: string
+}
+
 export interface ComponentDocsConfig {
   /** 组件数据目录，相对站点根 */
   dataDir: string
@@ -156,6 +162,11 @@ export interface ComponentDocsConfig {
   demosDir: string
   /** 组件页路由前缀 */
   routePrefix: string
+  /**
+   * 分组名：键是条目里的 group id，顺序即侧栏分组的顺序。
+   * Group labels keyed by the entry `group` id; the key order drives sidebar order.
+   */
+  groups: Record<string, LocalizedLabel>
   propsTable: boolean
   codeFromSource: boolean
   versionBadge: boolean
@@ -258,6 +269,8 @@ export interface RouteRecord {
   file: string
   /** 组件页的条目 id */
   id?: string
+  /** 组件页的条目分组，侧栏用它生成子分类 / Entry group, used by the sidebar to build sub-categories */
+  group?: string
   title?: string
   /** 前端路由与侧边栏使用的 frontmatter 快照 */
   meta?: Record<string, unknown>
@@ -295,7 +308,7 @@ export interface RuntimeConfig {
     themeConfig?: Partial<ThemeConfig>
   }[]
   themeConfig: ThemeConfig
-  componentDocs: Pick<ComponentDocsConfig, 'routePrefix' | 'propsTable' | 'versionBadge'>
+  componentDocs: Pick<ComponentDocsConfig, 'routePrefix' | 'propsTable' | 'versionBadge' | 'groups'>
   redirects: Record<string, string>
 }
 

@@ -1,34 +1,17 @@
 import { For, Show, createMemo } from 'solid-js'
 import type { SidebarItem } from '../types'
-import { useDocs, localeLink, normalizePath, relativeToLocale, withBase } from 'ew-solid-press/runtime'
+import {
+  useDocs,
+  buildAutoSidebar,
+  localeLink,
+  relativeToLocale,
+  withBase,
+} from 'ew-solid-press/runtime'
 import { isActivePath } from './Nav'
 
-const titleCase = (value: string): string =>
-  value
-    .split(/[-_]/)
-    .filter(Boolean)
-    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
-
+/** 侧栏：组件页按条目分组收成子分类，其它页面仍按章节分组 */
 export const Sidebar = () => {
   const docs = useDocs()
-
-  const autoItems = (prefix = ''): SidebarItem[] => {
-    const scope = prefix ? normalizePath(prefix) : ''
-    const groups = new Map<string, SidebarItem[]>()
-    for (const route of docs.routes) {
-      if (route.locale !== docs.route?.locale) continue
-      const relative = relativeToLocale(route.path, docs.localeBase)
-      if (relative === '/') continue
-      // 只聚合当前 sidebar key 覆盖的路由，避免把其它章节混进来
-      if (scope && relative !== scope && !relative.startsWith(`${scope}/`)) continue
-      const segment = relative.split('/').filter(Boolean)[0]
-      const list = groups.get(segment) ?? []
-      list.push({ text: route.title ?? titleCase(segment), link: route.path })
-      groups.set(segment, list)
-    }
-    return [...groups.entries()].map(([segment, items]) => ({ text: titleCase(segment), items }))
-  }
 
   const items = createMemo<SidebarItem[]>(() => {
     const configured = docs.themeConfig.sidebar ?? {}
@@ -36,8 +19,15 @@ export const Sidebar = () => {
     const keys = Object.keys(configured).sort((a, b) => b.length - a.length)
     const matched = keys.find(key => relative.startsWith(key.replace(/\/+$/, '') + '/') || relative === key.replace(/\/+$/, ''))
     const value = matched ? configured[matched] : undefined
-    if (!value || value === 'auto') return autoItems(matched ?? '')
-    return value
+    if (value && value !== 'auto') return value
+    return buildAutoSidebar({
+      routes: docs.routes,
+      locale: docs.route?.locale ?? '',
+      localeBase: docs.localeBase,
+      scope: matched ?? '',
+      groups: docs.config.componentDocs.groups,
+      lang: docs.lang,
+    })
   })
 
   const renderItems = (list: SidebarItem[], depth = 0) => (

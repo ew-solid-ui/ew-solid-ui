@@ -163,6 +163,7 @@ export const resolveConfig = (config: DocsConfig, root: string): ResolvedDocsCon
     dataDir: config.componentDocs?.dataDir ?? 'data',
     demosDir: config.componentDocs?.demosDir ?? 'demos',
     routePrefix: ensureTrailingSlash(config.componentDocs?.routePrefix ?? '/components/'),
+    groups: config.componentDocs?.groups ?? {},
     propsTable: config.componentDocs?.propsTable ?? true,
     codeFromSource: config.componentDocs?.codeFromSource ?? false,
     versionBadge: config.componentDocs?.versionBadge ?? true,
@@ -219,6 +220,7 @@ export const toRuntimeConfig = (config: ResolvedDocsConfig) => ({
     routePrefix: config.componentDocs.routePrefix,
     propsTable: config.componentDocs.propsTable,
     versionBadge: config.componentDocs.versionBadge,
+    groups: config.componentDocs.groups,
   },
   redirects: config.redirects,
 })

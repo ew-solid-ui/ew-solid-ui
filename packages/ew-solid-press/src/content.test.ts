@@ -64,6 +64,7 @@ describe('scanContent', () => {
     ])
     expect(byPath.get('/')).toMatchObject({ locale: 'root', layout: 'doc', title: 'Home' })
     expect(byPath.get('/about')).toMatchObject({ layout: 'page', title: 'About' })
+    expect(byPath.get('/components/button')).toMatchObject({ layout: 'component', group: 'basic' })
     expect(byPath.get('/guide/nested/child')?.title).toBe('Child Page')
     expect(byPath.get('/zh')).toMatchObject({ locale: 'zh', title: '首页' })
   })

@@ -80,6 +80,8 @@ export interface IndexedProp {
 /** 从组件数据文件里扫出的条目：id、本地化名称与 props / Entry scanned from a data file */
 export interface IndexedComponent {
   id: string
+  /** 条目分组，侧栏据此收成子分类 / Entry group, used by the sidebar for sub-categories */
+  group?: string
   name?: { zh?: string; en?: string }
   props: IndexedProp[]
 }
@@ -277,6 +279,8 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
         const near = lines.slice(index, index + 6).join('\n')
         const nearMasked = maskedLines.slice(index, index + 6).join('\n')
         const entry: IndexedComponent = { id: match[1], props: [] }
+        const group = readString(near, 'group')
+        if (group) entry.group = group
         const localizedName = readLocalized(near, 'name', nearMasked)
         if (localizedName) entry.name = localizedName
         else {
@@ -433,6 +437,7 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
             layout: 'component',
             file: toSiteRelative(config, file),
             id: entry.id,
+            group: entry.group,
             title,
           })
           searchDocs.push({

@@ -1,5 +1,13 @@
-import type { RouteRecord, SidebarItem, ThemeConfig } from '../types'
+import type { LocalizedLabel, RouteRecord, SidebarItem, ThemeConfig } from '../types'
 import { normalizePath } from './router'
+
+/** 路径段转标题：getting-started -> Getting Started */
+export const titleCaseSegment = (value: string): string =>
+  value
+    .split(/[-_]/)
+    .filter(Boolean)
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
 
 /** 相对语言前缀的路径，用于匹配 themeConfig.sidebar 的 key */
 export const relativeToLocale = (path: string, localeBase: string): string => {
@@ -71,4 +79,77 @@ export const resolvePrevNext = (
     prev: index > 0 ? byPath.get(order[index - 1]) : undefined,
     next: index >= 0 ? byPath.get(order[index + 1]) : undefined,
   }
+}
+
+export interface AutoSidebarOptions {
+  routes: RouteRecord[]
+  /** 当前语言 key，对应 RouteRecord.locale */
+  locale: string
+  /** 当前语言的路径前缀，例如 /zh/ */
+  localeBase: string
+  /** 当前 sidebar key 覆盖的相对路径，例如 /components/ */
+  scope?: string
+  /** 组件分组名，键为条目里的 group id */
+  groups?: Record<string, LocalizedLabel>
+  /** 当前语言（zh-CN 等），用于从 groups 里取对应文案 */
+  lang?: string
+}
+
+/**
+ * 生成 sidebar: 'auto' 的条目：
+ * 组件页按条目里的 group 收成子分类（组名与顺序来自 componentDocs.groups），
+ * 其它页面仍按路径第一段分组，保持文档章节的原有行为。
+ * Builds the `sidebar: 'auto'` items: component pages are folded into sub-categories by their
+ * entry `group` (labels and order come from componentDocs.groups), while other pages keep the
+ * original first-path-segment grouping for doc chapters.
+ */
+export const buildAutoSidebar = (options: AutoSidebarOptions): SidebarItem[] => {
+  const scope = options.scope ? normalizePath(options.scope) : ''
+  const labels = options.groups ?? {}
+  const zh = (options.lang ?? options.locale).toLowerCase().startsWith('zh')
+  const componentRoutes: RouteRecord[] = []
+  const pagesBySegment = new Map<string, SidebarItem[]>()
+
+  for (const route of options.routes) {
+    if (route.locale !== options.locale) continue
+    const relative = relativeToLocale(route.path, options.localeBase)
+    if (relative === '/') continue
+    // 只聚合当前 sidebar key 覆盖的路由，避免把其它章节混进来
+    if (scope && relative !== scope && !relative.startsWith(`${scope}/`)) continue
+    if (route.group) {
+      componentRoutes.push(route)
+      continue
+    }
+    const segment = relative.split('/').filter(Boolean)[0]
+    const list = pagesBySegment.get(segment) ?? []
+    list.push({ text: route.title ?? titleCaseSegment(segment), link: route.path })
+    pagesBySegment.set(segment, list)
+  }
+
+  const result: SidebarItem[] = []
+  if (componentRoutes.length) {
+    const ids = [...new Set(componentRoutes.map(route => route.group as string))]
+    // 配置里声明过的分组在前并保持声明顺序，没声明的按 id 排在后面
+    // Declared groups come first in config order; undeclared ones follow sorted by id
+    const ordered = [
+      ...Object.keys(labels).filter(id => ids.includes(id)),
+      ...ids.filter(id => !(id in labels)).sort((a, b) => a.localeCompare(b)),
+    ]
+    for (const id of ordered) {
+      // 组内按条目 id 排序：中英文站顺序一致，也不受本地化标题的排序规则影响
+      // Items sort by entry id so both locales share one order regardless of title collation
+      const items = componentRoutes
+        .filter(route => route.group === id)
+        .sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''))
+        .map(route => ({ text: route.title ?? route.id ?? '', link: route.path }))
+      const label = labels[id]
+      const text = (zh ? (label?.zh ?? label?.en) : (label?.en ?? label?.zh)) ?? titleCaseSegment(id)
+      result.push({ text, items })
+    }
+  }
+
+  for (const [segment, items] of pagesBySegment) {
+    result.push({ text: titleCaseSegment(segment), items })
+  }
+  return result
 }

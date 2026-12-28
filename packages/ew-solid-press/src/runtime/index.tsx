@@ -230,7 +230,7 @@ export type { CodeSourceProps, HighlightedCodeProps, ResolvedCodeBlockOptions } 
 export type { CodeHighlighter } from './highlight'
 export { withBase, alternateLocalePath, localeLink, matchRoute, normalizePath, stripBase } from './router'
 export { resolveThemeConfig } from './config'
-export { resolvePrevNext, relativeToLocale } from './nav'
+export { resolvePrevNext, relativeToLocale, buildAutoSidebar, titleCaseSegment } from './nav'
 export { PageMeta } from './meta'
 export { DocContent } from './doc-content'
 export { isZh, createTranslator, pickLocalized } from './i18n'
