@@ -25,9 +25,10 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # pin b
 - Breaking changes are called out under "Changed" in the changelog, so read that section before
   upgrading across a minor `0.0.x` bump
 
-## 0.0.8 — 2026-12-28
+## Unreleased
 
-Ships `ew-solid-press@0.0.8` together with `ew-solid-press-theme-ew-solid-ui@0.0.9`.
+The changes below are already in the code base and will ship with the next
+`ew-solid-press` / `ew-solid-press-theme-ew-solid-ui` release.
 
 ### Added
 
