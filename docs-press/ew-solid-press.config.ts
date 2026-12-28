@@ -79,7 +79,7 @@ export default defineDocsConfig({
       themeConfig: {
         nav: [
           { text: '指南', link: '/guide/overview' },
-          { text: '组件', link: '/components/button' },
+          { text: '组件', link: '/components' },
           { text: 'Playground', link: '/playground' },
           { text: 'AI 对话', link: '/chat' },
           { text: '博客', link: '/blog' },
@@ -125,7 +125,7 @@ export default defineDocsConfig({
   themeConfig: {
     nav: [
       { text: 'Guide', link: '/guide/overview' },
-      { text: 'Components', link: '/components/button' },
+      { text: 'Components', link: '/components' },
       { text: 'Playground', link: '/playground' },
       { text: 'AI chat', link: '/chat' },
       { text: 'Blog', link: '/blog' },
@@ -166,6 +166,8 @@ export default defineDocsConfig({
       '/changelog': [{ text: 'Changelog', items: [{ text: 'Changelog', link: '/changelog' }] }],
     },
     search: {},
+    // 满足条件后弹一次 Star 引导，关闭后冷却两周 / One star prompt per visitor, snoozed for two weeks
+    starPrompt: { repo: 'ew-solid-ui/ew-solid-ui', goal: 100 },
     footer: {
       message: 'MIT License',
       copyright: '© eveningwater',

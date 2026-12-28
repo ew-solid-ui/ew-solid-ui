@@ -110,6 +110,14 @@ function ListItemRoot(props: ListItemProps) {
   const inherited = useContext(ListVariantContext)
   const variant = () => local.variant ?? inherited()
   const plain = () => variant() === 'plain'
+  // JSX prop 读取即新建组件实例：三目与分支、Show 判断与插入各读一次，
+  // 水合阶段就会多建游离 DOM 并多消耗 hydration key，这里统一读一份。
+  // JSX props instantiate on every read; the ternary plus branch, or the Show condition plus
+  // insertion, would create detached DOM during hydration and eat hydration keys, so they share
+  // one memoized instance here.
+  const children = createMemo(() => local.children)
+  const extra = createMemo(() => local.extra)
+  const actions = createMemo(() => local.actions)
 
   return (
     <li
@@ -122,16 +130,16 @@ function ListItemRoot(props: ListItemProps) {
       )}
     >
       {plain() ? (
-        local.children
+        children()
       ) : (
         <>
-          <div class="ew-list__main">{local.children}</div>
-          <Show when={local.extra}>
-            <div class="ew-list__extra">{local.extra}</div>
+          <div class="ew-list__main">{children()}</div>
+          <Show when={extra()}>
+            <div class="ew-list__extra">{extra()}</div>
           </Show>
-          <Show when={local.actions?.length}>
+          <Show when={actions()?.length}>
             <ul class="ew-list__actions">
-              <For each={local.actions}>{action => <li class="ew-list__action">{action}</li>}</For>
+              <For each={actions()}>{action => <li class="ew-list__action">{action}</li>}</For>
             </ul>
           </Show>
         </>
@@ -143,17 +151,20 @@ function ListItemRoot(props: ListItemProps) {
 /** 条目元信息：头像 + 标题 + 描述 / Item meta: avatar + title + description */
 function ListItemMetaRoot(props: ListItemMetaProps) {
   const [local] = splitProps(props, ['avatar', 'title', 'description', 'class'])
+  const avatar = createMemo(() => local.avatar)
+  const title = createMemo(() => local.title)
+  const description = createMemo(() => local.description)
   return (
     <div class={cn('ew-list__meta', local.class)}>
-      <Show when={local.avatar}>
-        <div class="ew-list__avatar">{local.avatar}</div>
+      <Show when={avatar()}>
+        <div class="ew-list__avatar">{avatar()}</div>
       </Show>
       <div class="ew-list__meta-content">
-        <Show when={local.title}>
-          <div class="ew-list__title">{local.title}</div>
+        <Show when={title()}>
+          <div class="ew-list__title">{title()}</div>
         </Show>
-        <Show when={local.description}>
-          <div class="ew-list__description">{local.description}</div>
+        <Show when={description()}>
+          <div class="ew-list__description">{description()}</div>
         </Show>
       </div>
     </div>
@@ -185,6 +196,14 @@ function ListRoot<T>(props: ListProps<T>) {
   const source = () => local.dataSource ?? []
   const pageSize = () => (local.pagination ? (local.pagination.pageSize ?? 10) : source().length)
   const page = () => (local.pagination ? (local.pagination.current ?? innerPage()) : 1)
+  // JSX prop 读取即新建组件实例，下面的条件判断与渲染各读一次会多建游离 DOM 并多消耗
+  // hydration key，这里统一读一份。
+  // JSX props instantiate on every read, and the conditions below read them once more than the
+  // render does, creating detached DOM during hydration and eating hydration keys; these memos
+  // keep a single instance.
+  const header = createMemo(() => local.header)
+  const footer = createMemo(() => local.footer)
+  const empty = createMemo(() => local.empty)
 
   const pageItems = createMemo(() => {
     if (!local.pagination) return source()
@@ -271,8 +290,8 @@ function ListRoot<T>(props: ListProps<T>) {
           : undefined
       }
     >
-      <Show when={local.header}>
-        <div class="ew-list__header">{local.header}</div>
+      <Show when={header()}>
+        <div class="ew-list__header">{header()}</div>
       </Show>
 
       <Show
@@ -287,7 +306,7 @@ function ListRoot<T>(props: ListProps<T>) {
           when={source().length > 0 || local.children}
           fallback={
             <div class="ew-list__empty">
-              {isString(local.empty) ? local.empty : (local.empty ?? <Empty size="sm" />)}
+              {isString(empty()) ? empty() : (empty() ?? <Empty size="sm" />)}
             </div>
           }
         >
@@ -338,8 +357,8 @@ function ListRoot<T>(props: ListProps<T>) {
         </Show>
       </Show>
 
-      <Show when={local.footer}>
-        <div class="ew-list__footer">{local.footer}</div>
+      <Show when={footer()}>
+        <div class="ew-list__footer">{footer()}</div>
       </Show>
       </div>
     </ListVariantContext.Provider>

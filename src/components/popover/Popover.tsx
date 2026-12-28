@@ -1,4 +1,4 @@
-import { Show, splitProps, type JSX } from 'solid-js'
+import { Show, createMemo, splitProps, type JSX } from 'solid-js'
 import { Tooltip } from '../tooltip'
 import type { TooltipPlacement, TooltipTrigger } from '@ew-color-picker/tooltip'
 import { cn } from '../../utils/cn'
@@ -41,10 +41,15 @@ export function Popover(props: PopoverProps) {
     'children',
   ])
 
-  const content = (
+  // 浮层内容整体在客户端生成，服务端不会输出其中的节点；这里只保证 title 与 content
+  // 各只实例化一次，并且都等到真正需要时才建，避免在组件渲染期就消耗 hydration key。
+  // The popup content only exists on the client and the server never emits its nodes, so these
+  // are lazily built and each prop is instantiated once instead of twice per render.
+  const title = createMemo(() => local.title)
+  const content = () => (
     <div class="ew-popover">
-      <Show when={local.title}>
-        <div class="ew-popover__title">{local.title}</div>
+      <Show when={title()}>
+        <div class="ew-popover__title">{title()}</div>
       </Show>
       <div class="ew-popover__content">{local.content}</div>
     </div>

@@ -110,6 +110,17 @@ export interface ThemeConfig {
    * Set it to ink when using the ew-solid-ui theme to reuse the library's dark tokens.
    */
   darkTheme?: string
+  /**
+   * Star 引导弹窗：配置仓库后，首次访问若干秒弹出一次 Star 提示，关闭后冷却两周。
+   * Star prompt: once a repo is configured the prompt appears a few seconds into the first visit
+   * and snoozes for two weeks after dismissal.
+   */
+  starPrompt?: {
+    /** GitHub 仓库，形如 owner/name / GitHub repo as owner/name */
+    repo: string
+    /** 目标 Star 数，默认 100 / Star goal, defaults to 100 */
+    goal?: number
+  }
 }
 
 /** 主题包引用：entry 为主题组件入口，css 为主题样式入口 */

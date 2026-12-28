@@ -81,6 +81,24 @@ export const resolvePrevNext = (
   }
 }
 
+/**
+ * 找出覆盖当前路径的 sidebar key（最长前缀优先），没配侧栏时返回 undefined。
+ * 路由层用它决定 page 布局要不要给侧栏留列宽，主题侧栏也用它取对应的条目。
+ * Finds the sidebar key covering the current path (longest prefix wins) or undefined when no
+ * key matches. The router uses it to decide whether a page layout gets a sidebar column, and
+ * the theme sidebar uses it to pick the matching items.
+ */
+export const matchSidebarKey = (
+  sidebar: NonNullable<ThemeConfig['sidebar']>,
+  relativePath: string,
+): string | undefined =>
+  Object.keys(sidebar)
+    .sort((a, b) => b.length - a.length)
+    .find(key => {
+      const prefix = key.replace(/\/+$/, '')
+      return relativePath === prefix || relativePath.startsWith(`${prefix}/`)
+    })
+
 export interface AutoSidebarOptions {
   routes: RouteRecord[]
   /** 当前语言 key，对应 RouteRecord.locale */
@@ -116,6 +134,10 @@ export const buildAutoSidebar = (options: AutoSidebarOptions): SidebarItem[] => 
     if (relative === '/') continue
     // 只聚合当前 sidebar key 覆盖的路由，避免把其它章节混进来
     if (scope && relative !== scope && !relative.startsWith(`${scope}/`)) continue
+    // 章节根上的 page 页面（组件总览、博客列表）是这一区的索引，不在自己的侧栏里再列一次
+    // A page route at the scope root (component overview, blog list) indexes the section, so it
+    // should not appear inside its own sidebar
+    if (scope && relative === scope && route.layout === 'page') continue
     if (route.group) {
       componentRoutes.push(route)
       continue

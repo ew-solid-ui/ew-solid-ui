@@ -2,6 +2,7 @@ import {
   Index,
   Show,
   createEffect,
+  createMemo,
   createSignal,
   onCleanup,
   onMount,
@@ -77,7 +78,12 @@ export function BubbleList(props: BubbleListProps) {
       {/* Index reuses nodes by position: streaming appends only update the last content instead of rebuilding the list */}
       <Index each={local.items}>
         {item => {
-          const preset = () => local.roles?.[item().role ?? 'assistant']
+          // roles 是「读一次就新建一个对象」的 getter，重复读取会让其中的 JSX 头像
+          // 在客户端水合阶段多建几份游离 DOM，多消耗 hydration key 导致后续节点错位。
+          // roles is a getter that builds a fresh object per read; reading it repeatedly
+          // creates detached copies of its JSX avatar during hydration, consuming extra
+          // hydration keys and shifting every node that follows.
+          const preset = createMemo(() => local.roles?.[item().role ?? 'assistant'])
           return (
             <Bubble
               content={item().content}

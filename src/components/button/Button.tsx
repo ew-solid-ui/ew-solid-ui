@@ -9,6 +9,7 @@ import {
 import { off, on } from '@ew-color-picker/utils'
 import { Icon } from '../icon'
 import { cn } from '../../utils/cn'
+import { withoutHydration } from '../../utils/hydration'
 import { UI_PREFIX, withStaticPrefix } from '../../utils/prefix'
 import { staticText } from '../../utils/ssr'
 
@@ -313,10 +314,15 @@ export function Button(props: ButtonProps) {
     hostEl.innerHTML = ''
     contentEl = document.createElement('span')
     contentEl.className = cn('ew-btn__content', local.contentClass)
-    // 用 insert 建立响应式插入，children 变化时（含纯文本、加载图标）能实时更新
-    // insert creates a reactive insertion so children changes (including plain text and the loading icon) update live
+    // 用 insert 建立响应式插入，children 变化时（含纯文本、加载图标）能实时更新；
+    // 服务端只输出静态文字，这里真实的 children 节点必须脱离水合上下文创建，
+    // 否则会去注册表里找并不存在的 hydration key，把后面所有节点挤错位。
+    // insert creates a reactive insertion so children changes (including plain text and the
+    // loading icon) update live. The server only emits static text, so these real child nodes
+    // must be created outside the hydration context: otherwise they look up hydration keys that
+    // were never emitted and shift every following node out of place.
     disposeContent = createRoot(dispose => {
-      insert(contentEl!, () => buttonContent())
+      withoutHydration(() => insert(contentEl!, () => buttonContent()))
       return dispose
     })
     createInstance()

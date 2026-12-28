@@ -11,6 +11,7 @@ import { DocsProvider } from './context'
 import { resolveThemeConfig } from './config'
 import { createTranslator } from './i18n'
 import { matchRoute, normalizePath, stripBase } from './router'
+import { matchSidebarKey, relativeToLocale } from './nav'
 import { PageMetaProvider, type PageMetaData, type SetPageMeta } from './meta'
 
 export interface AppProps {
@@ -154,6 +155,22 @@ export const App = (props: AppProps) => {
   // 404 也走 page 布局：没有路由时不该给侧栏和大纲留列宽
   const layout = () => view().route?.layout ?? 'page'
 
+  // page 布局默认不留侧栏，但只要 sidebar 配置覆盖了当前路径就照常显示：
+  // 组件总览这类整页列表需要侧栏当索引用。
+  // Page layouts get no sidebar by default, but a matching sidebar key brings it back: whole-page
+  // lists such as the component overview use the sidebar as their index.
+  const showSidebar = () => {
+    const current = layout()
+    if (current === 'home') return false
+    if (current !== 'page') return true
+    return Boolean(
+      matchSidebarKey(
+        themeConfig().sidebar ?? {},
+        relativeToLocale(view().path, localeBase()),
+      ),
+    )
+  }
+
   return (
     <DocsProvider
       value={{
@@ -186,7 +203,7 @@ export const App = (props: AppProps) => {
         <Dynamic
           component={props.theme.Layout}
           toc={view().mod?.toc}
-          showSidebar={layout() !== 'home' && layout() !== 'page'}
+          showSidebar={showSidebar()}
           showAside={layout() === 'doc' || layout() === 'component'}
           searchOpen={searchOpen()}
           onOpenSearch={() => setSearchOpen(true)}
@@ -230,7 +247,13 @@ export type { CodeSourceProps, HighlightedCodeProps, ResolvedCodeBlockOptions } 
 export type { CodeHighlighter } from './highlight'
 export { withBase, alternateLocalePath, localeLink, matchRoute, normalizePath, stripBase } from './router'
 export { resolveThemeConfig } from './config'
-export { resolvePrevNext, relativeToLocale, buildAutoSidebar, titleCaseSegment } from './nav'
+export {
+  resolvePrevNext,
+  relativeToLocale,
+  buildAutoSidebar,
+  titleCaseSegment,
+  matchSidebarKey,
+} from './nav'
 export { PageMeta } from './meta'
 export { DocContent } from './doc-content'
 export { isZh, createTranslator, pickLocalized } from './i18n'

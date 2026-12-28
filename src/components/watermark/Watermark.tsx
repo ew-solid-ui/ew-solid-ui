@@ -1,4 +1,4 @@
-import { Show, createEffect, createSignal, splitProps, type JSX } from 'solid-js'
+import { Show, createEffect, createMemo, createSignal, splitProps, type JSX } from 'solid-js'
 import { cn } from '../../utils/cn'
 import { canUseDOM } from '../../utils/dom'
 
@@ -40,6 +40,7 @@ export function Watermark(props: WatermarkProps) {
     'children',
   ])
   const [url, setUrl] = createSignal('')
+  const children = createMemo(() => local.children)
 
   const paint = (image?: HTMLImageElement) => {
     const canvas = document.createElement('canvas')
@@ -127,7 +128,9 @@ export function Watermark(props: WatermarkProps) {
         local.class,
       )}
     >
-      <Show when={local.children}>{local.children}</Show>
+      {/* children 是 JSX prop，Show 判断与插入各读一次会在水合阶段多建一份游离 DOM */}
+      {/* children is a JSX prop; checking it in Show and inserting it separately would create a detached copy during hydration */}
+      <Show when={children()}>{children()}</Show>
       <div
         class="ew-watermark__layer"
         aria-hidden="true"

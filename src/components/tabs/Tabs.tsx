@@ -1,10 +1,11 @@
-import { For, Show, createEffect, createSignal, onCleanup, splitProps, type JSX } from 'solid-js'
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, splitProps, type JSX } from 'solid-js'
 import { createTabsCore, type TabItem as RawTabItem } from '@ew-color-picker/tabs/core'
 import { isString } from '@ew-color-picker/utils'
 import { Button } from '../button'
 import { Icon } from '../icon'
 import { useLocale } from '../../locale'
 import { cn } from '../../utils/cn'
+import { withoutHydration } from '../../utils/hydration'
 import { shouldHandleNav } from '../../utils/navigation'
 
 export interface TabItem {
@@ -72,6 +73,13 @@ export function Tabs(props: TabsProps) {
 
   const vertical = () => local.position === 'left' || local.position === 'right'
 
+  // items 常写成数组字面量，读取即重建整个数组（连同里面的 JSX 标签）；
+  // 多读一次会在水合阶段多建一批游离 DOM 并打乱 hydration key，这里统一读这一份。
+  // items is usually an array literal, so every read rebuilds the whole array including its
+  // JSX labels; an extra read during hydration creates detached DOM and shifts the hydration
+  // keys, so every consumer reads this single memo.
+  const items = createMemo<TabItem[]>(() => withoutHydration(() => local.items))
+
   /**
    * 内核只需要 key / disabled / closable，label 只做存储不参与渲染，
    * 富文本标签交给 Solid 输出。
@@ -79,7 +87,7 @@ export function Tabs(props: TabsProps) {
    * since rich labels are rendered by Solid.
    */
   const rawItems = (): RawTabItem[] =>
-    local.items.map(item => ({
+    items().map(item => ({
       key: item.key,
       label: isString(item.label) ? item.label : '',
       disabled: item.disabled,
@@ -109,19 +117,19 @@ export function Tabs(props: TabsProps) {
   onCleanup(() => core.destroy())
 
   const active = () => state().activeKey ?? ''
-  const current = () => local.items.find(item => item.key === active())
-  const enabledKeys = () => local.items.filter(item => !item.disabled).map(item => item.key)
+  const current = () => items().find(item => item.key === active())
+  const enabledKeys = () => items().filter(item => !item.disabled).map(item => item.key)
 
   /** 传入的 key 不存在或已禁用时回退到首个可用项 / Fall back to the first enabled tab when the key is missing or disabled */
   const resolveKey = (key?: string) => {
     if (!key) return enabledKeys()[0] ?? ''
-    const item = local.items.find(entry => entry.key === key)
+    const item = items().find(entry => entry.key === key)
     return item && !item.disabled ? key : (enabledKeys()[0] ?? '')
   }
 
   /** 只在 key / 禁用 / 可关闭变化时同步，标签文案变化不影响内核 / Sync only on key, disabled or closable changes; label text never touches the core */
   const itemsSignature = () =>
-    local.items
+    items()
       .map(item => `${item.key}:${item.disabled ? 1 : 0}:${item.closable === false ? 0 : 1}`)
       .join('|')
 
@@ -196,7 +204,7 @@ export function Tabs(props: TabsProps) {
         role="tablist"
         aria-orientation={vertical() ? 'vertical' : 'horizontal'}
       >
-        <For each={local.items}>
+        <For each={items()}>
           {item => {
             onCleanup(() => tabRefs.delete(item.key))
             return (
@@ -281,7 +289,7 @@ export function Tabs(props: TabsProps) {
           </Show>
         }
       >
-        <For each={local.items.filter(item => item.children !== undefined)}>
+        <For each={items().filter(item => item.children !== undefined)}>
           {item => (
             <div
               class="ew-tabs__panel"
