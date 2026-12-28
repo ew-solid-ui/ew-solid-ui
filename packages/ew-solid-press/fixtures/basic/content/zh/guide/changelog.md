@@ -22,6 +22,25 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
 - `npm view ew-solid-press versions --json` 可以列出全部已发布版本
 - 破坏性变更写在「变更 / Changed」分类下，跨 `0.0.x` 小版本升级前先看这一段
 
+## 0.0.8 — 2026-12-28
+
+本次同时发布 `ew-solid-press@0.0.8` 与 `ew-solid-press-theme-ew-solid-ui@0.0.9`。
+
+### 新增
+
+- 组件 props 进入本地搜索索引：每个组件页多一条指向 `#props` 的条目，正文带上属性名、类型与当前
+  语言的说明，搜索 `loadingIcon` 可直接落到 API 表
+- 组件页标题改用条目的本地化 `name`，侧边栏自动生成的标签也随之准确
+- 两套主题的 API 段都输出 `id="props"` 锚点，搜索结果有稳定的落点
+
+### 修复
+
+- SSG 预渲染在导入服务端产物前安装内存版 `localStorage` / `sessionStorage`，并过滤
+  `ew-responsive-store` 在 SSR 下必然上报的存储不可用日志，构建不再每个 demo 报一条错误
+- props 解析改为在字符串掩码后的结构上进行：demo 代码里长得一样的 `props: [` 不再顶掉真实属性表，
+  `{ name, src, lrc? }` 这类含花括号的说明能完整读取，转义换行不影响行号对齐，关闭
+  `componentDocs.propsTable` 时不再生成 `#props` 条目
+
 ## 0.0.6 — 2026-12-10
 
 `0.0.6` 线的首个稳定版，汇总上方 beta 阶段的工作：代码块卡片 + 复制按钮与构建期高亮、

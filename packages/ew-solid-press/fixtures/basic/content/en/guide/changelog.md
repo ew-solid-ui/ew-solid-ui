@@ -25,6 +25,28 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # pin b
 - Breaking changes are called out under "Changed" in the changelog, so read that section before
   upgrading across a minor `0.0.x` bump
 
+## 0.0.8 — 2026-12-28
+
+Ships `ew-solid-press@0.0.8` together with `ew-solid-press-theme-ew-solid-ui@0.0.9`.
+
+### Added
+
+- Component props take part in the local search index: each component page gains an extra entry whose
+  path points at `#props` and whose text carries prop names, types and the locale's description, so
+  searching `loadingIcon` lands on the API table
+- Component page titles use the entry's localized `name`, which also fixes generated sidebar labels
+- The API section renders with `id="props"` in both themes, giving search results a stable anchor
+
+### Fixed
+
+- SSG prerender installs a memory backed `localStorage` / `sessionStorage` before the server bundle is
+  imported, and filters the storage-unavailable notice that `ew-responsive-store` emits for SSR, so a
+  build no longer prints one error per component demo
+- Props scanning works on a string-masked copy of the source: look-alike `props: [` inside demo code no
+  longer replaces the real list, descriptions containing braces such as `{ name, src, lrc? }` are read
+  in full, escaped newlines keep line numbers aligned, and `#props` entries are skipped when
+  `componentDocs.propsTable` is disabled
+
 ## 0.0.6 — 2026-12-10
 
 First stable release of the `0.0.6` line, collecting the beta work above: code blocks render as cards
