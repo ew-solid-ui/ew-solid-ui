@@ -136,6 +136,24 @@ pre {
   display: none;
 }
 
+/* 主题切换：宽屏用组件库的圆点 + 自定义面板，圆点间距收紧一档避免占满导航 */
+/* Theme switcher: the library dots + custom panel on wide screens, with a tighter gap */
+.ew-doc-nav__themes {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+}
+
+.ew-doc-nav__themes .ew-theme-switcher {
+  --ew-theme-switcher-gap: 4px;
+}
+
+/* 窄屏默认隐藏主题切换器，只留明暗按钮 */
+/* Narrow screens hide the switcher and keep the single light-dark button */
+.ew-doc-nav__theme {
+  display: none;
+}
+
 /* 社交链接固定在导航右侧（VitePress 位置），不再占用页脚空间 */
 .ew-doc-nav__social {
   list-style: none;
@@ -945,6 +963,13 @@ html.ew-doc-menu-locked {
   .ew-doc-nav__actions {
     flex-shrink: 0;
     gap: 4px;
+  }
+  /* 圆点在这一档放不下：收起主题切换器，改回单个明暗按钮 */
+  .ew-doc-nav__themes {
+    display: none;
+  }
+  .ew-doc-nav__theme {
+    display: inline-flex;
   }
   .ew-btn-host:has(> .ew-doc-nav__menu) {
     display: inline-flex;

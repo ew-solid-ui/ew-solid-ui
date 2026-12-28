@@ -1,12 +1,15 @@
 import { For, Show } from 'solid-js'
-import { Button, Icon, useTheme } from 'ew-solid-ui'
+import { Button, Icon, ThemeSwitcher, useTheme } from 'ew-solid-ui'
 import { alternateLocalePath, localeLink, normalizePath, useDocs, withBase } from 'ew-solid-press/runtime'
 
 /**
- * 顶部导航：菜单、语言、搜索、主题切换全部复用 ew-solid-ui 的 Button + Icon，
- * 文档站只负责布局与尺寸。
- * Top navigation: menu, locale, search and theme toggle all reuse ew-solid-ui's
- * Button + Icon; the docs theme only owns layout and sizing.
+ * 顶部导航：菜单、语言、搜索、主题切换全部复用 ew-solid-ui 的组件，
+ * 文档站只负责布局与尺寸。宽屏直接放主题切换器（预设主题圆点 + 自定义面板），
+ * 窄屏退回一个明暗按钮，避免一排圆点挤占标题。
+ * Top navigation: menu, locale, search and theme switching all reuse ew-solid-ui
+ * components; the docs theme only owns layout and sizing. Wide screens host the full
+ * theme switcher (preset dots + custom panel), narrow screens fall back to a single
+ * light-dark button so the dots never squeeze the title.
  */
 export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
   const docs = useDocs()
@@ -117,7 +120,18 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
               </For>
             </ul>
           </Show>
-          <Button variant="ghost" size="sm" aria-label={docs.t('toggleTheme')} onClick={toggleTheme}>
+          {/* 宽屏：预设主题 + 品牌色自定义面板，与手写站保持同一套交互 */}
+          <div class="ew-doc-nav__themes">
+            <ThemeSwitcher size="sm" aria-label={docs.t('theme')} />
+          </div>
+          {/* 窄屏：只留明暗切换，圆点交给抽屉外的空间放不下 */}
+          <Button
+            variant="ghost"
+            size="sm"
+            class="ew-doc-nav__theme"
+            aria-label={docs.t('toggleTheme')}
+            onClick={toggleTheme}
+          >
             <Icon name={dark() ? 'moon' : 'sun'} size="sm" />
           </Button>
         </div>
