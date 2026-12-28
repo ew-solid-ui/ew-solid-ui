@@ -29,17 +29,19 @@ export interface NavGroup {
   en: string
 }
 
+// 顺序即侧栏与分类卡片的顺序：先基础包（ew-solid-ui），再扩展包（charts / bits / pro）
+// The order drives the sidebar and the category cards: base package first, extensions after
 export const navGroups: NavGroup[] = [
   { id: 'basic', zh: '基础', en: 'Basic' },
   { id: 'layout', zh: '布局', en: 'Layout' },
   { id: 'form', zh: '表单', en: 'Form' },
   { id: 'data', zh: '数据展示', en: 'Data' },
-  { id: 'charts', zh: '图表', en: 'Charts' },
-  { id: 'bits', zh: '动效', en: 'Bits' },
-  { id: 'pro', zh: '高级组件', en: 'Pro' },
   { id: 'feedback', zh: '反馈', en: 'Feedback' },
   { id: 'ai', zh: 'AI 对话', en: 'AI' },
   { id: 'media', zh: '媒体', en: 'Media' },
+  { id: 'charts', zh: '图表', en: 'Charts' },
+  { id: 'bits', zh: '动效', en: 'Bits' },
+  { id: 'pro', zh: '高级组件', en: 'Pro' },
 ]
 
 export const findEntry = (id: string): DocEntry | undefined =>

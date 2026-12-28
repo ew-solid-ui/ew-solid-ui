@@ -47,19 +47,20 @@ export default defineDocsConfig({
     // Point at the existing docs data directly: no copies, no symlinks
     dataDir: '../docs/data',
     routePrefix: '/components/',
-    // 侧栏按条目分组收成子分类，键的顺序即展示顺序
-    // The sidebar folds entries into sub-categories; key order is the display order
+    // 侧栏按条目分组收成子分类，键的顺序即展示顺序：先基础包，再扩展包
+    // The sidebar folds entries into sub-categories; key order is the display order, base
+    // package first and the extension packages after it
     groups: {
       basic: { zh: '基础', en: 'Basic' },
       layout: { zh: '布局', en: 'Layout' },
       form: { zh: '表单', en: 'Form' },
       data: { zh: '数据展示', en: 'Data' },
-      charts: { zh: '图表', en: 'Charts' },
-      bits: { zh: '动效', en: 'Bits' },
-      pro: { zh: '高级组件', en: 'Pro' },
       feedback: { zh: '反馈', en: 'Feedback' },
       ai: { zh: 'AI 对话', en: 'AI' },
       media: { zh: '媒体', en: 'Media' },
+      charts: { zh: '图表', en: 'Charts' },
+      bits: { zh: '动效', en: 'Bits' },
+      pro: { zh: '高级组件', en: 'Pro' },
     },
   },
   // ew-message 的 ESM 产物是 .js 且没有 type: module，SSG 时被当成 CJS 加载会直接报错，

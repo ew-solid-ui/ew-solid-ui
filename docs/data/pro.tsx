@@ -975,7 +975,11 @@ import 'ew-solid-pro/styles.css'
   },
   {
     id: 'control-panel',
-    group: 'pro',
+    // ControlPanel 由基础包提供（src/components/control-panel），不是 pro-components 的组件，
+    // 因此归到基础包的「反馈」分组；留在本文件只是历史原因。
+    // ControlPanel ships with the base package (src/components/control-panel), not pro-components,
+    // so it is filed under the base "feedback" group; it only lives in this file for history.
+    group: 'feedback',
     name: { zh: 'ControlPanel 控制面板', en: 'ControlPanel' },
     badge: { zh: '0.0.12 新增', en: 'New in 0.0.12' },
     desc: {
