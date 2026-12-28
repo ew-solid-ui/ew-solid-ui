@@ -287,6 +287,16 @@ pre {
   flex-wrap: wrap;
 }
 
+/* 标题右侧的操作区：全部展开 / 收起 */
+/* Actions on the right of the title: expand / collapse all code blocks */
+.ew-doc-page__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  margin-bottom: 20px;
+}
+
 .ew-doc-page__title {
   margin: 0 0 20px;
   font-size: 32px;
