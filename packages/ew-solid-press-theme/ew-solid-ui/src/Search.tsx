@@ -23,8 +23,13 @@ export const Search = (props: { open: boolean; onClose: () => void }) => {
     try {
       const response = await fetch(withBase(docs.config.base, 'search-index.json'))
       const list = (await response.json()) as SearchDoc[]
-      setItems(list)
-      setEngine(createSearchEngine(list))
+      // 索引是整站一份、按 locale 字段区分；只搜当前语言，避免中英结果混在一起
+      // The index covers the whole site and carries a locale field: search only the active locale
+      // so Chinese and English results never mix
+      const locale = docs.route?.locale
+      const scoped = locale ? list.filter(item => item.locale === locale) : list
+      setItems(scoped)
+      setEngine(createSearchEngine(scoped))
     } finally {
       setLoading(false)
     }

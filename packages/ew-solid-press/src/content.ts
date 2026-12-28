@@ -83,6 +83,8 @@ export interface IndexedComponent {
   /** 条目分组，侧栏据此收成子分类 / Entry group, used by the sidebar for sub-categories */
   group?: string
   name?: { zh?: string; en?: string }
+  /** 条目简介，进搜索索引 / Entry description, fed into the search index */
+  desc?: { zh?: string; en?: string }
   props: IndexedProp[]
 }
 
@@ -287,6 +289,19 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
           const plainName = readString(near, 'name')
           if (plainName) entry.name = { en: plainName }
         }
+        // 简介可能跨多行，窗口延到下一个条目之前再读，避免被 6 行截断
+        // The description may wrap several lines, so read up to the next entry instead of 6 lines
+        let boundary = Math.min(lines.length, index + 24)
+        for (let next = index + 1; next < boundary; next += 1) {
+          if (ENTRY_ID.test(lines[next])) {
+            boundary = next
+            break
+          }
+        }
+        const entrySource = lines.slice(index, boundary).join('\n')
+        const entryMasked = maskedLines.slice(index, boundary).join('\n')
+        const localizedDesc = readLocalized(entrySource, 'desc', entryMasked)
+        if (localizedDesc) entry.desc = localizedDesc
         entries.set(match[1], entry)
         current = entry
         continue
@@ -320,6 +335,18 @@ const headingText = (raw: string): string =>
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`~]/g, '')
     .trim()
+
+/**
+ * 页面文件导出的标题：`.tsx` 页面没有 frontmatter，用 `export const title = '设计变量'` 声明标题。
+ * `.tsx` pages have no frontmatter, so they declare their title with `export const title`.
+ */
+const PAGE_TITLE_EXPORT =
+  /^\s*export\s+const\s+title\s*=\s*(?:'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`)/m
+
+const readPageTitle = (source: string): string | undefined => {
+  const match = PAGE_TITLE_EXPORT.exec(source)
+  return match ? (match[1] ?? match[2] ?? match[3]) : undefined
+}
 
 const indexSections = (
   path: string,
@@ -399,6 +426,7 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
           : humanize(withoutExt.split('/').pop() || 'Home')
       const title =
         (frontmatter.title as string | undefined) ??
+        (isPage ? readPageTitle(source) : undefined) ??
         (isMarkdown ? firstHeading(matter(source).content) : undefined) ??
         fallbackTitle
 
@@ -414,6 +442,10 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
       if (isMarkdown) {
         const body = matter(source).content
         searchDocs.push(...indexSections(path, locale.key, title, body))
+      } else {
+        // 自定义页只有标题可搜（Playground、设计变量这类页面没有正文 Markdown）
+        // Custom pages only expose their title to search; they have no Markdown body
+        searchDocs.push({ id: `${locale.key}:${path}`, path, locale: locale.key, title, text: '' })
       }
     }
   }
@@ -445,7 +477,19 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
             path,
             locale: locale.key,
             title,
-            text: `${title} ${entry.id}`,
+            // 名称与简介的中英文都进索引：组件页标题只有当前语言，另一种语言的叫法也得能搜到
+            // Both locales' name and description go into the text: the page title only carries the
+            // active locale, but people search for the other language's wording too
+            text: [
+              entry.name?.zh,
+              entry.name?.en,
+              entry.desc?.zh,
+              entry.desc?.en,
+              entry.id,
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .slice(0, SEARCH_TEXT_LIMIT),
           })
           // props 单独建一条，命中后跳到页面里的 API 锚点，正文里会写清属性名、类型与说明；
           // 关掉 props 表时不建，否则结果指向不存在的锚点

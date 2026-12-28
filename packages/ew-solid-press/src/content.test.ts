@@ -69,6 +69,35 @@ describe('scanContent', () => {
     expect(byPath.get('/zh')).toMatchObject({ locale: 'zh', title: '首页' })
   })
 
+  it('indexes component descriptions and exported page titles', () => {
+    const root = createSite()
+    createRoute(root)
+    write(root, 'content/en/about.tsx', "export const title = 'About us'\nexport default () => null\n")
+    write(
+      root,
+      'data/basic.tsx',
+      `export const basicEntries = [
+  {
+    id: 'button',
+    group: 'basic',
+    name: { zh: '按钮', en: 'Button' },
+    desc: { zh: '主按钮与次级按钮', en: 'Primary and secondary buttons' },
+    demo: () => null,
+  },
+]
+`,
+    )
+    const { routes, searchDocs } = scanContent(resolveConfig(config, root))
+    expect(new Map(routes.map(route => [route.path, route])).get('/about')?.title).toBe('About us')
+
+    const zhDoc = searchDocs.find(doc => doc.path === '/zh/components/button')
+    // 中英名称与简介都进索引，两种叫法都能搜到同一页
+    expect(zhDoc?.text).toContain('主按钮与次级按钮')
+    expect(zhDoc?.text).toContain('Primary and secondary buttons')
+    expect(zhDoc?.text).toContain('按钮')
+    expect(zhDoc?.text).toContain('Button')
+  })
+
   it('falls back to the site title for a tsx home page', () => {
     const root = createSite()
     write(root, 'content/en/index.tsx', 'export default () => null\n')
@@ -96,15 +125,18 @@ describe('scanContent', () => {
     expect(searchDocs.filter(doc => doc.path === '/guide' || doc.path === '/zh/guide')).toHaveLength(2)
   })
 
-  it('collects search docs from markdown and component pages only', () => {
+  it('collects search docs from markdown, page and component routes', () => {
     const root = createSite()
     createRoute(root)
     const { searchDocs } = scanContent(resolveConfig(config, root))
 
-    // 4 篇 markdown + 2 个组件页（每个语言一份）
-    expect(searchDocs).toHaveLength(6)
+    // 4 篇 markdown + 1 个 .tsx 页面 + 2 个组件页（每个语言一份）
+    expect(searchDocs).toHaveLength(7)
     expect(searchDocs.some(doc => doc.path === '/guide/start')).toBe(true)
-    expect(searchDocs.some(doc => doc.path === '/about')).toBe(false)
+    // 页面路由只索引标题，正文留空，结果里只有标题可点
+    const about = searchDocs.find(doc => doc.path === '/about')
+    expect(about?.title).toBe('About')
+    expect(about?.text).toBe('')
     expect(searchDocs.every(doc => doc.id.startsWith(`${doc.locale}:`))).toBe(true)
   })
 
