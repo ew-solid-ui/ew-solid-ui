@@ -96,6 +96,138 @@ describe('scanContent', () => {
     expect(searchDocs.every(doc => doc.id.startsWith(`${doc.locale}:`))).toBe(true)
   })
 
+  it('indexes component props with the API anchor', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'data/basic.tsx',
+      `export const basicEntries = [
+  {
+    id: 'sender',
+    group: 'ai',
+    name: { zh: '发送框', en: 'Sender' },
+    demo: () => null,
+    props: [
+      { name: 'loadingIcon', type: "'stop' | 'spinner'", desc: { zh: '生成中按钮形态', en: 'Busy button form' } },
+      { name: 'onCancel', type: '() => void', desc: { zh: '中断回调', en: 'Cancel callback' } },
+    ],
+  },
+]
+`,
+    )
+    const { routes, searchDocs } = scanContent(resolveConfig(config, root))
+    const enProps = searchDocs.find(doc => doc.path === '/components/sender#props')
+    const zhProps = searchDocs.find(doc => doc.path === '/zh/components/sender#props')
+
+    expect(zhProps?.text).toContain('loadingIcon')
+    expect(zhProps?.text).toContain('生成中按钮形态')
+    expect(zhProps?.titles).toBe('发送框 > 属性')
+    expect(enProps?.text).toContain('Busy button form')
+    expect(enProps?.titles).toBe('Sender > Props')
+    // 括号配对只截 props，不能把 demo 代码里的同名键算进来
+    expect(zhProps?.text).not.toContain('demo')
+    expect(routes.find(route => route.path === '/zh/components/sender')?.title).toBe('发送框')
+    expect(routes.find(route => route.path === '/components/sender')?.title).toBe('Sender')
+  })
+
+  it('ignores look-alike keys in demo code and reads braces inside descriptions', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'data/media.tsx',
+      [
+        'export const mediaEntries = [',
+        '  {',
+        "    id: 'player',",
+        "    group: 'media',",
+        '    demo: () => null,',
+        '    code: `',
+        '    props: [',
+        "      { name: 'fake', desc: { zh: '假属性', en: 'Fake' } },",
+        '    ]',
+        '    `,',
+        '    props: [',
+        "      { name: 'tracks', type: '{ name, src, lrc? }[]', desc: { zh: '音轨列表，形如 { name, src, lrc? }', en: 'Track list like { name, src, lrc? }' } },",
+        '    ],',
+        '  },',
+        ']',
+        '',
+      ].join('\n'),
+    )
+    const { searchDocs } = scanContent(resolveConfig(config, root))
+    const doc = searchDocs.find(item => item.path === '/zh/components/player#props')
+
+    expect(doc?.text).toContain('tracks')
+    expect(doc?.text).toContain('音轨列表')
+    expect(doc?.text).toContain('lrc?')
+    expect(doc?.text).not.toContain('fake')
+  })
+
+  it('skips props entries when the props table is disabled', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'data/basic.tsx',
+      `export const basicEntries = [
+  {
+    id: 'button',
+    group: 'basic',
+    name: 'Button',
+    demo: () => null,
+    props: [{ name: 'disabled', type: 'boolean', desc: { zh: '禁用', en: 'Disabled' } }],
+  },
+]
+`,
+    )
+    const enabled = scanContent(resolveConfig(config, root)).searchDocs.filter(doc =>
+      doc.path.endsWith('#props'),
+    )
+    const disabled = scanContent(
+      resolveConfig(
+        {
+          ...config,
+          componentDocs: { dataDir: 'data', routePrefix: '/components/', propsTable: false },
+        },
+        root,
+      ),
+    ).searchDocs
+
+    // 先证明夹具确实会产出 props 条目，否则禁用断言是无意义的
+    // Prove the fixture does produce props entries, otherwise the disabled assertion proves nothing
+    expect(enabled.length).toBeGreaterThan(0)
+    expect(disabled.some(doc => doc.path.endsWith('#props'))).toBe(false)
+  })
+
+  it('keeps line alignment when a string contains an escaped newline', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'data/basic.tsx',
+      [
+        "const text = 'first \\",
+        "second'",
+        '',
+        'export const basicEntries = [',
+        '  {',
+        "    id: 'demo',",
+        "    group: 'basic',",
+        "    name: { zh: '示例', en: 'Demo' },",
+        '    demo: () => null,',
+        '  },',
+        ']',
+        '',
+      ].join('\n'),
+    )
+    const { routes } = scanContent(resolveConfig(config, root))
+
+    expect(routes.find(route => route.path === '/zh/components/demo')?.title).toBe('示例')
+    expect(routes.find(route => route.path === '/components/demo')?.title).toBe('Demo')
+  })
+
   it('deduplicates anchors for repeated headings', () => {
     const root = createSite()
     write(

@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build, createServer, preview as vitePreview } from 'vite'
 import solid from 'vite-plugin-solid'
 import { scanContent } from '../content'
+import { installSsrStorage, muteSsrStorageNotice } from '../runtime/ssr-storage'
 import type { ResolvedDocsConfig, RouteRecord, SearchDoc } from '../types'
 import { createDocsPlugin } from './index'
 import {
@@ -109,6 +110,12 @@ export const buildSite = async (config: ResolvedDocsConfig): Promise<BuildResult
   // 加了 query 就会变成两份模块实例，Context 等单例状态被复制，useContext 直接失效。
   // Do not cache-bust with a query (e.g. ?t=): chunks re-import ../server.mjs without it, so a
   // timestamp yields a second module instance, duplicating singletons such as Context.
+  // 必须在 import 服务端产物之前装好：外部依赖（如 ew-responsive-store）在模块顶层就会
+  // 探测 localStorage，那时 bundle 里自带的兜底还没执行
+  // Install before importing the server bundle: externals such as ew-responsive-store probe
+  // localStorage at module scope, earlier than the bundle's own fallback
+  installSsrStorage()
+  muteSsrStorageNotice()
   const server = (await import(pathToFileURL(join(ssrOut, 'server.mjs')).href)) as {
     render: (path: string) => Promise<{ app: string; head: string; hydration: string }>
   }

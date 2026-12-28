@@ -1,3 +1,6 @@
+// 必须第一个导入：为 Node 里的渲染补上 localStorage / sessionStorage
+// Must stay the first import: it installs localStorage / sessionStorage for the Node render
+import './ssr-storage'
 import { generateHydrationScript, renderToString } from 'solid-js/web'
 import config from 'virtual:ew-solid-press/config'
 import routes from 'virtual:ew-solid-press/routes'
