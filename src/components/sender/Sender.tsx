@@ -1,4 +1,4 @@
-import { Show, createSignal, onCleanup, splitProps, type JSX } from 'solid-js'
+import { Show, createMemo, createSignal, onCleanup, onMount, splitProps, type JSX } from 'solid-js'
 import { isBrowser, isFunction, isShallowObject } from '@ew-color-picker/utils'
 import { Button } from '../button'
 import { Icon } from '../icon'
@@ -88,12 +88,35 @@ export function Sender(props: SenderProps) {
     'class',
   ])
   const [listening, setListening] = createSignal(false)
+  // 服务端拿不到 SpeechRecognition，首帧统一按「不支持」渲染，
+  // 挂载后再放开麦克风按钮，避免水合时比预渲染多出一个元素导致后面的节点错位
+  // The server cannot see SpeechRecognition, so the first frame always renders as unsupported
+  // and the mic button appears after mount; otherwise hydration would see one more element than
+  // the prerendered DOM and every following node would shift.
+  const [speechReady, setSpeechReady] = createSignal(false)
   let recognition: SpeechRecognitionLike | undefined
+
+  onMount(() => setSpeechReady(Boolean(getSpeechCtor())))
 
   const autoSize = () => (isShallowObject(local.autoSize) ? local.autoSize : undefined)
   const minRows = () => autoSize()?.minRows ?? 1
   const maxRows = () => autoSize()?.maxRows ?? 6
   const spinner = () => local.loadingIcon === 'spinner'
+
+  // 这几项都可以是 JSX，而 JSX prop 是「读一次就新建一个组件实例」的 getter：
+  // 判断和插入各读一次，会在客户端水合阶段多建一份游离 DOM，多消耗 hydration key。
+  // These props may hold JSX, and a JSX prop is a getter that instantiates the component on
+  // every read; checking and inserting it separately creates a detached copy during
+  // hydration and consumes an extra hydration key.
+  const header = createMemo(() => local.header)
+  const status = createMemo(() => local.status)
+  const footer = createMemo(() => local.footer)
+  const actions = createMemo(() => local.actions)
+
+  const renderedActions = () => {
+    const value = actions()
+    return isFunction(value) ? value({ loading: !!local.loading }) : value
+  }
 
   const submit = () => {
     const value = local.value.trim()
@@ -138,8 +161,8 @@ export function Sender(props: SenderProps) {
 
   return (
     <div class={cn('ew-sender', local.disabled && 'ew-sender--disabled', local.class)}>
-      <Show when={local.header}>
-        <div class="ew-sender__header">{local.header}</div>
+      <Show when={header()}>
+        <div class="ew-sender__header">{header()}</div>
       </Show>
       <div class="ew-sender__body">
         <TextareaField
@@ -156,8 +179,8 @@ export function Sender(props: SenderProps) {
           onKeyDown={onKeyDown}
         />
       </div>
-      <Show when={local.status}>
-        <div class="ew-sender__status">{local.status}</div>
+      <Show when={status()}>
+        <div class="ew-sender__status">{status()}</div>
       </Show>
       <div class="ew-sender__footer">
         <div class="ew-sender__tools">
@@ -165,7 +188,7 @@ export function Sender(props: SenderProps) {
           {local.attachments}
         </div>
         <div class="ew-sender__actions">
-          <Show when={local.allowSpeech && getSpeechCtor()}>
+          <Show when={local.allowSpeech && speechReady()}>
             <Button
               size="sm"
               variant="ghost"
@@ -176,9 +199,7 @@ export function Sender(props: SenderProps) {
               <Icon name="mic" size="sm" />
             </Button>
           </Show>
-          {isFunction(local.actions)
-            ? local.actions({ loading: !!local.loading })
-            : local.actions}
+          {renderedActions()}
           <Show
             when={local.loading}
             fallback={
@@ -205,8 +226,8 @@ export function Sender(props: SenderProps) {
           </Show>
         </div>
       </div>
-      <Show when={local.footer}>
-        <div class="ew-sender__extra">{local.footer}</div>
+      <Show when={footer()}>
+        <div class="ew-sender__extra">{footer()}</div>
       </Show>
     </div>
   )

@@ -1,4 +1,4 @@
-import { Show, createEffect, createSignal, onCleanup, splitProps, type JSX } from 'solid-js'
+import { Show, createEffect, createMemo, createSignal, onCleanup, splitProps, type JSX } from 'solid-js'
 import { isString } from '@ew-color-picker/utils'
 import { Button } from '../button'
 import { Icon } from '../icon'
@@ -69,8 +69,21 @@ export function Bubble(props: BubbleProps) {
     onCopied: value => local.onCopy?.(value),
   })
 
-  const text = () => (isString(local.content) ? local.content : '')
-  const isText = () => isString(local.content)
+  // JSX 形式的 prop 是「读一次就新建一个组件实例」的 getter：
+  // 同一次渲染里读第二次，会在客户端水合阶段多建一份游离 DOM，多消耗一个 hydration key，
+  // 后面的预渲染节点就整体错位（表现为 Dynamic 找不到对应节点后抛错）。
+  // JSX props are getters that instantiate a component on every read: reading one twice
+  // in a single render creates a detached copy during hydration, consumes an extra
+  // hydration key and shifts every following prerendered node out of place.
+  // 这里统一先取成 memo，模板与判断都只读这一份。
+  // Each one is read through a memo here, so the render and the checks share one instance.
+  const content = createMemo(() => local.content)
+  const avatar = createMemo(() => local.avatar)
+  const header = createMemo(() => local.header)
+  const footer = createMemo(() => local.footer)
+
+  const text = () => (isString(content()) ? (content() as string) : '')
+  const isText = () => isString(content())
   const placement = () => local.placement ?? (local.role === 'user' ? 'end' : 'start')
 
   // 逐字输出：偏好减少动效时直接展示全文
@@ -104,7 +117,7 @@ export function Bubble(props: BubbleProps) {
 
   const shownText = () => {
     // JSX 内容不参与逐字输出，直接原样渲染 / JSX content bypasses the typewriter effect and renders as-is
-    if (!isText()) return local.content
+    if (!isText()) return content()
     const value = text()
     const slice = local.typing ? value.slice(0, visible()) : value
     return local.contentRender ? local.contentRender(slice) : slice
@@ -122,12 +135,12 @@ export function Bubble(props: BubbleProps) {
       )}
       data-role={local.role ?? 'assistant'}
     >
-      <Show when={local.avatar}>
-        <div class="ew-bubble__avatar">{local.avatar}</div>
+      <Show when={avatar()}>
+        <div class="ew-bubble__avatar">{avatar()}</div>
       </Show>
       <div class="ew-bubble__body">
-        <Show when={local.header}>
-          <div class="ew-bubble__header">{local.header}</div>
+        <Show when={header()}>
+          <div class="ew-bubble__header">{header()}</div>
         </Show>
         <Show
           when={local.loading}
@@ -141,10 +154,10 @@ export function Bubble(props: BubbleProps) {
             <Spin variant="dots" ariaLabel={t.bubble.loading} />
           </div>
         </Show>
-        <Show when={local.footer || local.copyable}>
+        <Show when={footer() || local.copyable}>
           <div class="ew-bubble__footer">
-            <Show when={local.footer}>
-              <div class="ew-bubble__footer-content">{local.footer}</div>
+            <Show when={footer()}>
+              <div class="ew-bubble__footer-content">{footer()}</div>
             </Show>
             <Show when={local.copyable}>
               <Button
