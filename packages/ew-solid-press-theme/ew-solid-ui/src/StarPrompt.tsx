@@ -1,4 +1,5 @@
 import { createSignal, onCleanup, onMount } from 'solid-js'
+import { readStorage, writeStorage } from '@ew-color-picker/utils'
 import { Button, Icon, Modal } from 'ew-solid-ui'
 import { isZh, useDocs } from 'ew-solid-press/runtime'
 
@@ -26,40 +27,33 @@ interface StarCache {
   at: number
 }
 
+/**
+ * 两处存储都只读一次（组件挂载时）或写一次（关闭 / 拿到 Star 数时），不需要驱动渲染，
+ * 所以走 `readStorage` / `writeStorage` 而不是 `useStorage`：前者是一次性读写，
+ * 后者会建信号，用在这里只会多一层订阅。
+ * 错误处理（隐私模式写不进去、SSR 没有 localStorage）交给存储层：
+ * 写入失败会退回内存区，读取失败回落到初始值，因此这里不再手写 try/catch。
+ * Both keys are read once at mount and written once, and neither drives rendering, so the
+ * one-off helpers fit better than `useStorage`, which creates a signal plus a subscription.
+ * The storage layer already owns the failure cases (private mode falls back to memory, SSR has
+ * no localStorage), so the hand-written try/catch guards are not needed here.
+ */
 const readStarCache = (key: string): StarCache | undefined => {
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return undefined
-    const parsed = JSON.parse(raw) as StarCache
-    return typeof parsed?.count === 'number' ? parsed : undefined
-  } catch {
-    // 隐私模式下读取会抛错，直接当作没有缓存 / Reading throws in private mode; treat it as no cache
-    return undefined
-  }
+  const cached = readStorage<StarCache | undefined>(key, undefined)
+  return typeof cached?.count === 'number' ? cached : undefined
 }
 
 const writeStarCache = (key: string, count: number) => {
-  try {
-    localStorage.setItem(key, JSON.stringify({ count, at: Date.now() } satisfies StarCache))
-  } catch {
-    // 写不进去只影响下次的初始值 / A failed write only affects the next initial value
-  }
+  writeStorage(key, { count, at: Date.now() } satisfies StarCache)
 }
 
-const readDismissedAt = (key: string) => {
-  try {
-    return Number(localStorage.getItem(key) ?? 0)
-  } catch {
-    return 0
-  }
+const readDismissedAt = (key: string): number => {
+  const at = readStorage<number>(key, 0)
+  return Number.isFinite(at) ? at : 0
 }
 
 const writeDismissedAt = (key: string) => {
-  try {
-    localStorage.setItem(key, String(Date.now()))
-  } catch {
-    // 隐私模式下无法持久化，本次仍然关闭 / Persisting fails in private mode, but this session still closes it
-  }
+  writeStorage(key, Date.now())
 }
 
 /** 焦点是否落在可编辑控件里 / Whether focus sits inside an editable control */
