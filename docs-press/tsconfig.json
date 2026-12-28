@@ -4,5 +4,11 @@
     "types": ["node", "vite/client"],
     "noEmit": true
   },
-  "include": ["ew-solid-press.config.ts", "theme.tsx", "blog-list.tsx", "content/**/*.tsx"]
+  "include": [
+    "ew-solid-press.config.ts",
+    "theme.tsx",
+    "blog-list.tsx",
+    "content/**/*.tsx",
+    "pages/**/*.tsx"
+  ]
 }

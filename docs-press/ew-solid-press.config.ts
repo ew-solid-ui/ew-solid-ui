@@ -65,6 +65,8 @@ export default defineDocsConfig({
         nav: [
           { text: '指南', link: '/guide/overview' },
           { text: '组件', link: '/components/button' },
+          { text: 'Playground', link: '/playground' },
+          { text: 'AI 对话', link: '/chat' },
           { text: '博客', link: '/blog' },
           { text: '更新日志', link: '/changelog' },
         ],
@@ -80,7 +82,17 @@ export default defineDocsConfig({
                 { text: '后台方案', link: '/guide/admin' },
                 { text: 'CLI 脚手架', link: '/guide/cli' },
                 { text: 'Headless 无头逻辑', link: '/guide/headless' },
+                { text: '国际化', link: '/guide/i18n' },
                 { text: 'AI 最佳实践', link: '/guide/ai-best-practices' },
+              ],
+            },
+            {
+              text: '工具',
+              items: [
+                { text: 'Playground', link: '/playground' },
+                { text: 'AI 在线对话', link: '/chat' },
+                { text: '设计变量', link: '/variables' },
+                { text: '使用案例', link: '/use-cases' },
               ],
             },
             {
@@ -99,6 +111,8 @@ export default defineDocsConfig({
     nav: [
       { text: 'Guide', link: '/guide/overview' },
       { text: 'Components', link: '/components/button' },
+      { text: 'Playground', link: '/playground' },
+      { text: 'AI chat', link: '/chat' },
       { text: 'Blog', link: '/blog' },
       { text: 'Changelog', link: '/changelog' },
     ],
@@ -114,7 +128,17 @@ export default defineDocsConfig({
             { text: 'Admin', link: '/guide/admin' },
             { text: 'CLI scaffold', link: '/guide/cli' },
             { text: 'Headless', link: '/guide/headless' },
+            { text: 'Internationalization', link: '/guide/i18n' },
             { text: 'AI best practices', link: '/guide/ai-best-practices' },
+          ],
+        },
+        {
+          text: 'Tools',
+          items: [
+            { text: 'Playground', link: '/playground' },
+            { text: 'AI chat', link: '/chat' },
+            { text: 'Design variables', link: '/variables' },
+            { text: 'Use cases', link: '/use-cases' },
           ],
         },
         {

@@ -13,6 +13,10 @@ import {
 } from 'ew-solid-press/runtime'
 import { createImagePreview } from './image-preview'
 
+/** 标题即站点名时不重复拼接，首页只会得到一份站点标题 / Skip the suffix when the page is the site home */
+const composeTitle = (title: string | undefined, siteTitle: string): string =>
+  title && title !== siteTitle ? `${title} · ${siteTitle}` : siteTitle
+
 /** Markdown 文档页：正文由框架的 DocContent 渲染，翻页用 Button 的 plain 形态保留链接语义 */
 export const DocPage = (props: DocsPageProps) => {
   const docs = useDocs()
@@ -35,7 +39,7 @@ export const DocPage = (props: DocsPageProps) => {
       onClick={preview.onClick}
     >
       <PageMeta
-        title={props.route.title ? `${props.route.title} · ${docs.config.title}` : docs.config.title}
+        title={composeTitle(props.route.title, docs.config.title)}
         description={description()}
       />
       <Show when={props.route.title}>
@@ -85,9 +89,7 @@ export const PageLayout = (props: DocsPageProps) => {
   const docs = useDocs()
   return (
     <div class="ew-doc-page ew-doc-page--full">
-      <PageMeta
-        title={props.route.title ? `${props.route.title} · ${docs.config.title}` : docs.config.title}
-      />
+      <PageMeta title={composeTitle(props.route.title, docs.config.title)} />
       <Dynamic component={props.mod.default} />
     </div>
   )

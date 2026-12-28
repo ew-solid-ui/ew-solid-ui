@@ -387,10 +387,16 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
       const source = readFileSync(file, 'utf-8')
       const frontmatter = isMarkdown ? matter(source).data : {}
       const layout = (frontmatter.layout as RouteRecord['layout']) ?? (isPage ? 'page' : 'doc')
+      // 首页没有 frontmatter 时（.tsx 页面）用站点标题，避免标题变成「Index」
+      // Without frontmatter (a .tsx page) the home route falls back to the site title, not "Index"
+      const fallbackTitle =
+        withoutExt === 'index'
+          ? config.title
+          : humanize(withoutExt.split('/').pop() || 'Home')
       const title =
         (frontmatter.title as string | undefined) ??
         (isMarkdown ? firstHeading(matter(source).content) : undefined) ??
-        humanize(withoutExt.split('/').pop() || 'Home')
+        fallbackTitle
 
       routes.push({
         path,

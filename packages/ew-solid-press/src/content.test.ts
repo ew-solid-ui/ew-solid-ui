@@ -68,6 +68,17 @@ describe('scanContent', () => {
     expect(byPath.get('/zh')).toMatchObject({ locale: 'zh', title: '首页' })
   })
 
+  it('falls back to the site title for a tsx home page', () => {
+    const root = createSite()
+    write(root, 'content/en/index.tsx', 'export default () => null\n')
+    write(root, 'content/zh/index.tsx', 'export default () => null\n')
+    const { routes } = scanContent(resolveConfig(config, root))
+    const byPath = new Map(routes.map(route => [route.path, route]))
+
+    expect(byPath.get('/')).toMatchObject({ layout: 'page', title: 'Docs' })
+    expect(byPath.get('/zh')?.title).toBe('Docs')
+  })
+
   it('maps chapter index files to their directory instead of the site root', () => {
     const root = createSite()
     createRoute(root)
