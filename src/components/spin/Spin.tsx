@@ -1,4 +1,4 @@
-import { Show, splitProps, type JSX } from 'solid-js'
+import { Show, createMemo, splitProps, type JSX } from 'solid-js'
 import { isNumber, isString } from '@ew-color-picker/utils'
 import { cn } from '../../utils/cn'
 
@@ -44,6 +44,12 @@ export function Spin(props: SpinProps) {
         }
       : undefined
   const dots = () => local.variant === 'dots'
+  // children 是 JSX prop，读取即新建组件实例：Show 判断与插入各读一次会在水合阶段多建一份
+  // 游离 DOM 并多消耗 hydration key，这里只保留一份。
+  // children is a JSX prop that instantiates on every read; checking it in Show and inserting
+  // it separately would create a detached copy during hydration and eat a hydration key, so it
+  // is read once through a memo.
+  const children = createMemo(() => local.children)
   // 三点没有固定直径，按整体尺寸换算成单点直径；24px 默认对应 6px
   // Dots have no fixed diameter, so derive the dot size from the numeric size; 24px maps to the 6px default
   const dotStyle = () =>
@@ -79,9 +85,9 @@ export function Spin(props: SpinProps) {
   )
 
   return (
-    <Show when={local.children} fallback={<Show when={spinning()}>{indicator(local.class)}</Show>}>
+    <Show when={children()} fallback={<Show when={spinning()}>{indicator(local.class)}</Show>}>
       <div class={cn('ew-spin__wrapper', local.class)}>
-        {local.children}
+        {children()}
         <Show when={spinning()}>
           <div class="ew-spin__mask">{indicator()}</div>
         </Show>

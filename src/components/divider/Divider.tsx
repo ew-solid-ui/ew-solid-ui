@@ -1,4 +1,4 @@
-import { Show, splitProps, type JSX } from 'solid-js'
+import { Show, createMemo, splitProps, type JSX } from 'solid-js'
 import { cn } from '../../utils/cn'
 
 export interface DividerProps {
@@ -14,6 +14,12 @@ export interface DividerProps {
 export function Divider(props: DividerProps) {
   const [local] = splitProps(props, ['direction', 'dashed', 'label', 'labelPosition', 'class'])
   const vertical = () => local.direction === 'vertical'
+  // label 可以是 JSX：class 判断、Show 判断与插入各读一次会在客户端水合阶段多建一份游离 DOM，
+  // 多消耗 hydration key 导致后面的预渲染节点错位，这里统一读 memo 的单份。
+  // label may hold JSX; reading it for the class check, the Show condition and the insertion
+  // would create detached DOM during hydration and shift the nodes that follow, so all three
+  // share one memoized instance.
+  const label = createMemo(() => local.label)
 
   return (
     <div
@@ -21,15 +27,15 @@ export function Divider(props: DividerProps) {
         'ew-divider',
         vertical() ? 'ew-divider--vertical' : 'ew-divider--horizontal',
         local.dashed && 'ew-divider--dashed',
-        !vertical() && local.label !== undefined && 'ew-divider--with-text',
+        !vertical() && label() !== undefined && 'ew-divider--with-text',
         !vertical() && `ew-divider--label-${local.labelPosition ?? 'center'}`,
         local.class,
       )}
       role="separator"
       aria-orientation={vertical() ? 'vertical' : 'horizontal'}
     >
-      <Show when={!vertical() && local.label !== undefined}>
-        <span class="ew-divider__label">{local.label}</span>
+      <Show when={!vertical() && label() !== undefined}>
+        <span class="ew-divider__label">{label()}</span>
       </Show>
     </div>
   )
