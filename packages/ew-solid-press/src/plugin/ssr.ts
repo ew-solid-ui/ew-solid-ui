@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build, createServer, preview as vitePreview } from 'vite'
 import solid from 'vite-plugin-solid'
 import { scanContent } from '../content'
+import { installSsrStorage } from '../runtime/ssr-storage'
 import type { ResolvedDocsConfig, RouteRecord, SearchDoc } from '../types'
 import { createDocsPlugin } from './index'
 import {
@@ -53,6 +54,29 @@ export interface BuildResult {
   routes: number
   outDir: string
   duration: number
+}
+
+/**
+ * SSR 里没有 window，ew-responsive-store 会把「storage 不可用」当异常上报，然后回退到内存存储。
+ * 这是预渲染的预期状态，逐页打出来会淹掉真实报错；这里只屏蔽这一条，其余日志照常输出。
+ * 构建进程内一直生效，进程结束即消失。
+ *
+ * In SSR there is no window, so ew-responsive-store reports "storage unavailable" and falls back
+ * to memory. That is expected while prerendering and would drown real errors; drop exactly that
+ * line and keep the rest. It lasts for the build process only.
+ */
+const muteSsrStorageNotice = (): void => {
+  const originalError = console.error
+  // 该库的日志形如 console.error('[rds error]: (unavailable)', Error(...))，只匹配前缀
+  // The library logs console.error('[rds error]: (unavailable)', Error(...)), so match the prefix
+  const ssrStorageNotice = /^\[rds error\]: \(unavailable\)/
+  console.error = (...args: unknown[]) => {
+    const first = args[0]
+    if (typeof first === 'string' && ssrStorageNotice.test(first)) {
+      return
+    }
+    originalError(...(args as Parameters<typeof console.error>))
+  }
 }
 
 /** 两阶段构建：客户端产物 + SSR 入口，再逐页预渲染成独立 HTML */
@@ -109,6 +133,12 @@ export const buildSite = async (config: ResolvedDocsConfig): Promise<BuildResult
   // 加了 query 就会变成两份模块实例，Context 等单例状态被复制，useContext 直接失效。
   // Do not cache-bust with a query (e.g. ?t=): chunks re-import ../server.mjs without it, so a
   // timestamp yields a second module instance, duplicating singletons such as Context.
+  // 必须在 import 服务端产物之前装好：外部依赖（如 ew-responsive-store）在模块顶层就会
+  // 探测 localStorage，那时 bundle 里自带的兜底还没执行
+  // Install before importing the server bundle: externals such as ew-responsive-store probe
+  // localStorage at module scope, earlier than the bundle's own fallback
+  installSsrStorage()
+  muteSsrStorageNotice()
   const server = (await import(pathToFileURL(join(ssrOut, 'server.mjs')).href)) as {
     render: (path: string) => Promise<{ app: string; head: string; hydration: string }>
   }

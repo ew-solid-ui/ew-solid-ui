@@ -69,23 +69,176 @@ const resolveRoutePath = (localeBase: string, relativePath: string): string => {
   return normalizeRoute(`${localeBase}${withoutIndex}`)
 }
 
-const scanComponentIds = (file: string): string[] => {
-  const lines = readFileSync(file, 'utf-8').split('\n')
-  const ids = new Set<string>()
-  for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(ENTRY_ID)
-    if (!match) continue
-    let seen = 0
-    for (let next = index + 1; next < lines.length && seen < ENTRY_LOOKAHEAD; next++) {
-      if (!lines[next].trim()) continue
-      seen += 1
-      if (ENTRY_FIELD.test(lines[next])) {
-        ids.add(match[1])
-        break
+/** 组件条目里参与搜索的 props 行 / Prop rows that take part in the search index */
+export interface IndexedProp {
+  name: string
+  type?: string
+  zh?: string
+  en?: string
+}
+
+/** 从组件数据文件里扫出的条目：id、本地化名称与 props / Entry scanned from a data file */
+export interface IndexedComponent {
+  id: string
+  name?: { zh?: string; en?: string }
+  props: IndexedProp[]
+}
+
+/** 读取形如 `key: 'value'` 或 `key: "value"` 的字符串字段 / Read a `key: 'value'` style field */
+const readString = (source: string, key: string): string | undefined => {
+  const match = source.match(
+    new RegExp(`\\b${key}:\\s*(?:'((?:[^'\\\\]|\\\\.)*)'|"((?:[^"\\\\]|\\\\.)*)")`),
+  )
+  if (!match) return undefined
+  return match[1] ?? match[2]
+}
+
+/** 读取 `desc: { zh: '…', en: '…' }` 这类本地化对象 / Read a `{ zh, en }` object */
+const readLocalized = (source: string, key: string): { zh?: string; en?: string } | undefined => {
+  const match = source.match(new RegExp(`\\b${key}:\\s*\\{([\\s\\S]*?)\\}`))
+  if (!match) return undefined
+  const zh = readString(match[1], 'zh')
+  const en = readString(match[1], 'en')
+  return zh || en ? { zh, en } : undefined
+}
+
+/** 按方括号配对截取数组，跳过字符串里的括号 / Slice a balanced array, skipping brackets in strings */
+const sliceBalancedArray = (source: string, openIndex: number): string => {
+  let depth = 0
+  let quote = ''
+  for (let index = openIndex; index < source.length; index += 1) {
+    const char = source[index]
+    if (quote) {
+      if (char === '\\') index += 1
+      else if (char === quote) quote = ''
+      continue
+    }
+    if (char === "'" || char === '"' || char === '`') {
+      quote = char
+      continue
+    }
+    if (char === '[') depth += 1
+    else if (char === ']') {
+      depth -= 1
+      if (depth === 0) return source.slice(openIndex, index + 1)
+    }
+  }
+  return ''
+}
+
+/** 把 `[{…}, {…}]` 拆成顶层对象字符串 / Split `[{…}, {…}]` into top-level objects */
+const splitTopLevelObjects = (source: string): string[] => {
+  const parts: string[] = []
+  let depth = 0
+  let start = -1
+  let quote = ''
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index]
+    if (quote) {
+      if (char === '\\') index += 1
+      else if (char === quote) quote = ''
+      continue
+    }
+    if (char === "'" || char === '"' || char === '`') {
+      quote = char
+      continue
+    }
+    if (char === '{') {
+      if (depth === 0) start = index
+      depth += 1
+    } else if (char === '}') {
+      depth -= 1
+      if (depth === 0 && start >= 0) {
+        parts.push(source.slice(start, index + 1))
+        start = -1
       }
     }
   }
-  return [...ids]
+  return parts
+}
+
+/** 解析 `props` 数组文本 / Parse the text of a `props` array */
+const parsePropsArray = (array: string): IndexedProp[] => {
+  const props: IndexedProp[] = []
+  for (const object of splitTopLevelObjects(array)) {
+    const name = readString(object, 'name')
+    if (!name) continue
+    const desc = readLocalized(object, 'desc')
+    const type = readString(object, 'type')
+    props.push({
+      name,
+      ...(type ? { type } : {}),
+      ...(desc?.zh ? { zh: desc.zh } : {}),
+      ...(desc?.en ? { en: desc.en } : {}),
+    })
+  }
+  return props
+}
+
+/**
+ * 扫描一个组件数据文件，拿到 id、本地化名称与 props。
+ * 条目只认「id 行后面跟着 group / desc / demo / props / more」的形态；props 块按行首缩进识别，
+ * 再用方括号配对截取，因此 demo 代码字符串里的同名键不会混进来。
+ *
+ * Scan a component data file for ids, localized names and props. An entry is an `id:` line followed
+ * by group / desc / demo / props / more; props blocks are found by their indentation and sliced by
+ * bracket pairing, so look-alike keys inside demo code stay out.
+ */
+const scanComponentEntries = (file: string): IndexedComponent[] => {
+  const source = readFileSync(file, 'utf-8')
+  const lines = source.split('\n')
+  const offsets: number[] = []
+  let cursor = 0
+  for (const line of lines) {
+    offsets.push(cursor)
+    cursor += line.length + 1
+  }
+
+  const entries = new Map<string, IndexedComponent>()
+  let current: IndexedComponent | undefined
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = lines[index].match(ENTRY_ID)
+    if (match && !entries.has(match[1])) {
+      let seen = 0
+      let hasField = false
+      for (let next = index + 1; next < lines.length && seen < ENTRY_LOOKAHEAD; next += 1) {
+        if (!lines[next].trim()) continue
+        seen += 1
+        if (ENTRY_FIELD.test(lines[next])) {
+          hasField = true
+          break
+        }
+      }
+      if (hasField) {
+        // 名称紧跟在 id / group 之后，取邻近若干行即可，不必切出整个条目
+        // The name sits right after id / group, so a few neighbouring lines are enough
+        const near = lines.slice(index, index + 6).join('\n')
+        const entry: IndexedComponent = { id: match[1], props: [] }
+        const localizedName = readLocalized(near, 'name')
+        if (localizedName) entry.name = localizedName
+        else {
+          const plainName = readString(near, 'name')
+          if (plainName) entry.name = { en: plainName }
+        }
+        entries.set(match[1], entry)
+        current = entry
+        continue
+      }
+    }
+
+    // props 块：行首缩进 2–8 个空格，避免命中 demo 代码里的字符串
+    // Props block: 2–8 leading spaces, which keeps demo strings out
+    const propsMatch = /^\s{2,8}props:\s*\[/.exec(lines[index])
+    if (!propsMatch || !current) continue
+    const open = offsets[index] + lines[index].indexOf('[')
+    const array = sliceBalancedArray(source, open)
+    if (!array) continue
+    current.props = parsePropsArray(array)
+    current = undefined
+  }
+
+  return [...entries.values()]
 }
 
 /**
@@ -197,24 +350,48 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
   if (existsSync(dataDir)) {
     const dataFiles = walk(dataDir).filter(file => TSX_EXT.test(file))
     for (const file of dataFiles) {
-      for (const id of scanComponentIds(file)) {
+      for (const entry of scanComponentEntries(file)) {
         for (const locale of config.locales) {
-          const path = normalizeRoute(`${locale.base}${config.componentDocs.routePrefix}${id}`)
+          const zhLocale = locale.lang.toLowerCase().startsWith('zh')
+          const path = normalizeRoute(`${locale.base}${config.componentDocs.routePrefix}${entry.id}`)
+          const title =
+            (zhLocale ? entry.name?.zh : entry.name?.en) ??
+            entry.name?.en ??
+            entry.name?.zh ??
+            humanize(entry.id)
           routes.push({
             path,
             locale: locale.key,
             layout: 'component',
             file: toSiteRelative(config, file),
-            id,
-            title: humanize(id),
+            id: entry.id,
+            title,
           })
           searchDocs.push({
             id: `${locale.key}:${path}`,
             path,
             locale: locale.key,
-            title: humanize(id),
-            text: `${humanize(id)} ${id}`,
+            title,
+            text: `${title} ${entry.id}`,
           })
+          // props 单独建一条，命中后跳到页面里的 API 锚点，正文里会写清属性名、类型与说明
+          // Props get their own entry so a hit jumps to the API anchor, carrying name, type and desc
+          if (entry.props.length) {
+            const label = zhLocale ? '属性' : 'Props'
+            searchDocs.push({
+              id: `${locale.key}:${path}#props`,
+              path: `${path}#props`,
+              locale: locale.key,
+              title: label,
+              titles: `${title} > ${label}`,
+              text: entry.props
+                .map(prop =>
+                  [prop.name, prop.type, zhLocale ? prop.zh : prop.en].filter(Boolean).join(' '),
+                )
+                .join(' ')
+                .slice(0, SEARCH_TEXT_LIMIT),
+            })
+          }
         }
       }
     }

@@ -96,6 +96,41 @@ describe('scanContent', () => {
     expect(searchDocs.every(doc => doc.id.startsWith(`${doc.locale}:`))).toBe(true)
   })
 
+  it('indexes component props with the API anchor', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'data/basic.tsx',
+      `export const basicEntries = [
+  {
+    id: 'sender',
+    group: 'ai',
+    name: { zh: '发送框', en: 'Sender' },
+    demo: () => null,
+    props: [
+      { name: 'loadingIcon', type: "'stop' | 'spinner'", desc: { zh: '生成中按钮形态', en: 'Busy button form' } },
+      { name: 'onCancel', type: '() => void', desc: { zh: '中断回调', en: 'Cancel callback' } },
+    ],
+  },
+]
+`,
+    )
+    const { routes, searchDocs } = scanContent(resolveConfig(config, root))
+    const enProps = searchDocs.find(doc => doc.path === '/components/sender#props')
+    const zhProps = searchDocs.find(doc => doc.path === '/zh/components/sender#props')
+
+    expect(zhProps?.text).toContain('loadingIcon')
+    expect(zhProps?.text).toContain('生成中按钮形态')
+    expect(zhProps?.titles).toBe('发送框 > 属性')
+    expect(enProps?.text).toContain('Busy button form')
+    expect(enProps?.titles).toBe('Sender > Props')
+    // 括号配对只截 props，不能把 demo 代码里的同名键算进来
+    expect(zhProps?.text).not.toContain('demo')
+    expect(routes.find(route => route.path === '/zh/components/sender')?.title).toBe('发送框')
+    expect(routes.find(route => route.path === '/components/sender')?.title).toBe('Sender')
+  })
+
   it('deduplicates anchors for repeated headings', () => {
     const root = createSite()
     write(

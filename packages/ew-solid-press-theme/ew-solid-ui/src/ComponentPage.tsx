@@ -123,7 +123,9 @@ export const ComponentPage = (props: DocsPageProps) => {
             </For>
 
             <Show when={docs.config.componentDocs.propsTable && current().props?.length}>
-              <section class="ew-doc-props">
+              {/* props 有独立锚点，搜索命中属性后可以直接跳到这里 */}
+              {/* Props get their own anchor so a prop hit can jump straight here */}
+              <section class="ew-doc-props" id="props">
                 <h2>{label('API', 'API')}</h2>
                 <div class="ew-doc-table-wrap">
                   <table>
