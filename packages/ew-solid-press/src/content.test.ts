@@ -168,7 +168,24 @@ describe('scanContent', () => {
   it('skips props entries when the props table is disabled', () => {
     const root = createSite()
     createRoute(root)
-    const { searchDocs } = scanContent(
+    write(
+      root,
+      'data/basic.tsx',
+      `export const basicEntries = [
+  {
+    id: 'button',
+    group: 'basic',
+    name: 'Button',
+    demo: () => null,
+    props: [{ name: 'disabled', type: 'boolean', desc: { zh: '禁用', en: 'Disabled' } }],
+  },
+]
+`,
+    )
+    const enabled = scanContent(resolveConfig(config, root)).searchDocs.filter(doc =>
+      doc.path.endsWith('#props'),
+    )
+    const disabled = scanContent(
       resolveConfig(
         {
           ...config,
@@ -176,9 +193,39 @@ describe('scanContent', () => {
         },
         root,
       ),
-    )
+    ).searchDocs
 
-    expect(searchDocs.some(doc => doc.path.endsWith('#props'))).toBe(false)
+    // 先证明夹具确实会产出 props 条目，否则禁用断言是无意义的
+    // Prove the fixture does produce props entries, otherwise the disabled assertion proves nothing
+    expect(enabled.length).toBeGreaterThan(0)
+    expect(disabled.some(doc => doc.path.endsWith('#props'))).toBe(false)
+  })
+
+  it('keeps line alignment when a string contains an escaped newline', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'data/basic.tsx',
+      [
+        "const text = 'first \\",
+        "second'",
+        '',
+        'export const basicEntries = [',
+        '  {',
+        "    id: 'demo',",
+        "    group: 'basic',",
+        "    name: { zh: '示例', en: 'Demo' },",
+        '    demo: () => null,',
+        '  },',
+        ']',
+        '',
+      ].join('\n'),
+    )
+    const { routes } = scanContent(resolveConfig(config, root))
+
+    expect(routes.find(route => route.path === '/zh/components/demo')?.title).toBe('示例')
+    expect(routes.find(route => route.path === '/components/demo')?.title).toBe('Demo')
   })
 
   it('deduplicates anchors for repeated headings', () => {

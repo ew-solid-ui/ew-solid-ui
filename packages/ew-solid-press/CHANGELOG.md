@@ -15,7 +15,8 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 ### Fixed
 
 - Props scanning works on a string-masked copy of the source, so look-alike keys such as `props: [`
-  inside a demo's `code` template no longer replace the real prop list.
+  inside a demo's `code` template no longer replace the real prop list. Escaped newlines inside
+  strings are preserved, keeping masked line numbers aligned with the original.
 - Descriptions containing braces (for example `{ name, src, lrc? }`) are read to their own closing
   brace instead of being cut at the first `}`, so their text reaches the index.
 - `#props` entries are skipped when `componentDocs.propsTable` is disabled, since the anchor would

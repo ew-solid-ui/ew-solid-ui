@@ -98,9 +98,15 @@ const maskStrings = (source: string): string => {
     const char = chars[index]
     if (quote) {
       if (char === '\\') {
+        // 保留被转义的换行符，否则掩码会比原文少一行，行号与偏移全部错位
+        // Keep escaped newlines; blanking them would make the mask one line shorter than the
+        // original and shift every following offset
         chars[index] = ' '
-        if (index + 1 < chars.length) chars[index + 1] = ' '
-        index += 1
+        const next = index + 1
+        if (next < chars.length) {
+          if (chars[next] !== '\n') chars[next] = ' '
+          index = next
+        }
         continue
       }
       if (char === quote) quote = ''
