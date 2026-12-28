@@ -22,9 +22,9 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
 - `npm view ew-solid-press versions --json` 可以列出全部已发布版本
 - 破坏性变更写在「变更 / Changed」分类下，跨 `0.0.x` 小版本升级前先看这一段
 
-## 0.0.8 — 2026-12-28
+## 未发布
 
-本次同时发布 `ew-solid-press@0.0.8` 与 `ew-solid-press-theme-ew-solid-ui@0.0.9`。
+以下改动已进入代码，`ew-solid-press` 与 `ew-solid-press-theme-ew-solid-ui` 的下一个版本一起发出。
 
 ### 新增
 
