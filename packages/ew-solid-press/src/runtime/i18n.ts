@@ -10,6 +10,7 @@ export type DocsMessageKey =
   | 'notFoundText'
   | 'backHome'
   | 'toggleTheme'
+  | 'theme'
   | 'menu'
   | 'version'
   | 'links'
@@ -28,6 +29,7 @@ const en: Record<DocsMessageKey, string> = {
   notFoundText: 'The page you are looking for does not exist.',
   backHome: 'Back to home',
   toggleTheme: 'Toggle theme',
+  theme: 'Theme',
   menu: 'Menu',
   version: 'New in',
   links: 'Links',
@@ -47,6 +49,7 @@ const zh: Record<DocsMessageKey, string> = {
   notFoundText: '你访问的页面不存在或已被移动。',
   backHome: '返回首页',
   toggleTheme: '切换主题',
+  theme: '主题',
   menu: '菜单',
   version: '新增于',
   links: '友情链接',

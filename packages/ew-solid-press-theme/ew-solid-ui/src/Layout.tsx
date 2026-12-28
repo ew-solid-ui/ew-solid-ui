@@ -8,6 +8,24 @@ import { Sidebar } from './Sidebar'
 import { Aside, Footer } from './Aside'
 import { Search } from './Search'
 
+/** 主题持久化的存储键，与同域下其它站点隔离 / Theme storage key, namespaced against other sites on the same origin */
+const THEME_STORAGE_KEY = 'ew-solid-press-docs'
+
+/**
+ * ThemeProvider 的 defaultTheme 优先级高于 localStorage，无条件传 classic 会顶掉访客上次选的主题。
+ * 这里只在本地还没存过主题时兜底 classic：首屏能高亮到 classic，回头访客的选择也不会被覆盖。
+ * ThemeProvider's defaultTheme outranks localStorage, so passing classic unconditionally would
+ * overwrite the visitor's last pick. Fall back to classic only when nothing is stored yet: the
+ * first paint highlights classic and returning visitors keep their choice.
+ */
+const initialTheme = (): string | undefined => {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) ? undefined : 'classic'
+  } catch {
+    return 'classic'
+  }
+}
+
 /** 页面骨架：顶部导航 + 侧栏 + 正文 + 大纲 + 页脚，回到顶部交给 ew-solid-ui 的 BackTop */
 export const Layout = (props: DocsLayoutProps) => {
   const docs = useDocs()
@@ -39,7 +57,7 @@ export const Layout = (props: DocsLayoutProps) => {
   return (
     // 整站套一层主题上下文：主题切换器、依赖 useTheme 的演示都要用它
     // The whole site shares one theme context: the switcher and any useTheme demo rely on it
-    <ThemeProvider>
+    <ThemeProvider storageKey={THEME_STORAGE_KEY} defaultTheme={initialTheme()}>
       <div class="ew-doc-shell">
         <Nav menuOpen={menuOpen()} onMenu={() => setMenuOpen(value => !value)} />
         <div

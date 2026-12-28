@@ -14,9 +14,10 @@ render on the hand-written site, the full migration is mostly mechanical.
 - Do props tables come out of `props` unchanged, and does the version badge show?
 - Does local search find a component by name, and are Chinese and English indexed separately?
 - Does searching a prop name (say `loadingIcon`) land on the component page at the API anchor?
+- Does the theme switcher offer all six presets, the brand-colour panel and light/dark, with the
+  choice surviving a reload?
 - Do deep links such as `/components/button` resolve when opened directly on a static host?
 
 ## Known gaps
 
-- No theme switcher yet: the current site ships five themes plus a brand colour picker.
 - No bulk "expand all code" control; each demo toggles on its own.

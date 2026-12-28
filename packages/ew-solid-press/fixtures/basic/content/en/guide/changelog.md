@@ -32,6 +32,10 @@ The changes below are already in the code base and will ship with the next
 
 ### Added
 
+- The docs header now hosts a theme switcher: six preset dots plus a brand-colour panel with
+  light, dark and system modes; the choice is written to `localStorage` and survives a reload.
+  Below 820px it collapses into a single light-dark button so the dots never squeeze the title
+
 - Component props take part in the local search index: each component page gains an extra entry whose
   path points at `#props` and whose text carries prop names, types and the locale's description, so
   searching `loadingIcon` lands on the API table
