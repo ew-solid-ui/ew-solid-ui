@@ -44,6 +44,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ew-space-2);
+  /* labelWidth 以变量下发，只在水平/行内布局生效 / labelWidth is a variable, applied by horizontal and inline layouts only */
+  width: var(--ew-form-label-width, auto);
   /* 与单行控件等高，label 才能和控件垂直居中对齐 / Same height as a single-line control so the label centers against it */
   min-height: var(--ew-control-md);
   min-width: 0;
@@ -69,8 +71,8 @@
 }
 
 .ew-form--vertical .ew-form-item__label-row {
-  width: auto !important;
-  /* 纵向布局 label 在控件上方，不再需要等高 / In vertical layout the label sits above the control, so no matching height */
+  /* 纵向布局 label 在控件上方，宽度与高度都不再跟随控件 / In vertical layout the label sits above the control */
+  width: auto;
   min-height: 0;
 }
 
@@ -129,11 +131,11 @@
   }
 
   .ew-form--horizontal .ew-form-item__label-row {
-    width: auto !important;
+    /* 窄屏下水平表单折成上下排列，label 不再需要固定宽度 / Horizontal forms stack on narrow screens */
+    width: auto;
   }
 
   .ew-form--horizontal .ew-form-item__label {
-    padding-top: 0;
     text-align: left;
   }
 }

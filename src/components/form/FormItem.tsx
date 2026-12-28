@@ -83,6 +83,13 @@ export function FormItem(props: FormItemProps) {
 
   const error = () => (local.name ? ctx?.form.errors()[local.name] : undefined)
   const labelId = () => (local.label !== undefined ? `${controlId}-label` : undefined)
+  /**
+   * label 宽度只以 CSS 变量下发，由样式表决定是否生效：纵向布局与窄屏要把它置回 auto，
+   * 写成 inline width 就只剩 !important 能压回来。
+   * The label width travels as a CSS variable so the stylesheet decides where it applies:
+   * vertical and narrow layouts reset it to auto, which an inline width would block.
+   */
+  const labelWidth = () => local.labelWidth ?? ctx?.labelWidth()
 
   /**
    * 字段绑定：复用 form.field 的写入与校验时机，value 每次重新取，保证控件拿到的是实时值。
@@ -115,7 +122,7 @@ export function FormItem(props: FormItemProps) {
         <Show when={local.label !== undefined || local.labelExtra !== undefined}>
           <div
             class="ew-form-item__label-row"
-            style={{ width: local.labelWidth ?? ctx?.labelWidth() }}
+            style={labelWidth() ? { '--ew-form-label-width': labelWidth()! } : undefined}
           >
             <Show when={local.label !== undefined}>
               <label
