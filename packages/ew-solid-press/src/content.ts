@@ -134,36 +134,50 @@ const readString = (source: string, key: string): string | undefined => {
   return match[1] ?? match[2]
 }
 
+/** 匹配位置所在行的缩进 / Leading indent of the line holding the match */
+const lineIndent = (source: string, index: number): string => {
+  const start = source.lastIndexOf('\n', index - 1) + 1
+  return /^[ \t]*/.exec(source.slice(start, index + 1))?.[0] ?? ''
+}
+
 /** 读取 `desc: { zh: '…', en: '…' }` 这类本地化对象 / Read a `{ zh, en }` object */
 const readLocalized = (
   source: string,
   key: string,
   masked = maskStrings(source),
+  indent?: string,
 ): { zh?: string; en?: string } | undefined => {
-  const match = new RegExp(`\\b${key}:\\s*\\{`).exec(masked)
-  if (!match) return undefined
-  const open = match.index + match[0].length - 1
-  let depth = 0
-  let close = -1
-  for (let index = open; index < masked.length; index += 1) {
-    const char = masked[index]
-    if (char === '{') depth += 1
-    else if (char === '}') {
-      depth -= 1
-      if (depth === 0) {
-        close = index
-        break
+  const pattern = new RegExp(`\\b${key}:\\s*\\{`, 'g')
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(masked))) {
+    // 传了缩进就只认顶层字段：props / demo 里同名的本地化对象缩进更深
+    // With an indent only top-level fields match: same-named localized objects inside props or
+    // demos sit deeper in the source
+    if (indent !== undefined && lineIndent(masked, match.index) !== indent) continue
+    const open = match.index + match[0].length - 1
+    let depth = 0
+    let close = -1
+    for (let index = open; index < masked.length; index += 1) {
+      const char = masked[index]
+      if (char === '{') depth += 1
+      else if (char === '}') {
+        depth -= 1
+        if (depth === 0) {
+          close = index
+          break
+        }
       }
     }
+    if (close < 0) return undefined
+    // 说明文案里可能出现 `{ name, src, lrc? }` 这类花括号，已由掩码排除，按原文取值
+    // Descriptions may contain braces such as `{ name, src, lrc? }`; the mask keeps them out of the
+    // boundary scan, values are still read from the original text
+    const body = source.slice(open + 1, close)
+    const zh = readString(body, 'zh')
+    const en = readString(body, 'en')
+    if (zh || en) return { zh, en }
   }
-  if (close < 0) return undefined
-  // 说明文案里可能出现 `{ name, src, lrc? }` 这类花括号，已由掩码排除，按原文取值
-  // Descriptions may contain braces such as `{ name, src, lrc? }`; the mask keeps them out of the
-  // boundary scan, values are still read from the original text
-  const body = source.slice(open + 1, close)
-  const zh = readString(body, 'zh')
-  const en = readString(body, 'en')
-  return zh || en ? { zh, en } : undefined
+  return undefined
 }
 
 /** 按方括号配对截取数组，跳过字符串里的括号 / Slice a balanced array, skipping brackets in strings */
@@ -276,11 +290,23 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
         }
       }
       if (hasField) {
+        const entry: IndexedComponent = { id: match[1], props: [] }
+        // 先按下一个条目切出边界，再读字段：否则省略 group / desc 的条目会读到下一个条目的值
+        // Bound the entry by the next id before reading fields, otherwise an entry that omits
+        // group / desc would inherit the next entry's value
+        let boundary = Math.min(lines.length, index + 24)
+        for (let next = index + 1; next < boundary; next += 1) {
+          if (ENTRY_ID.test(lines[next])) {
+            boundary = next
+            break
+          }
+        }
         // 名称紧跟在 id / group 之后，取邻近若干行即可，不必切出整个条目
         // The name sits right after id / group, so a few neighbouring lines are enough
-        const near = lines.slice(index, index + 6).join('\n')
-        const nearMasked = maskedLines.slice(index, index + 6).join('\n')
-        const entry: IndexedComponent = { id: match[1], props: [] }
+        const headEnd = Math.min(boundary, index + 6)
+        const near = lines.slice(index, headEnd).join('\n')
+        const nearMasked = maskedLines.slice(index, headEnd).join('\n')
+        const indent = /^[ \t]*/.exec(lines[index])?.[0] ?? ''
         const group = readString(near, 'group')
         if (group) entry.group = group
         const localizedName = readLocalized(near, 'name', nearMasked)
@@ -289,18 +315,14 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
           const plainName = readString(near, 'name')
           if (plainName) entry.name = { en: plainName }
         }
-        // 简介可能跨多行，窗口延到下一个条目之前再读，避免被 6 行截断
-        // The description may wrap several lines, so read up to the next entry instead of 6 lines
-        let boundary = Math.min(lines.length, index + 24)
-        for (let next = index + 1; next < boundary; next += 1) {
-          if (ENTRY_ID.test(lines[next])) {
-            boundary = next
-            break
-          }
-        }
+        // 简介可能跨多行，窗口延到下一个条目之前再读，避免被 6 行截断；
+        // 只认与 id 同缩进的 desc，避免把 props / demos 里的属性说明当成简介
+        // The description may wrap several lines, so read up to the next entry instead of 6 lines.
+        // Only a desc indented like the id counts, so prop descriptions inside props / demos are
+        // not mistaken for the entry description
         const entrySource = lines.slice(index, boundary).join('\n')
         const entryMasked = maskedLines.slice(index, boundary).join('\n')
-        const localizedDesc = readLocalized(entrySource, 'desc', entryMasked)
+        const localizedDesc = readLocalized(entrySource, 'desc', entryMasked, indent)
         if (localizedDesc) entry.desc = localizedDesc
         entries.set(match[1], entry)
         current = entry
@@ -345,6 +367,42 @@ const headingText = (raw: string): string =>
 const PAGE_TITLE_EXPORT =
   /^\s*export\s+const\s+title\s*=\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/m
 
+/**
+ * 收集注释区间（跳过字符串字面量），用来忽略注释里长得一样的声明。
+ * Collect comment ranges (skipping string literals) so declarations inside comments are ignored.
+ */
+const commentRanges = (source: string): Array<[number, number]> => {
+  const ranges: Array<[number, number]> = []
+  let quote = ''
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index]
+    if (quote) {
+      if (char === '\\') index += 1
+      else if (char === quote) quote = ''
+      continue
+    }
+    if (char === "'" || char === '"' || char === '`') {
+      quote = char
+      continue
+    }
+    if (char === '/' && source[index + 1] === '/') {
+      const end = source.indexOf('\n', index)
+      const stop = end < 0 ? source.length : end
+      ranges.push([index, stop])
+      index = stop
+      continue
+    }
+    if (char === '/' && source[index + 1] === '*') {
+      const end = source.indexOf('*/', index + 2)
+      const stop = end < 0 ? source.length : end + 2
+      ranges.push([index, stop])
+      index = stop
+      continue
+    }
+  }
+  return ranges
+}
+
 /** 解码字符串字面量里的转义序列 / Decode the escape sequences of a string literal */
 const decodeLiteral = (value: string): string =>
   value.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g, (_match, escape: string) => {
@@ -362,9 +420,17 @@ const decodeLiteral = (value: string): string =>
   })
 
 const readPageTitle = (source: string): string | undefined => {
-  const match = PAGE_TITLE_EXPORT.exec(source)
-  if (!match) return undefined
-  return decodeLiteral(match[1] ?? match[2] ?? match[3])
+  const comments = commentRanges(source)
+  // 注释里的 `export const title = …` 不算真正的导出，跳过继续找
+  // An `export const title = …` inside a comment is not a real export, so keep looking
+  const pattern = new RegExp(PAGE_TITLE_EXPORT.source, 'gm')
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(source))) {
+    const start = match.index
+    if (comments.some(([from, to]) => start >= from && start < to)) continue
+    return decodeLiteral(match[1] ?? match[2] ?? match[3])
+  }
+  return undefined
 }
 
 const indexSections = (

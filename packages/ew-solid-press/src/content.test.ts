@@ -118,6 +118,58 @@ describe('scanContent', () => {
     expect(byPath.get('/greeting')?.title).toBe('Say "hi"')
   })
 
+  it('ignores page title declarations inside comments', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'content/en/commented.tsx',
+      "/**\n * export const title = 'Obsolete title'\n */\n// export const title = 'Line comment title'\nexport const title = 'Actual title'\nexport default () => null\n",
+    )
+    const { routes } = scanContent(resolveConfig(config, root))
+    const byPath = new Map(routes.map(route => [route.path, route]))
+
+    expect(byPath.get('/commented')?.title).toBe('Actual title')
+  })
+
+  it('does not take group or desc from the neighbouring entry', () => {
+    const root = createSite()
+    write(
+      root,
+      'data/basic.tsx',
+      `export default [
+  {
+    id: 'first',
+    name: 'First',
+    demo: () => null,
+    props: [
+      {
+        name: 'disabled',
+        desc: { zh: '禁用属性', en: 'Disabled property' },
+      },
+    ],
+  },
+  {
+    id: 'second',
+    group: 'form',
+    name: 'Second',
+    desc: { zh: '第二项', en: 'Second entry' },
+    demo: () => null,
+  },
+]
+`,
+    )
+    const { routes, searchDocs } = scanContent(resolveConfig(config, root))
+    const byPath = new Map(routes.map(route => [route.path, route]))
+
+    // 第一个条目没有 group / desc，不能借用下一个条目的值
+    expect(byPath.get('/components/first')?.group).toBeUndefined()
+    expect(byPath.get('/components/second')?.group).toBe('form')
+    const firstDoc = searchDocs.find(doc => doc.path === '/components/first')
+    expect(firstDoc?.text).not.toContain('Disabled property')
+    expect(firstDoc?.text).not.toContain('禁用属性')
+  })
+
   it('falls back to the site title for a tsx home page', () => {
     const root = createSite()
     write(root, 'content/en/index.tsx', 'export default () => null\n')
