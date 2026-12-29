@@ -1350,7 +1350,7 @@ const [items, setItems] = createSignal<BubbleItem[]>(full)
       },
       {
         title: { zh: 'loading 按钮形态', en: 'Loading button form' },
-        since: '0.0.14-beta.4',
+        since: '0.0.14',
         desc: {
           zh: 'loadingIcon 控制生成中按钮的形态：stop 保持可点击用于中断，spinner 只展示转圈并禁用按钮，适合不允许中途打断的场景。',
           en: 'loadingIcon decides the busy button: stop stays clickable to cancel, spinner only spins and is disabled, which suits flows that must not be interrupted.',

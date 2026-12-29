@@ -4384,7 +4384,7 @@ const [checked, setChecked] = createSignal(true)
       },
       {
         title: { zh: '属性透传与原生 ref', en: 'Attr pass-through and native ref' },
-        since: '0.0.14-beta.5',
+        since: '0.0.14',
         desc: {
           zh: 'inputProps 把任意属性写到隐藏 input，其中 data-* / aria-* 会镜像到根节点，方便自定义样式与埋点；ref 暴露原生 input，可直接读写 checked 并派发 change。',
           en: 'inputProps writes arbitrary attributes onto the hidden input and mirrors data-* / aria-* onto the root for styling and analytics; ref exposes the native input so checked can be read or written imperatively.',
@@ -4474,7 +4474,7 @@ const options = [
     demos: [
       {
         title: { zh: '放进 FormItem 自动绑定', en: 'Auto-binding inside a FormItem' },
-        since: '0.0.14-beta.9',
+        since: '0.0.14',
         desc: {
           zh: 'FormItem 带 name 时，Select 不传 value / onSelect 也会自动读写表单字段；一次点击展开、一次点击选中，filterable 选中后同样回填。',
           en: 'With a named FormItem the Select reads and writes the form field without explicit value / onSelect; one click opens, one click selects, and filterable keeps the chosen value.',
@@ -4495,7 +4495,7 @@ const form = createForm({ initialValues: { host: '', visibility: '' } })
       },
       {
         title: { zh: '长选项省略与悬停提示', en: 'Truncated labels with a hover tooltip' },
-        since: '0.0.14-beta.9',
+        since: '0.0.14',
         desc: {
           zh: '选项超出触发器宽度时显示省略号，悬停弹出完整文案（只对被截断的项出现）；触发器里的选中值同样省略并可悬停查看。',
           en: 'Options wider than the trigger are ellipsized and reveal the full text on hover (only when actually truncated); the selected value in the trigger behaves the same way.',
@@ -4523,7 +4523,7 @@ const form = createForm({ initialValues: { host: '', visibility: '' } })
       },
       {
         title: { zh: '浮层默认挂到 body', en: 'Portalled to body by default' },
-        since: '0.0.14-beta.11',
+        since: '0.0.14',
         desc: {
           zh: '浮层默认挂到 document.body，Card / Table 这类 overflow: hidden 的祖先不会再把它裁掉；需要浮层跟着容器一起滚时传 appendTo={false} 回到就地定位。',
           en: 'The popup mounts to document.body by default, so ancestors such as Card / Table with overflow: hidden can no longer clip it; pass appendTo={false} for in-place positioning when it has to scroll with the container.',

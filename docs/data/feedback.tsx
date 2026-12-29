@@ -2376,7 +2376,7 @@ const [size, setSize] = createSignal<'sm' | 'md' | 'lg'>('sm')
       },
       {
         title: { zh: '遮罩按下判断', en: 'Press must start on the mask' },
-        since: '0.0.14-beta.8',
+        since: '0.0.14',
         desc: {
           zh: '关闭要求按下起点也在遮罩上：在弹窗内按下、拖到遮罩上松开不会再误关，选中文字或拖动输入内容时更安全。',
           en: 'Closing now requires the pointerdown to start on the mask too, so dragging out of the dialog while selecting text no longer closes it by accident.',
@@ -2392,7 +2392,7 @@ const [size, setSize] = createSignal<'sm' | 'md' | 'lg'>('sm')
       },
       {
         title: { zh: '小屏长弹窗限高', en: 'Long dialog on small screens' },
-        since: '0.0.14-beta.8',
+        since: '0.0.14',
         desc: {
           zh: '弹窗高度上限跟随可视区域：字段较多时只有内容区滚动，header / footer 常驻；≤640px 时遮罩边距改为 16px 并叠加安全区，底部按钮不会再被顶出视口。',
           en: 'The dialog is capped to the visible area: with many fields only the body scrolls while header and footer stay put; below 640px the mask uses a 16px gutter plus safe areas so footer buttons are never pushed out of view.',
@@ -2842,7 +2842,7 @@ let box: HTMLDivElement | undefined
       },
       {
         title: { zh: '自定义动画时长与结束回调', en: 'Custom duration & end callback' },
-        since: '0.0.14-beta.3',
+        since: '0.0.14',
         desc: {
           zh: 'duration 指定回顶动画时长（毫秒），此时走逐帧缓动；onEnd 在滚动结束时触发，可用来收起提示或上报埋点。不传 duration 时仍交给原生平滑滚动。',
           en: 'duration sets the back-to-top animation length in ms and switches to frame-based easing; onEnd fires once scrolling stops, e.g. to hide a hint or report analytics. Without duration the native smooth scroll is kept.',
@@ -2858,7 +2858,7 @@ let box: HTMLDivElement | undefined
       },
       {
         title: { zh: '即时回顶与结束回调', en: 'Instant back-to-top' },
-        since: '0.0.14-beta.3',
+        since: '0.0.14',
         desc: {
           zh: 'smooth={false} 时直接跳到顶部、不做动画，适合「一键归位」这类不需要过渡的场景；onEnd 仍然会在定位完成后触发。',
           en: 'smooth={false} jumps straight to the top without any animation, which suits a "snap back" flow; onEnd still fires once the jump is done.',

@@ -1651,7 +1651,7 @@ const types = ['default', 'secondary', 'success', 'warning', 'danger'] as const
       },
       {
         title: { zh: '带图标', en: 'With an icon' },
-        since: '0.0.14-beta.10',
+        since: '0.0.14',
         desc: {
           zh: 'icon 与文案垂直居中并留出固定间距（--ew-icon-text-gap，默认 6px），图标自动 aria-hidden；与 ellipsis 一起用时优先截断文案，图标不收缩。与 IconText 的区别：icon 附带 Typography 的字号与语义色，IconText 只是布局原语，适合放进 Button / Tag / Tab 的标签里。',
           en: 'icon sits vertically centred with the label and keeps a fixed gap (--ew-icon-text-gap, 6px by default); it is aria-hidden automatically. Combined with ellipsis the label truncates first while the icon never shrinks. Compared with IconText: icon carries Typography font sizes and semantic colours, while IconText is a pure layout atom for labels inside Button / Tag / Tab.',

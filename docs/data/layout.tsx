@@ -2332,7 +2332,7 @@ const [active, setActive] = createSignal('overview')
       },
       {
         title: { zh: '自定义动画时长与结束回调', en: 'Custom duration & end callback' },
-        since: '0.0.14-beta.3',
+        since: '0.0.14',
         desc: {
           zh: 'duration 指定跳转动画时长（毫秒），此时走逐帧缓动，时长精确可控；onEnd 在滚动结束时触发，可用来收起菜单、上报埋点。不传 duration 时仍交给原生平滑滚动，可被用户滚轮即时打断。',
           en: 'duration sets the jump animation length in ms and switches to frame-based easing, so the length is exact; onEnd fires once the scroll stops, e.g. to close a menu or report analytics. Without duration the native smooth scroll is kept and stays interruptible.',
@@ -2349,7 +2349,7 @@ const [active, setActive] = createSignal('overview')
       },
       {
         title: { zh: '跳转时长可调', en: 'Adjustable jump duration' },
-        since: '0.0.14-beta.3',
+        since: '0.0.14',
         desc: {
           zh: '把 duration 接成状态即可让使用方切换时长；切到「原生」时不传 duration，回到浏览器的平滑滚动，跳转可被用户随时打断。',
           en: 'Wiring duration to state lets the consumer switch lengths; the Native option passes nothing so the browser smooth scroll takes over and stays interruptible.',
