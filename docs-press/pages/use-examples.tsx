@@ -12,9 +12,11 @@ export const USE_CASE_SUBMIT_URL =
  * path 路由下相对地址会跟随当前路由解析，必须显式拼上 base。
  * Join asset paths with the site base: screenshots and demo URLs in the data are relative,
  * and with path routing a relative URL resolves against the current route instead.
+ * 协议名按大小写不敏感匹配，`HTTPS://` 这类写法也要原样保留。
+ * The protocol match is case-insensitive so `HTTPS://` style URLs are kept as-is.
  */
 const assetUrl = (path: string): string => {
-  if (/^https?:/.test(path)) return path
+  if (/^https?:/i.test(path)) return path
   return `${import.meta.env.BASE_URL}${path.replace(/^\.?\//, '')}`
 }
 

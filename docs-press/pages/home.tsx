@@ -133,7 +133,7 @@ export const GROUP_ICONS: Record<string, IconName> = {
  * `${BASE_URL}ew-solid-press/`, and adding the locale prefix would 404.
  */
 const libHref = (href: string): string =>
-  /^https?:/.test(href) ? href : `${import.meta.env.BASE_URL}${href.replace(/^\.?\//, '')}`
+  /^https?:/i.test(href) ? href : `${import.meta.env.BASE_URL}${href.replace(/^\.?\//, '')}`
 
 /**
  * 首页落地页：外壳（导航、语言、搜索、主题切换、页脚之外的部分）全部复用 press 主题，
