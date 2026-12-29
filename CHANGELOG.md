@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.8] - 2026-12-29
+
+### Fixed
+
+- `Modal` / `Drawer`: mask close now requires the pointerdown to start on the mask as well. Pressing
+  inside the dialog and releasing on the mask (selecting text or dragging an input value) used to
+  dispatch `click` on the mask and close the dialog by mistake; the press start is recorded on
+  `pointerdown` and cleared on every click, so a normal mask click still closes immediately
+
+### Docs
+
+- New "Press must start on the mask" demo for `Modal` (badged `0.0.14-beta.8`) and a note on the
+  `closeOnMask` row
+
 ## [0.0.14-beta.7] - 2026-12-28
 
 ### Fixed

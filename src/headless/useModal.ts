@@ -13,6 +13,7 @@ export interface UseModalOptions {
 }
 
 export interface ModalOverlayProps {
+  onPointerDown: (event: PointerEvent) => void
   onClick: (event: MouseEvent) => void
 }
 
@@ -78,6 +79,15 @@ export function useModal(options: UseModalOptions): UseModalReturn {
   let dialogEl: HTMLElement | undefined
   const layerId = Symbol('ew-modal-layer')
 
+  /**
+   * 遮罩关闭要求「按下起点也在遮罩上」：在弹窗里按下、拖到遮罩上松开时，
+   * 浏览器会把 click 派发到两者共同祖先（即遮罩），只看 click 的 target 会误关弹窗。
+   * Mask close requires the pointerdown to start on the mask too: when a drag begins inside
+   * the dialog and ends on the mask, the browser dispatches click on the common ancestor
+   * (the mask), so checking the click target alone would close the dialog by mistake.
+   */
+  let maskPointerDown = false
+
   const closeOnEsc = () => options.closeOnEsc !== false
   const closeOnMask = () => options.closeOnMask !== false
   const lockScroll = () => options.lockScroll !== false
@@ -116,6 +126,7 @@ export function useModal(options: UseModalOptions): UseModalReturn {
 
   createEffect(() => {
     if (!options.open()) return
+    maskPointerDown = false
     pushLayer(layerId)
     const body = document.body
     const previousOverflow = body.style.overflow
@@ -135,9 +146,14 @@ export function useModal(options: UseModalOptions): UseModalReturn {
   })
 
   const getOverlayProps = (): ModalOverlayProps => ({
+    onPointerDown: (event: PointerEvent) => {
+      maskPointerDown = event.target === event.currentTarget
+    },
     onClick: (event: MouseEvent) => {
-      if (!closeOnMask()) return
       if (event.target !== event.currentTarget) return
+      const startedOnMask = maskPointerDown
+      maskPointerDown = false
+      if (!startedOnMask || !closeOnMask()) return
       options.onClose()
     },
   })

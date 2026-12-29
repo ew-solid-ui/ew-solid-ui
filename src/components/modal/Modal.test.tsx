@@ -51,7 +51,9 @@ describe('Modal', () => {
       </Modal>
     ))
 
-    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
+    const overlay = screen.getByRole('dialog').parentElement as HTMLElement
+    fireEvent.pointerDown(overlay)
+    fireEvent.click(overlay)
     expect(onClose).not.toHaveBeenCalled()
     first.unmount()
 
@@ -61,8 +63,50 @@ describe('Modal', () => {
         <p>弹窗正文</p>
       </Modal>
     ))
-    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
+    const overlay2 = screen.getByRole('dialog').parentElement as HTMLElement
+    fireEvent.pointerDown(overlay2)
+    fireEvent.click(overlay2)
     expect(onClose2).toHaveBeenCalledTimes(1)
+  })
+
+  it('弹窗内按下、遮罩上松开时不关闭', () => {
+    const onClose = vi.fn()
+    render(() => (
+      <Modal open title="新建作品" onClose={onClose}>
+        <p>弹窗正文</p>
+      </Modal>
+    ))
+
+    const dialog = screen.getByRole('dialog')
+    const overlay = dialog.parentElement as HTMLElement
+
+    // 浏览器在按下与松开目标不一致时，会把 click 派发到共同祖先（遮罩）
+    // When pointerdown and pointerup hit different targets, the browser dispatches click on the common ancestor (the overlay)
+    fireEvent.pointerDown(dialog)
+    fireEvent.click(overlay)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('按下与松开都在遮罩上才关闭，首次点击有效', () => {
+    const onClose = vi.fn()
+    render(() => (
+      <Modal open title="新建作品" onClose={onClose}>
+        <p>弹窗正文</p>
+      </Modal>
+    ))
+
+    const dialog = screen.getByRole('dialog')
+    const overlay = dialog.parentElement as HTMLElement
+
+    // 起点不成立后，不能污染下一次真实点击
+    // A rejected gesture must not poison the next genuine overlay click
+    fireEvent.pointerDown(dialog)
+    fireEvent.click(overlay)
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(overlay)
+    fireEvent.click(overlay)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('嵌套弹层只有最上层响应 Esc', async () => {
