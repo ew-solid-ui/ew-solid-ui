@@ -121,15 +121,49 @@ describe('scanContent', () => {
   it('ignores page title declarations inside comments', () => {
     const root = createSite()
     createRoute(root)
+    // 块注释里不带 `*` 前缀、独占一行的声明，旧解析器会直接命中，必须靠注释过滤才拿得到真值
+    // The declaration in the block comment has no `*` prefix, so only comment filtering keeps the
+    // parser from returning it instead of the real export
     write(
       root,
       'content/en/commented.tsx',
-      "/**\n * export const title = 'Obsolete title'\n */\n// export const title = 'Line comment title'\nexport const title = 'Actual title'\nexport default () => null\n",
+      "/*\nexport const title = 'Obsolete title'\n*/\nexport const title = 'Actual title'\nexport default () => null\n",
+    )
+    write(
+      root,
+      'content/en/line-commented.tsx',
+      "// export const title = 'Line comment title'\nexport const title = 'Actual line title'\nexport default () => null\n",
     )
     const { routes } = scanContent(resolveConfig(config, root))
     const byPath = new Map(routes.map(route => [route.path, route]))
 
     expect(byPath.get('/commented')?.title).toBe('Actual title')
+    expect(byPath.get('/line-commented')?.title).toBe('Actual line title')
+  })
+
+  it('demo 里嵌套的 id 不会截断条目名称', () => {
+    const root = createSite()
+    write(
+      root,
+      'data/basic.tsx',
+      `export default [
+  {
+    id: 'sample-entry',
+    demo: () => { const item = {
+      id: 'sample',
+    }; return item.id },
+    name: 'Expected Name',
+  },
+]
+`,
+    )
+    const { routes, searchDocs } = scanContent(resolveConfig(config, root))
+    const byPath = new Map(routes.map(route => [route.path, route]))
+
+    expect(byPath.get('/components/sample-entry')?.title).toBe('Expected Name')
+    expect(searchDocs.find(doc => doc.path === '/components/sample-entry')?.text).toContain(
+      'Expected Name',
+    )
   })
 
   it('does not take group or desc from the neighbouring entry', () => {

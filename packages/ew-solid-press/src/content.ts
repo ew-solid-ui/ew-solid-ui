@@ -275,10 +275,15 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
 
   const entries = new Map<string, IndexedComponent>()
   let current: IndexedComponent | undefined
+  // 条目对象的 `id` 与 `group` 同缩进；demo / 嵌套对象里的 `id` 缩进更深，不能当成条目边界
+  // Entry objects keep `id` and `group` at the same indent; ids inside demos / nested objects are
+  // deeper and must not be treated as entry boundaries
+  let entryIndent: string | undefined
 
   for (let index = 0; index < lines.length; index += 1) {
     const match = lines[index].match(ENTRY_ID)
-    if (match && !entries.has(match[1])) {
+    const idIndent = /^[ \t]*/.exec(lines[index])?.[0] ?? ''
+    if (match && (entryIndent === undefined || idIndent === entryIndent) && !entries.has(match[1])) {
       let seen = 0
       let hasField = false
       for (let next = index + 1; next < lines.length && seen < ENTRY_LOOKAHEAD; next += 1) {
@@ -290,13 +295,17 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
         }
       }
       if (hasField) {
+        entryIndent ??= idIndent
         const entry: IndexedComponent = { id: match[1], props: [] }
         // 先按下一个条目切出边界，再读字段：否则省略 group / desc 的条目会读到下一个条目的值
         // Bound the entry by the next id before reading fields, otherwise an entry that omits
         // group / desc would inherit the next entry's value
         let boundary = Math.min(lines.length, index + 24)
         for (let next = index + 1; next < boundary; next += 1) {
-          if (ENTRY_ID.test(lines[next])) {
+          if (
+            ENTRY_ID.test(lines[next]) &&
+            (/^[ \t]*/.exec(lines[next])?.[0] ?? '') === idIndent
+          ) {
             boundary = next
             break
           }
@@ -306,7 +315,6 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
         const headEnd = Math.min(boundary, index + 6)
         const near = lines.slice(index, headEnd).join('\n')
         const nearMasked = maskedLines.slice(index, headEnd).join('\n')
-        const indent = /^[ \t]*/.exec(lines[index])?.[0] ?? ''
         const group = readString(near, 'group')
         if (group) entry.group = group
         const localizedName = readLocalized(near, 'name', nearMasked)
@@ -322,7 +330,7 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
         // not mistaken for the entry description
         const entrySource = lines.slice(index, boundary).join('\n')
         const entryMasked = maskedLines.slice(index, boundary).join('\n')
-        const localizedDesc = readLocalized(entrySource, 'desc', entryMasked, indent)
+        const localizedDesc = readLocalized(entrySource, 'desc', entryMasked, idIndent)
         if (localizedDesc) entry.desc = localizedDesc
         entries.set(match[1], entry)
         current = entry
