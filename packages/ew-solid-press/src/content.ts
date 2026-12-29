@@ -376,12 +376,18 @@ const PAGE_TITLE_EXPORT =
   /^\s*export\s+const\s+title\s*=\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/m
 
 /**
- * 收集注释区间（跳过字符串字面量），用来忽略注释里长得一样的声明。
- * Collect comment ranges (skipping string literals) so declarations inside comments are ignored.
+ * 收集注释区间（跳过字符串字面量与正则字面量），用来忽略注释里长得一样的声明。
+ * Collect comment ranges (skipping string and regex literals) so declarations inside comments
+ * are ignored.
  */
+const REGEX_PRECEDERS = /[(,=:[!&|?{};+\-*%<>~^]$/
 const commentRanges = (source: string): Array<[number, number]> => {
   const ranges: Array<[number, number]> = []
   let quote = ''
+  // 正则字面量只能靠前一个有效字符判断：赋值、逗号、括号之后才可能是正则
+  // A regex literal is only recognisable by the previous significant character: after an
+  // assignment, comma or bracket it can start one
+  let lastSignificant = ';'
   for (let index = 0; index < source.length; index += 1) {
     const char = source[index]
     if (quote) {
@@ -398,6 +404,7 @@ const commentRanges = (source: string): Array<[number, number]> => {
       const stop = end < 0 ? source.length : end
       ranges.push([index, stop])
       index = stop
+      lastSignificant = ';'
       continue
     }
     if (char === '/' && source[index + 1] === '*') {
@@ -405,8 +412,26 @@ const commentRanges = (source: string): Array<[number, number]> => {
       const stop = end < 0 ? source.length : end + 2
       ranges.push([index, stop])
       index = stop
+      lastSignificant = ';'
       continue
     }
+    if (char === '/' && REGEX_PRECEDERS.test(lastSignificant)) {
+      // 跳过正则字面量，字符类 `[/*]` 里的 `/*` 不能被当成块注释起点
+      // Skip the regex literal so a `/*` inside a character class such as `[/*]` is not taken
+      // for the start of a block comment
+      let inClass = false
+      for (index += 1; index < source.length; index += 1) {
+        const next = source[index]
+        if (next === '\\') index += 1
+        else if (next === '[') inClass = true
+        else if (next === ']') inClass = false
+        else if (next === '/' && !inClass) break
+        else if (next === '\n') break
+      }
+      lastSignificant = '/'
+      continue
+    }
+    if (!/\s/.test(char)) lastSignificant = char
   }
   return ranges
 }

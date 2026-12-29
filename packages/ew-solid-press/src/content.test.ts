@@ -141,6 +141,20 @@ describe('scanContent', () => {
     expect(byPath.get('/line-commented')?.title).toBe('Actual line title')
   })
 
+  it('正则字面量里的 /* 不会被当成块注释', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'content/en/regex.tsx',
+      "const chars = /[/*]/\nexport const title = 'Regex title'\nexport default () => null\n",
+    )
+    const { routes } = scanContent(resolveConfig(config, root))
+    const byPath = new Map(routes.map(route => [route.path, route]))
+
+    expect(byPath.get('/regex')?.title).toBe('Regex title')
+  })
+
   it('demo 里嵌套的 id 不会截断条目名称', () => {
     const root = createSite()
     write(
