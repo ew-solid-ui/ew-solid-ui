@@ -72,8 +72,12 @@ export interface SelectProps {
   /**
    * 浮层挂载节点：默认 `document.body`，避免被 Card / Table 这类 `overflow: hidden` 的祖先裁掉；
    * 传 `false` 回到就地定位（需要浮层跟着触发器所在滚动容器一起滚时用）。
+   * 注意：放在 Popover / Dropdown 这类点击外部即关闭的浮层里时，挂到 body 的面板会被父浮层当成外部点击，
+   * 这种嵌套场景请传 `false`。
    * Where the popup mounts: defaults to `document.body` so ancestors such as Card / Table with
    * `overflow: hidden` do not clip it. Pass `false` to keep it in place.
+   * Note: inside a Popover / Dropdown that closes on outside clicks, a body-mounted panel counts as
+   * an outside click for that parent, so pass `false` in that nesting case.
    */
   appendTo?: HTMLElement | string | false
   /**
@@ -90,6 +94,10 @@ export interface SelectProps {
 
 const toRawSize = (size?: SelectProps['size']) =>
   size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'default'
+
+/** 给元素型 appendTo 分配稳定 id，便于放进实例签名 / Stable ids for element appendTo targets so they can join the instance signature */
+const appendToIds = new WeakMap<HTMLElement, number>()
+let appendToSeed = 0
 
 /**
  * 下拉选择：下拉结构、键盘导航、ARIA、浮层定位全部由 @ew-color-picker/select 提供，
@@ -213,15 +221,24 @@ export function Select(props: SelectProps) {
     const trigger = root?.querySelector<HTMLElement>('.ewcp-select__trigger')
     if (!root || !trigger) return
     const dropdown = dropdownElement()
-    // 已挂到 body：定位交给 vendor，方向与高度由它按视口算，这里只负责跟随滚动
-    // Portalled to body: positioning and the flip are handled by the vendor, so only re-anchor on scroll
+    const bounds = getViewportBounds()
+    // 已挂到 body：定位交给 vendor，方向由它按视口算，这里补高度上限、贴回触发器并搬过来主题变量
+    // Portalled to body: the vendor decides the direction, so cap the height, re-anchor on scroll
+    // and carry the theme variables over from the host
     if (dropdown?.classList.contains('ewcp-select__dropdown--teleported')) {
       root.classList.remove('ewcp-select--dropup')
       root.style.removeProperty('--ew-dropup-max-height')
       repositionDropdown()
+      const computed = getComputedStyle(root)
+      for (const name of ['--ew-select-bg', '--ew-select-border']) {
+        const value = computed.getPropertyValue(name).trim()
+        if (value) dropdown.style.setProperty(name, value)
+        else dropdown.style.removeProperty(name)
+      }
+      const room = Math.max(0, bounds.bottom - dropdown.getBoundingClientRect().top - 4)
+      dropdown.style.maxHeight = `${Math.min(200, room)}px`
       return
     }
-    const bounds = getViewportBounds()
     const anchor = trigger.getBoundingClientRect()
     const below = Math.max(0, bounds.bottom - anchor.bottom - 4)
     const above = Math.max(0, anchor.top - bounds.top - 4)
@@ -263,7 +280,15 @@ export function Select(props: SelectProps) {
   const appendToSignature = () => {
     const value = resolveAppendTo()
     if (!value) return 'none'
-    return typeof value === 'string' ? value : 'element'
+    if (typeof value === 'string') return value
+    // 元素本身无法进签名，用稳定的自增 id 区分，切换挂载容器时才会重建实例
+    // Elements cannot go into a string signature, so tag each with a stable id to rebuild when the target changes
+    let id = appendToIds.get(value)
+    if (!id) {
+      id = ++appendToSeed
+      appendToIds.set(value, id)
+    }
+    return `el:${id}`
   }
 
   /** 同步禁用态，并修正 vendor 对 disabled="false" 的处理 / Sync the disabled state and fix the vendor's disabled="false" handling */

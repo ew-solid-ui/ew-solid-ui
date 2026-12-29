@@ -67,9 +67,12 @@
   max-height: var(--ew-dropup-max-height, 200px);
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid var(--ew-select-border);
+  /* 浮层挂到 body 后不再继承 .ew-select-host 上的变量，这里补设计令牌兜底；宿主上的自定义值由脚本复制过来
+     A portalled dropdown no longer inherits the variables from .ew-select-host, so fall back to the
+     design tokens here; custom values set on the host are copied over by the component */
+  border: 1px solid var(--ew-select-border, var(--ew-line));
   border-radius: var(--ew-radius-md);
-  background: var(--ew-select-bg);
+  background: var(--ew-select-bg, var(--ew-card));
   box-shadow: var(--ew-shadow-lg);
 }
 

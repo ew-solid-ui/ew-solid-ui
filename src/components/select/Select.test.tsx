@@ -238,6 +238,26 @@ describe('Select', () => {
     expect(dropdown.classList.contains('ewcp-select__dropdown--teleported')).toBe(true)
   })
 
+  it('切换 appendTo 容器会重新挂载浮层', () => {
+    const first = document.createElement('div')
+    const second = document.createElement('div')
+    document.body.append(first, second)
+    const [target, setTarget] = createSignal<HTMLElement>(first)
+
+    render(() => <Select value="public" options={OPTIONS} appendTo={target()} onSelect={() => {}} />)
+
+    fireEvent.click(screen.getByRole('combobox'))
+    expect(first.querySelector('.ewcp-select__dropdown')).toBeTruthy()
+    fireEvent.click(screen.getByRole('combobox'))
+    expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe('false')
+
+    setTarget(second)
+    fireEvent.click(screen.getByRole('combobox'))
+
+    expect(second.querySelector('.ewcp-select__dropdown')).toBeTruthy()
+    expect(first.querySelector('.ewcp-select__dropdown')).toBeNull()
+  })
+
   it('就地定位时把下方可用高度写到 --ew-dropup-max-height，关闭时清除', () => {
     const frames: FrameRequestCallback[] = []
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
