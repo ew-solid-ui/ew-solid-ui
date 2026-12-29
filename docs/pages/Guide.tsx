@@ -725,6 +725,52 @@ shadow.append(style, pageStyle, stage)`}
           ? '需要按 JSON Schema 生成表单时，使用 ew-solid-pro 的 JsonSchemaForm（真实复用库内控件），见侧栏「JSON Schema 表单」。'
           : 'To render forms from a JSON Schema, use JsonSchemaForm from ew-solid-pro (it reuses the real library controls); see "JSON Schema Form" in the sidebar.'}
       </p>
+
+      <h2>{props.lang === 'zh' ? '组件使用注意点' : 'Component caveats'}</h2>
+      <p class="doc-note">
+        {props.lang === 'zh'
+          ? '下面几条是设计取舍或当前版本的已知限制，按对应写法处理即可，不用再各自加兜底。'
+          : 'The notes below are deliberate trade-offs or known limits of the current version; follow them instead of adding per-project fallbacks.'}
+      </p>
+
+      <p class="doc-note">
+        {props.lang === 'zh'
+          ? 'Flex 会把 display: flex 写成内联样式（这是组件语义），优先级高于业务 CSS。想在某个断点收起区块，不要用 .app-tabs { display: none } 这类类选择器，改用媒体查询加 !important 或条件渲染。direction / vertical / gap 支持响应式对象，断点固定为 640 / 768 / 1024 / 1280；项目自己的布局断点建议对齐 768，沿用 700 这类中间值时 701–767 区间会和库错开。'
+          : 'Flex writes display: flex as an inline style (that is its contract), so it wins over project CSS. To hide a block at a breakpoint do not rely on a class rule such as .app-tabs { display: none }; use a media query with !important or render conditionally. direction / vertical / gap accept responsive objects with the fixed breakpoints 640 / 768 / 1024 / 1280; align project breakpoints on 768, since an intermediate value like 700 leaves 701–767 out of sync.'}
+      </p>
+      <CodeBlock
+        language="tsx"
+        code={`<Flex direction={{ base: 'row', md: 'column' }} gap={12}>
+  {/* md 起改竖排 / stacks vertically from md up */}
+</Flex>
+
+// 断点：640 / 768 / 1024 / 1280
+// breakpoints: 640 / 768 / 1024 / 1280`}
+      />
+
+      <p class="doc-note">
+        {props.lang === 'zh'
+          ? 'Scrollbar 的自绘滑块依赖容器裁剪（overflow: hidden），因此内部就地定位的下拉、日期面板会被裁掉；需要溢出可见时改用 <Scrollbar native>，此时用原生滚动条、不裁剪容器。'
+          : 'The custom Scrollbar relies on a clipping container (overflow: hidden), so inline-positioned dropdowns and date panels inside it get clipped; switch to <Scrollbar native> when overflow must stay visible — it uses the native scrollbar and does not clip.'}
+      </p>
+
+      <p class="doc-note">
+        {props.lang === 'zh'
+          ? 'Segmented 不传 minItemWidth 时每项等分宽度，中文长文案会被截断；按最长项实测宽度传入后进入 --sized 模式：固定项宽、容器横向滚动、thumb 跟随项宽。按最长文案自动定宽暂不支持（thumb 需要逐项测量）。'
+          : 'Without minItemWidth every Segmented item shares the width equally and long labels get truncated; passing the measured width of the longest item switches on --sized (fixed item width, horizontal scrolling, thumb follows the item). Automatic sizing from the longest label is not supported because the thumb would need per-item measurement.'}
+      </p>
+
+      <p class="doc-note">
+        {props.lang === 'zh'
+          ? 'Select 的宿主 .ew-select-host 是 display: contents，不参与布局，给宿主写 width 不会生效；宽度写到内层 .ewcp-select。底层选项通过 vendorOptions 透传（appendTo、virtual 等），但 tooltip 与 clearable 目前在组件内固定为 false，需要时先自行包一层。'
+          : 'The Select host .ew-select-host is display: contents and takes no part in layout, so a width on the host has no effect; put it on the inner .ewcp-select. Vendor options are forwarded through vendorOptions (appendTo, virtual and so on), but tooltip and clearable are pinned to false inside the component for now — wrap it yourself if you need them.'}
+      </p>
+
+      <p class="doc-note">
+        {props.lang === 'zh'
+          ? '主包导出的组件都能被 tree-shake；对包体敏感时也可以直接走子路径，例如 import { Container } from "ew-solid-ui/components/container"。另外 Card / Modal 的 overflow: hidden 会裁剪就地定位的下拉与日期面板，这两类面板当前还没有 appendTo，可以先把容器 overflow 放开，或把浮层移出裁剪容器。'
+          : 'Everything exported from the main entry is tree-shakable; for bundle-sensitive cases import by subpath instead, e.g. import { Container } from "ew-solid-ui/components/container". Also note Card / Modal clip inline-positioned dropdowns and date panels through overflow: hidden, and those panels have no appendTo yet — relax the container overflow or move the popup outside the clipping container for now.'}
+      </p>
     </div>
   )
 }
