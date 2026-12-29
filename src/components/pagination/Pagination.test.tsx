@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render } from '@solidjs/testing-library'
+import { fireEvent, render, screen } from '@solidjs/testing-library'
 import { Pagination } from './Pagination'
 
 describe('Pagination', () => {
@@ -89,7 +89,7 @@ describe('Pagination', () => {
 
     expect(getByRole('combobox').textContent).toContain('10 条/页')
     fireEvent.click(getByRole('combobox'))
-    const option = getAllByRole('option').find(item =>
+    const option = screen.getAllByRole('option').find(item =>
       item.textContent?.includes('20 条/页'),
     ) as HTMLElement
     fireEvent.click(option)
@@ -110,7 +110,7 @@ describe('Pagination', () => {
       />
     ))
     fireEvent.click(getByRole('combobox'))
-    const labels = getAllByRole('option').map(item => item.textContent)
+    const labels = screen.getAllByRole('option').map(item => item.textContent)
     expect(labels.some(label => label?.includes('5 条/页'))).toBe(true)
     expect(labels.some(label => label?.includes('100 条/页'))).toBe(false)
   })

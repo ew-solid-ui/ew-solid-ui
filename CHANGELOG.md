@@ -4,6 +4,25 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.11] - 2026-12-29
+
+### Changed
+
+- `Select`: the dropdown now mounts to `document.body` by default, so ancestors with
+  `overflow: hidden` (Card, Table, Modal bodies) can no longer clip it. When portalled it is
+  re-anchored to the trigger on scroll and resize, since the vendor only places it once on open
+
+### Added
+
+- `Select`: new `appendTo` prop (`HTMLElement | string | false`). `false` keeps the previous
+  in-place positioning for containers that must scroll together with the dropdown;
+  `vendorOptions.appendTo` keeps working as a fallback
+
+### Docs
+
+- New "Portalled to body by default" demo for `Select` (Card with `overflow: hidden`, badged
+  `0.0.14-beta.11`) and an `appendTo` props row
+
 ## [0.0.14-beta.10] - 2026-12-29
 
 ### Added

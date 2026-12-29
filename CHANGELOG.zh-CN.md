@@ -3,6 +3,23 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.11] - 2026-12-29
+
+### 变更
+
+- `Select`：浮层默认挂到 `document.body`，`Card` / `Table` / `Modal` 内容区这类 `overflow: hidden`
+  的祖先不再把它裁掉。挂到 body 后 vendor 只在打开时定位一次，因此滚动与视口变化时会重新贴回触发器
+
+### 新增
+
+- `Select` 新增 `appendTo` 属性（`HTMLElement | string | false`）。传 `false` 回到原来的就地定位，
+  用于需要浮层跟着容器一起滚动的场景；`vendorOptions.appendTo` 仍然作为兜底生效
+
+### 文档
+
+- `Select` 新增「浮层默认挂到 body」示例（Card + `overflow: hidden`，带 `0.0.14-beta.11` 角标）与
+  `appendTo` 属性行
+
 ## [0.0.14-beta.10] - 2026-12-29
 
 ### 新增

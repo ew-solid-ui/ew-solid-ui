@@ -73,8 +73,10 @@
   box-shadow: var(--ew-shadow-lg);
 }
 
-/* 下方空间不足时向上展开 / Opens upward when there is not enough space below */
-.ewcp-select--dropup .ewcp-select__dropdown {
+/* 下方空间不足时向上展开；浮层挂到 body 后由 vendor 用内联 fixed 坐标定位，不参与这条规则
+   Opens upward when there is not enough space below; a dropdown portalled to body uses inline fixed
+   coordinates from the vendor, so it is excluded here */
+.ewcp-select--dropup .ewcp-select__dropdown:not(.ewcp-select__dropdown--teleported) {
   top: auto;
   bottom: calc(100% + 4px);
 }
