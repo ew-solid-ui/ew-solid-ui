@@ -2,6 +2,7 @@ import { For, createSignal } from 'solid-js'
 import {
   AutoComplete,
   Button,
+  Card,
   Cascader,
   Checkbox,
   CodeEditor,
@@ -533,6 +534,48 @@ function SelectTruncateDemo() {
           '超长文案会省略，悬停显示完整内容；短文案不出现提示。',
         )}
       </Text>
+    </div>
+  )
+}
+
+function SelectInCardDemo() {
+  const t = useDocT()
+  const [portalValue, setPortalValue] = createSignal('')
+  const [inlineValue, setInlineValue] = createSignal('')
+  const options = (): SelectOption[] => [
+    { label: t('Production', '生产环境'), value: 'prod' },
+    { label: t('Staging', '预发环境'), value: 'staging' },
+    { label: t('Local', '本地环境'), value: 'local' },
+  ]
+  return (
+    <div class="doc-row" style={{ 'align-items': 'stretch' }}>
+      <Card title={t('Default: portalled to body', '默认：挂到 body')} style={{ flex: '1 1 260px' }}>
+        <div class="doc-col">
+          <Select options={options()} value={portalValue()} onSelect={setPortalValue} />
+          <Text type="secondary" size="sm">
+            {t(
+              'The Card clips its content, but the dropdown is portalled to body so it stays visible.',
+              'Card 会裁剪内容，但浮层挂到了 body，所以完整可见。',
+            )}
+          </Text>
+        </div>
+      </Card>
+      <Card title={t('appendTo={false}: in place', 'appendTo={false}：就地定位')} style={{ flex: '1 1 260px' }}>
+        <div class="doc-col">
+          <Select
+            options={options()}
+            value={inlineValue()}
+            onSelect={setInlineValue}
+            appendTo={false}
+          />
+          <Text type="secondary" size="sm">
+            {t(
+              'In place the dropdown is clipped by the Card, which is what you want when it must scroll with the container.',
+              '就地定位时浮层会被 Card 裁掉，需要跟随容器滚动时再用这种模式。',
+            )}
+          </Text>
+        </div>
+      </Card>
     </div>
   )
 }
@@ -4479,6 +4522,28 @@ const form = createForm({ initialValues: { host: '', visibility: '' } })
 .narrow-select .ewcp-select { width: 220px; }`,
       },
       {
+        title: { zh: '浮层默认挂到 body', en: 'Portalled to body by default' },
+        since: '0.0.14-beta.11',
+        desc: {
+          zh: '浮层默认挂到 document.body，Card / Table 这类 overflow: hidden 的祖先不会再把它裁掉；需要浮层跟着容器一起滚时传 appendTo={false} 回到就地定位。',
+          en: 'The popup mounts to document.body by default, so ancestors such as Card / Table with overflow: hidden can no longer clip it; pass appendTo={false} for in-place positioning when it has to scroll with the container.',
+        },
+        demo: () => <SelectInCardDemo />,
+        code: `import { Card, Select } from 'ew-solid-ui'
+
+/* Card 默认 overflow: hidden，浮层挂到 body 后完整可见
+   Card clips its content, but the portalled dropdown stays visible */
+<Card title="Environments">
+  <Select options={environments} value={value()} onSelect={setValue} />
+</Card>
+
+/* 需要跟着容器滚动时就地定位 / In place when it must scroll with the container */
+<Select options={environments} value={value()} onSelect={setValue} appendTo={false} />
+
+/* 也可以挂到自己的浮层容器 / Or mount into your own container */
+<Select options={environments} appendTo="#popover-root" />`,
+      },
+      {
         title: { zh: '尺寸与占满', en: 'Sizes and full width' },
         desc: {
           zh: 'size 支持 sm / md / lg，full 让触发器占满父容器宽度。',
@@ -4587,6 +4652,15 @@ const [open, setOpen] = createSignal(false)
         desc: {
           zh: '触发器按钮 id，配合 FormItem 的 label for 使用；未传时自动复用 FormItemContext',
           en: 'Trigger button id for the FormItem label for wiring; falls back to the FormItemContext',
+        },
+      },
+      {
+        name: 'appendTo',
+        type: 'HTMLElement | string | false',
+        default: 'document.body',
+        desc: {
+          zh: '浮层挂载节点，默认挂到 body 以避免被 overflow: hidden 的祖先裁剪；传 false 回到就地定位（0.0.14-beta.11 起生效）',
+          en: 'Popup mount target, body by default so overflow: hidden ancestors cannot clip it; pass false for in-place positioning (since 0.0.14-beta.11)',
         },
       },
       {

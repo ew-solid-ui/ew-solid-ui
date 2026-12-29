@@ -70,6 +70,17 @@ export interface SelectProps {
   /** 加载中文案，默认取 locale / Loading text, defaults to locale */
   loadingText?: string
   /**
+   * 浮层挂载节点：默认 `document.body`，避免被 Card / Table 这类 `overflow: hidden` 的祖先裁掉；
+   * 传 `false` 回到就地定位（需要浮层跟着触发器所在滚动容器一起滚时用）。
+   * 注意：放在 Popover / Dropdown 这类点击外部即关闭的浮层里时，挂到 body 的面板会被父浮层当成外部点击，
+   * 这种嵌套场景请传 `false`。
+   * Where the popup mounts: defaults to `document.body` so ancestors such as Card / Table with
+   * `overflow: hidden` do not clip it. Pass `false` to keep it in place.
+   * Note: inside a Popover / Dropdown that closes on outside clicks, a body-mounted panel counts as
+   * an outside click for that parent, so pass `false` in that nesting case.
+   */
+  appendTo?: HTMLElement | string | false
+  /**
    * 透传给 @ew-color-picker/select 的其余选项（options 已被选项列表占用）。
    * 例如 clearable / tooltip / appendTo / popperClass / dropdownClass / name / required /
    * filterMethod / onOpen / onClose / onOpenChange。
@@ -83,6 +94,10 @@ export interface SelectProps {
 
 const toRawSize = (size?: SelectProps['size']) =>
   size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'default'
+
+/** 给元素型 appendTo 分配稳定 id，便于放进实例签名 / Stable ids for element appendTo targets so they can join the instance signature */
+const appendToIds = new WeakMap<HTMLElement, number>()
+let appendToSeed = 0
 
 /**
  * 下拉选择：下拉结构、键盘导航、ARIA、浮层定位全部由 @ew-color-picker/select 提供，
@@ -114,6 +129,7 @@ export function Select(props: SelectProps) {
     'noMatchText',
     'loading',
     'loadingText',
+    'appendTo',
     'vendorOptions',
     'class',
   ])
@@ -189,12 +205,40 @@ export function Select(props: SelectProps) {
     return Object.keys(attrs).length > 0 ? attrs : undefined
   }
 
+  /**
+   * 浮层挂到 body 后由 vendor 用 fixed 定位，只在打开时算一次，
+   * 页面滚动或视口变化就需要按触发器重新贴一次；方法在 vendor 里是私有的，这里只做类型收窄。
+   * A portalled dropdown is placed with fixed coordinates once on open, so scrolling or resizing
+   * needs it re-anchored to the trigger; the vendor keeps the method private, so narrow the type.
+   */
+  const repositionDropdown = () => {
+    ;(instance as unknown as { positionDropdown?: () => void } | undefined)?.positionDropdown?.()
+  }
+
   /** 浮层打开时比较上下空间，写下展开方向与可用高度，空间不足时内部滚动 / When open, compare the space above and below and write the direction and available height so a short viewport scrolls inside */
   const measureDropdown = () => {
     const root = instance?.getElement()
     const trigger = root?.querySelector<HTMLElement>('.ewcp-select__trigger')
     if (!root || !trigger) return
+    const dropdown = dropdownElement()
     const bounds = getViewportBounds()
+    // 已挂到 body：定位交给 vendor，方向由它按视口算，这里补高度上限、贴回触发器并搬过来主题变量
+    // Portalled to body: the vendor decides the direction, so cap the height, re-anchor on scroll
+    // and carry the theme variables over from the host
+    if (dropdown?.classList.contains('ewcp-select__dropdown--teleported')) {
+      root.classList.remove('ewcp-select--dropup')
+      root.style.removeProperty('--ew-dropup-max-height')
+      repositionDropdown()
+      const computed = getComputedStyle(root)
+      for (const name of ['--ew-select-bg', '--ew-select-border']) {
+        const value = computed.getPropertyValue(name).trim()
+        if (value) dropdown.style.setProperty(name, value)
+        else dropdown.style.removeProperty(name)
+      }
+      const room = Math.max(0, bounds.bottom - dropdown.getBoundingClientRect().top - 4)
+      dropdown.style.maxHeight = `${Math.min(200, room)}px`
+      return
+    }
     const anchor = trigger.getBoundingClientRect()
     const below = Math.max(0, bounds.bottom - anchor.bottom - 4)
     const above = Math.max(0, anchor.top - bounds.top - 4)
@@ -220,6 +264,32 @@ export function Select(props: SelectProps) {
       window.removeEventListener('resize', measureDropdown)
     })
   })
+
+  /**
+   * 浮层挂载点：显式 appendTo 优先，其次沿用 vendorOptions.appendTo，最后默认挂到 body；
+   * 传 false 表示就地定位，返回 undefined 让 vendor 保留原有定位。
+   * Popup mount target: an explicit appendTo wins, then vendorOptions.appendTo, then body;
+   * false means in-place positioning and yields undefined so the vendor keeps its own layout.
+   */
+  const resolveAppendTo = (): HTMLElement | string | undefined => {
+    const value = local.appendTo === undefined ? local.vendorOptions?.appendTo : local.appendTo
+    if (value === false) return undefined
+    return value ?? (isServer ? undefined : document.body)
+  }
+
+  const appendToSignature = () => {
+    const value = resolveAppendTo()
+    if (!value) return 'none'
+    if (typeof value === 'string') return value
+    // 元素本身无法进签名，用稳定的自增 id 区分，切换挂载容器时才会重建实例
+    // Elements cannot go into a string signature, so tag each with a stable id to rebuild when the target changes
+    let id = appendToIds.get(value)
+    if (!id) {
+      id = ++appendToSeed
+      appendToIds.set(value, id)
+    }
+    return `el:${id}`
+  }
 
   /** 同步禁用态，并修正 vendor 对 disabled="false" 的处理 / Sync the disabled state and fix the vendor's disabled="false" handling */
   const applyDisabled = (disabled: boolean) => {
@@ -249,6 +319,8 @@ export function Select(props: SelectProps) {
     (local.class ?? '') +
     '|' +
     (controlId() ?? '') +
+    '|' +
+    appendToSignature() +
     // 以下选项没有对应 setter，变化时需要重建实例 / These options have no setters, so the instance must be rebuilt when they change
     '|' +
     JSON.stringify([
@@ -295,6 +367,8 @@ export function Select(props: SelectProps) {
       size: toRawSize(local.size),
       prefix: UI_PREFIX,
       className: local.class,
+      // 默认挂到 body，避免被 overflow: hidden 的祖先裁掉 / Default to body so overflow: hidden ancestors cannot clip it
+      appendTo: resolveAppendTo(),
       // 清空按钮默认不引入；长文本 tooltip 默认开启，只在内容被截断时出现，可由 vendorOptions 覆盖
       // No clear button by default; the long-text tooltip is on and only appears when the text is truncated,
       // and both can be overridden through vendorOptions
