@@ -1,6 +1,7 @@
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@solidjs/testing-library'
+import { Form, FormItem, createForm } from '../form'
 import { Select } from './Select'
 
 const OPTIONS = [
@@ -12,6 +13,70 @@ const OPTIONS = [
 describe('Select', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('带 name 的 FormItem 内一次点击展开、一次点击选中', () => {
+    const form = createForm<{ host: string }>({ initialValues: { host: '' } })
+    const onSelect = vi.fn()
+    const { getByRole, getAllByRole } = render(() => (
+      <Form form={form} layout="inline">
+        <FormItem name="host" label="主机">
+          <Select options={OPTIONS} onSelect={onSelect} />
+        </FormItem>
+      </Form>
+    ))
+
+    const trigger = getByRole('combobox')
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+
+    fireEvent.click(getAllByRole('option')[1])
+    expect(onSelect).toHaveBeenCalledWith('login')
+    expect(form.values().host).toBe('login')
+    expect(trigger.textContent).toContain('登录可见')
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('filterable 下选中选项后回填值而不是被清空', () => {
+    const form = createForm<{ host: string }>({ initialValues: { host: '' } })
+    const onSelect = vi.fn()
+    const { getByRole, getAllByRole } = render(() => (
+      <Form form={form}>
+        <FormItem name="host" label="主机">
+          <Select options={OPTIONS} filterable onSelect={onSelect} />
+        </FormItem>
+      </Form>
+    ))
+
+    const input = getByRole('combobox') as HTMLInputElement
+    fireEvent.click(input)
+    fireEvent.input(input, { target: { value: '登录' } })
+    fireEvent.click(getAllByRole('option')[0])
+
+    expect(onSelect).toHaveBeenCalledWith('login')
+    expect(form.values().host).toBe('login')
+    expect(input.value).toBe('登录可见')
+  })
+
+  it('表单值变化不重建选项节点，避免按下与松开之间节点被替换', () => {
+    const form = createForm<{ host: string }>({ initialValues: { host: '' } })
+    const { getByRole, getAllByRole } = render(() => (
+      <Form form={form}>
+        <FormItem name="host" label="主机">
+          <Select options={OPTIONS} />
+        </FormItem>
+      </Form>
+    ))
+
+    fireEvent.click(getByRole('combobox'))
+    const before = getAllByRole('option')[0]
+
+    // 表单状态刷新（如失焦校验）会重跑同步 effect，选项节点必须保持同一批节点
+    // Form state churn (e.g. blur validation) re-runs the sync effect; option nodes must stay the same
+    form.setField('host', 'public')
+
+    expect(getAllByRole('option')[0]).toBe(before)
+    expect(getByRole('combobox').textContent).toContain('公开')
   })
 
   it('无选中值时展示占位文案', () => {

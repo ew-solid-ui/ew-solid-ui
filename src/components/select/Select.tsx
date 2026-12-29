@@ -125,6 +125,17 @@ export function Select(props: SelectProps) {
   let signature = ''
   // vendor 的 setDisabled(false) 会写成 disabled="false"（仍被浏览器视为禁用），需要手动清理 / The vendor's setDisabled(false) writes disabled="false" (still treated as disabled by the browser), so it must be cleaned up manually
   let lastDisabled: boolean | undefined
+  /**
+   * setPlaceholder / setLoading 没有等值判断，而 setLoading 内部会 renderOptions() 重建全部选项节点。
+   * 表单状态刷新会让下面的同步 effect 重跑，若无条件调用，按下与松开之间选项节点就被换掉，
+   * 浏览器不再派发 click，表现为「点一次不生效、要点两次」。这里记住上次的值，只在真正变化时下发。
+   * setPlaceholder / setLoading do not compare values, and setLoading rebuilds every option node through
+   * renderOptions(). Form state churn re-runs the sync effect below, so calling them unconditionally
+   * replaces the option nodes between pointerdown and pointerup, which makes the browser skip the click
+   * (the "needs two clicks" symptom). Remember the last value and only push real changes.
+   */
+  let lastPlaceholder: string | undefined
+  let lastLoading: boolean | undefined
   const [open, setOpen] = createSignal(false)
 
   /** 触发器 id：显式传入优先，其次复用 FormItem 生成的 controlId / Trigger id: explicit prop first, then the FormItem controlId */
@@ -309,6 +320,8 @@ export function Select(props: SelectProps) {
     } satisfies SelectOptions)
     instance.mount(hostEl)
     lastDisabled = local.disabled ?? false
+    lastPlaceholder = local.placeholder ?? t.select.placeholder
+    lastLoading = local.loading ?? false
   }
 
   const destroyInstance = () => {
@@ -335,8 +348,16 @@ export function Select(props: SelectProps) {
       return
     }
     if (instance.getValue() !== value()) instance.setValue(value(), false)
-    instance.setPlaceholder(local.placeholder ?? t.select.placeholder)
-    instance.setLoading(local.loading ?? false)
+    const placeholder = local.placeholder ?? t.select.placeholder
+    if (placeholder !== lastPlaceholder) {
+      lastPlaceholder = placeholder
+      instance.setPlaceholder(placeholder)
+    }
+    const loading = local.loading ?? false
+    if (loading !== lastLoading) {
+      lastLoading = loading
+      instance.setLoading(loading)
+    }
     applyDisabled(local.disabled ?? false)
   })
 

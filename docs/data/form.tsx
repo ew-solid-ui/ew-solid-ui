@@ -484,6 +484,31 @@ function SelectStateDemo() {
   )
 }
 
+function SelectFormItemDemo() {
+  const t = useDocT()
+  const form = createForm({ initialValues: { host: '', visibility: '' } })
+  const options = (): SelectOption[] => [
+    { label: t('ew-snack-convenient', 'ew-snack-convenient'), value: 'snack' },
+    { label: t('ew-solid-ui', 'ew-solid-ui'), value: 'solid' },
+    { label: t('Archived host', '已归档主机'), value: 'archived', disabled: true },
+  ]
+  return (
+    <Form form={form} layout="inline">
+      <FormItem name="host" label={t('Host', '虚拟主机')}>
+        <Select options={options()} placeholder={t('Pick a host', '选择主机')} />
+      </FormItem>
+      <FormItem name="visibility" label={t('Visibility', '可见范围')}>
+        <Select options={options()} filterable placeholder={t('Search hosts', '搜索主机')} />
+      </FormItem>
+      <FormItem>
+        <Text type="secondary">
+          {`${form.values().host || '—'} / ${form.values().visibility || '—'}`}
+        </Text>
+      </FormItem>
+    </Form>
+  )
+}
+
 function SelectDemo() {
   const t = useDocT()
   const [value, setValue] = createSignal('public')
@@ -4376,6 +4401,27 @@ const options = [
 
 <Select value={value()} options={options} onSelect={setValue} />`,
     demos: [
+      {
+        title: { zh: '放进 FormItem 自动绑定', en: 'Auto-binding inside a FormItem' },
+        since: '0.0.14-beta.9',
+        desc: {
+          zh: 'FormItem 带 name 时，Select 不传 value / onSelect 也会自动读写表单字段；一次点击展开、一次点击选中，filterable 选中后同样回填。',
+          en: 'With a named FormItem the Select reads and writes the form field without explicit value / onSelect; one click opens, one click selects, and filterable keeps the chosen value.',
+        },
+        demo: () => <SelectFormItemDemo />,
+        code: `import { Form, FormItem, Select, createForm } from 'ew-solid-ui'
+
+const form = createForm({ initialValues: { host: '', visibility: '' } })
+
+<Form form={form} layout="inline">
+  <FormItem name="host" label="Host">
+    <Select options={hosts} />
+  </FormItem>
+  <FormItem name="visibility" label="Visibility">
+    <Select options={hosts} filterable />
+  </FormItem>
+</Form>`,
+      },
       {
         title: { zh: '尺寸与占满', en: 'Sizes and full width' },
         desc: {
