@@ -34,7 +34,16 @@
   gap: 6px;
 }
 
-.ew-form--inline .ew-form-item {
+/*
+ * 行内布局整项不参与收缩：空间不足时换行，而不是把控件压扁；max-width 兜住超宽单项。
+ * 表单项宽度 = 标签宽 + 控件宽，labelWidth 只决定标签那一部分。
+ * Inline items never shrink: when space runs out the item wraps instead of squeezing the control,
+ * and max-width caps a single over-wide item. An item is label + control, and labelWidth only
+ * decides the label part.
+ */
+.ew-form--inline > .ew-form-item {
+  flex: 0 0 auto;
+  max-width: 100%;
   align-items: center;
 }
 
