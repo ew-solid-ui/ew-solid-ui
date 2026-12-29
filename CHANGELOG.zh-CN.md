@@ -3,6 +3,19 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.10] - 2026-12-29
+
+### 新增
+
+- `Text` / `Title` / `Paragraph` 新增 `icon` 属性，用于前置图标。图标按装饰元素渲染（`aria-hidden`），
+  与文案垂直居中、间距取 `--ew-icon-text-gap`（默认 6px）；与 `ellipsis` 同时使用时优先截断文案，
+  图标不收缩。`Button` / `Tag` / `Tab` 里的标签仍推荐用 `IconText`，它是不带 Typography 字号与颜色、
+  只负责对齐的布局原语
+
+### 文档
+
+- Typography 新增「带图标」示例；`IconText` 页面补充了「正文与标题优先用 icon 属性」的说明
+
 ## [0.0.14-beta.9] - 2026-12-29
 
 ### 修复

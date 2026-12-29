@@ -43,6 +43,13 @@ interface TypographyBaseProps
   /** 单行或多行省略 / Single-line or multi-line ellipsis */
   ellipsis?: boolean | EllipsisConfig
   /**
+   * 前置图标：按装饰元素处理（自动 aria-hidden），与文案垂直居中并留出固定间距，
+   * 单行省略时优先截断文案而不是图标
+   * Leading icon: treated as decorative (auto aria-hidden), vertically centred with the label
+   * and separated by a fixed gap; when truncating, the label gives way before the icon
+   */
+  icon?: JSX.Element
+  /**
    * 动态类名：true 加上、false 去掉，与 Button / Switch / Segmented 的 classList 语义一致，
    * 无需先把两态拼成 class 字符串
    * Dynamic class toggles with the same semantics as classList on Button / Switch / Segmented,
@@ -139,6 +146,23 @@ const ellipsisStyle = (ellipsis?: boolean | EllipsisConfig): JSX.CSSProperties |
   return { '--ew-typography-rows': String(ellipsis.rows) } as JSX.CSSProperties
 }
 
+/**
+ * 图标 + 文案：图标作为装饰元素 aria-hidden，文案包一层 label，
+ * 让单行/多行省略落在文案上而不是 flex 容器上。
+ * Icon plus label: the icon is decorative and aria-hidden, and the label gets its own wrapper
+ * so single-line / multi-line truncation applies to the text instead of the flex container.
+ */
+function TypographyBody(props: { icon?: JSX.Element; children?: JSX.Element }) {
+  return (
+    <Show when={props.icon} fallback={props.children}>
+      <span class="ew-typography__icon" aria-hidden="true">
+        {props.icon}
+      </span>
+      <span class="ew-typography__label">{props.children}</span>
+    </Show>
+  )
+}
+
 /** 复制按钮：文本内容复制到剪贴板并给出轻提示 / Copy button: copies the text to the clipboard and shows a light toast */
 function CopyButton(props: { text: string }) {
   const t = useLocale()
@@ -176,6 +200,7 @@ export function Text(props: TextProps) {
     'mark',
     'copyable',
     'ellipsis',
+    'icon',
     'classList',
     'class',
     'style',
@@ -212,13 +237,14 @@ export function Text(props: TextProps) {
         local.italic && 'ew-typography--italic',
         local.underline && 'ew-typography--underline',
         local.delete && 'ew-typography--delete',
+        local.icon && 'ew-typography--with-icon',
         ellipsisClass(local.ellipsis),
         local.class,
       )}
       classList={local.classList}
       style={style()}
     >
-      {content()}
+      <TypographyBody icon={local.icon}>{content()}</TypographyBody>
       <Show when={local.copyable && text()}>
         <CopyButton text={text()} />
       </Show>
@@ -234,6 +260,7 @@ export function Title(props: TitleProps) {
     'inherit',
     'type',
     'ellipsis',
+    'icon',
     'classList',
     'class',
     'style',
@@ -255,13 +282,14 @@ export function Title(props: TitleProps) {
         'ew-typography',
         `ew-typography--title-${local.level ?? 1}`,
         typeClass(local.type),
+        local.icon && 'ew-typography--with-icon',
         ellipsisClass(local.ellipsis),
         local.class,
       )}
       classList={local.classList}
       style={style()}
     >
-      {local.children}
+      <TypographyBody icon={local.icon}>{local.children}</TypographyBody>
     </Dynamic>
   )
 }
@@ -281,6 +309,7 @@ export function Paragraph(props: ParagraphProps) {
     'mark',
     'copyable',
     'ellipsis',
+    'icon',
     'classList',
     'class',
     'style',
@@ -311,13 +340,14 @@ export function Paragraph(props: ParagraphProps) {
         local.italic && 'ew-typography--italic',
         local.underline && 'ew-typography--underline',
         local.delete && 'ew-typography--delete',
+        local.icon && 'ew-typography--with-icon',
         ellipsisClass(local.ellipsis),
         local.class,
       )}
       classList={local.classList}
       style={style()}
     >
-      {local.children}
+      <TypographyBody icon={local.icon}>{local.children}</TypographyBody>
       <Show when={local.copyable && text()}>
         <CopyButton text={text()} />
       </Show>

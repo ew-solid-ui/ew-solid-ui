@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.10] - 2026-12-29
+
+### Added
+
+- `Text` / `Title` / `Paragraph`: new `icon` prop for a leading icon. It is rendered as a decorative
+  element (`aria-hidden`), vertically centred with the label and separated by `--ew-icon-text-gap`
+  (6px by default); combined with `ellipsis` the label truncates first while the icon never shrinks.
+  Labels inside `Button` / `Tag` / `Tab` should still use `IconText`, which stays a pure layout atom
+  without Typography font sizes and colours
+
+### Docs
+
+- New "With an icon" demo for Typography, plus a note on the `IconText` page about when to use the
+  `icon` prop instead
+
 ## [0.0.14-beta.9] - 2026-12-29
 
 ### Fixed

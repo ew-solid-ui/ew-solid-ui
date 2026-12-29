@@ -13,6 +13,46 @@ describe('Typography', () => {
     expect(node.tagName).toBe('SPAN')
   })
 
+  it('Text 支持前置图标：装饰图标 aria-hidden，文案单独包一层以便省略', () => {
+    const { container, getByText } = render(() => (
+      <Text icon={<span class="probe-icon">★</span>} ellipsis>
+        一段带图标的正文
+      </Text>
+    ))
+
+    const host = container.firstElementChild as HTMLElement
+    expect(host.classList.contains('ew-typography--with-icon')).toBe(true)
+    expect(host.querySelector('.ew-typography__icon')?.getAttribute('aria-hidden')).toBe('true')
+    expect(host.querySelector('.ew-typography__label')?.textContent).toBe('一段带图标的正文')
+    expect(getByText('一段带图标的正文')).toBeTruthy()
+  })
+
+  it('没有 icon 时不额外包 label，DOM 与之前一致', () => {
+    const { container } = render(() => <Text>纯文本</Text>)
+
+    const host = container.firstElementChild as HTMLElement
+    expect(host.classList.contains('ew-typography--with-icon')).toBe(false)
+    expect(container.querySelector('.ew-typography__label')).toBeNull()
+    expect(host.textContent).toBe('纯文本')
+  })
+
+  it('Title 与 Paragraph 同样支持 icon', () => {
+    const { container } = render(() => (
+      <>
+        <Title level={2} icon={<span class="probe-icon">★</span>}>
+          带图标的标题
+        </Title>
+        <Paragraph icon={<span class="probe-icon">◆</span>}>带图标的段落</Paragraph>
+      </>
+    ))
+
+    const [title, paragraph] = Array.from(container.children) as HTMLElement[]
+    expect(title.classList.contains('ew-typography--with-icon')).toBe(true)
+    expect(title.querySelector('.ew-typography__label')?.textContent).toBe('带图标的标题')
+    expect(paragraph.classList.contains('ew-typography--with-icon')).toBe(true)
+    expect(paragraph.querySelector('.ew-typography__label')?.textContent).toBe('带图标的段落')
+  })
+
   it('id 与 data-* 透传到 Typography 根元素', () => {
     const { container } = render(() => (
       <Text id="lab-title" data-role="title">
