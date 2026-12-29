@@ -18,9 +18,11 @@ const pressVirtualStub = (): Plugin => {
     },
     load(id) {
       if (!id.startsWith(prefix)) return null
+      // loadDemoModule 的契约是同步返回 loader 或 undefined，调用方会直接执行返回值
+      // loadDemoModule synchronously returns a loader or undefined; callers invoke the result
       return 'export const demoSource = () => undefined\n'
         + 'export const demoHighlighted = () => undefined\n'
-        + 'export const loadDemoModule = async () => ({})\n'
+        + 'export const loadDemoModule = () => undefined\n'
         + 'export default {}'
     },
   }
@@ -30,6 +32,10 @@ export default defineConfig({
   plugins: [solid(), pressVirtualStub()],
   resolve: {
     alias: {
+      // 子路径要排在包名前面，否则 'ew-solid-ui' 会把 'ew-solid-ui/headless' 一起吃掉
+      // Subpath aliases must come before the package name, otherwise 'ew-solid-ui' swallows
+      // 'ew-solid-ui/headless' too
+      'ew-solid-ui/headless': fileURLToPath(new URL('./src/headless/index.ts', import.meta.url)),
       'ew-solid-ui': fileURLToPath(new URL('./src/index.ts', import.meta.url)),
       'ew-solid-pro': fileURLToPath(new URL('./packages/pro-components/src/index.ts', import.meta.url)),
     },
@@ -41,6 +47,9 @@ export default defineConfig({
       'src/**/*.test.{ts,tsx}',
       'packages/*/src/**/*.{test,spec}.{ts,tsx}',
       'packages/*/*/src/**/*.{test,spec}.{ts,tsx}',
+      // CLI 模板（packages/cli/templates/<name>/src）也要能被收集
+      // CLI templates (packages/cli/templates/<name>/src) have to be collected too
+      'packages/*/*/*/src/**/*.{test,spec}.{ts,tsx}',
     ],
     setupFiles: ['./vitest.setup.ts'],
   },
