@@ -98,6 +98,26 @@ describe('scanContent', () => {
     expect(zhDoc?.text).toContain('Button')
   })
 
+  it('keeps escaped quotes inside exported page titles', () => {
+    const root = createSite()
+    createRoute(root)
+    write(
+      root,
+      'content/en/whats-new.tsx',
+      "export const title = 'What\\'s new'\nexport default () => null\n",
+    )
+    write(
+      root,
+      'content/en/greeting.tsx',
+      'export const title = "Say \\"hi\\""\nexport default () => null\n',
+    )
+    const { routes } = scanContent(resolveConfig(config, root))
+    const byPath = new Map(routes.map(route => [route.path, route]))
+
+    expect(byPath.get('/whats-new')?.title).toBe("What's new")
+    expect(byPath.get('/greeting')?.title).toBe('Say "hi"')
+  })
+
   it('falls back to the site title for a tsx home page', () => {
     const root = createSite()
     write(root, 'content/en/index.tsx', 'export default () => null\n')

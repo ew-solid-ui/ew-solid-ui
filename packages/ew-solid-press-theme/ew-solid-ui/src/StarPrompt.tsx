@@ -94,19 +94,27 @@ export const StarPrompt = () => {
   const percent = () => Math.min(Math.round((stars() / goal()) * 100), 100)
 
   const loadStars = () => {
-    const cached = readStarCache(starKey())
+    // 请求发出时就锁定仓库与缓存键：响应回来时可能已经切到别的仓库配置
+    // Capture the repo and cache key up front: the response may arrive after a repo switch
+    const target = repo()
+    const key = starKey()
+    if (!target) return
+    const cached = readStarCache(key)
     if (cached) {
       setStars(cached.count)
       if (Date.now() - cached.at < STAR_CACHE_TTL) return
     }
-    void fetch(`https://api.github.com/repos/${repo()}`, {
+    void fetch(`https://api.github.com/repos/${target}`, {
       headers: { Accept: 'application/vnd.github+json' },
     })
       .then(res => (res.ok ? res.json() : undefined))
       .then((data?: { stargazers_count?: number }) => {
         if (typeof data?.stargazers_count !== 'number') return
+        // 缓存写回发起请求时的键；界面只在仓库没变时更新
+        // Write back to the originating key and only touch the UI when the repo is unchanged
+        writeStarCache(key, data.stargazers_count)
+        if (starKey() !== key) return
         setStars(data.stargazers_count)
-        writeStarCache(starKey(), data.stargazers_count)
       })
       .catch(() => {
         // 网络失败时沿用缓存或兜底值 / Keep the cached or fallback value when the request fails
@@ -188,7 +196,7 @@ export const StarPrompt = () => {
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={goal()}
-        aria-valuenow={stars()}
+        aria-valuenow={Math.min(stars(), goal())}
         aria-label={zh() ? `距离 ${goal()} 个 Star 的进度` : `Progress towards ${goal()} stars`}
       >
         <span class="ew-doc-star-prompt__bar-fill" style={{ width: `${percent()}%` }} />

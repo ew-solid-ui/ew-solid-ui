@@ -160,6 +160,9 @@ export const App = (props: AppProps) => {
   // Page layouts get no sidebar by default, but a matching sidebar key brings it back: whole-page
   // lists such as the component overview use the sidebar as their index.
   const showSidebar = () => {
+    // 没有匹配到路由就是 404，旧站不显示侧栏，这里也不能只靠路径前缀命中
+    // Without a matched route this is a 404 page: no sidebar, whatever the path prefix says.
+    if (!view().route) return false
     const current = layout()
     if (current === 'home') return false
     if (current !== 'page') return true

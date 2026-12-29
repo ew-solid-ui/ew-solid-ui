@@ -2,7 +2,6 @@ import { For, Show, createEffect, createMemo, createSignal, createUniqueId, spli
 import { Button } from '../button'
 import { Icon } from '../icon'
 import { cn } from '../../utils/cn'
-import { withoutHydration } from '../../utils/hydration'
 
 export interface CollapseItem {
   key: string
@@ -38,10 +37,12 @@ export function Collapse(props: CollapseProps) {
   const id = createUniqueId()
   // items 常写成数组字面量，读取即重建整个数组（连同里面的 JSX）；只在判断或渲染里多读一次，
   // 水合阶段就会多建一批游离 DOM 并打乱 hydration key，这里收敛成单份。
+  // 面板内容会输出到服务端 HTML，必须留在正常水合上下文里接管预渲染节点，不能套 withoutHydration。
   // items is usually an array literal, so every read rebuilds the whole array including its
   // JSX; one extra read during hydration creates a batch of detached DOM and shifts the
-  // hydration keys, so it is read once through a memo.
-  const items = createMemo(() => withoutHydration(() => local.items))
+  // hydration keys, so it is read once through a memo. The panel content is part of the
+  // prerendered HTML, so it must stay in the hydration context and claim those nodes.
+  const items = createMemo(() => local.items)
   const [inner, setInner] = createSignal<string[]>(local.defaultActiveKeys ?? [])
   const active = () => local.activeKeys ?? inner()
 

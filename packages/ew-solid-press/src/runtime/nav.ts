@@ -155,7 +155,7 @@ export const buildAutoSidebar = (options: AutoSidebarOptions): SidebarItem[] => 
     // Declared groups come first in config order; undeclared ones follow sorted by id
     const ordered = [
       ...Object.keys(labels).filter(id => ids.includes(id)),
-      ...ids.filter(id => !(id in labels)).sort((a, b) => a.localeCompare(b)),
+      ...ids.filter(id => !Object.prototype.hasOwnProperty.call(labels, id)).sort((a, b) => a.localeCompare(b)),
     ]
     for (const id of ordered) {
       // 组内按条目 id 排序：中英文站顺序一致，也不受本地化标题的排序规则影响

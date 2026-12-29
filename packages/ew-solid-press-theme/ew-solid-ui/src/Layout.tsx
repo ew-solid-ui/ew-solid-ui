@@ -83,7 +83,9 @@ export const Layout = (props: DocsLayoutProps) => {
         <BackTop visibilityHeight={480} />
         {/* 只有配了 themeConfig.starPrompt 才挂载，没配的站点完全不受影响 */}
         {/* Mounted only when themeConfig.starPrompt exists; other sites are unaffected */}
-        <Show when={docs.themeConfig.starPrompt}>
+        {/* 以仓库名为 key：换配置仓库时重新挂载，计数、冷却与定时器按新仓库重建；同仓库切换语言不会重建 */}
+        {/* Keyed by repo: a repo switch remounts so count, cooldown and timers rebuild; locale switches keep state */}
+        <Show when={docs.themeConfig.starPrompt?.repo} keyed>
           <StarPrompt />
         </Show>
       </div>

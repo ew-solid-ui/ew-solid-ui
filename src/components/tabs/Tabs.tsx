@@ -5,7 +5,6 @@ import { Button } from '../button'
 import { Icon } from '../icon'
 import { useLocale } from '../../locale'
 import { cn } from '../../utils/cn'
-import { withoutHydration } from '../../utils/hydration'
 import { shouldHandleNav } from '../../utils/navigation'
 
 export interface TabItem {
@@ -75,10 +74,12 @@ export function Tabs(props: TabsProps) {
 
   // items 常写成数组字面量，读取即重建整个数组（连同里面的 JSX 标签）；
   // 多读一次会在水合阶段多建一批游离 DOM 并打乱 hydration key，这里统一读这一份。
+  // 面板内容同样输出到服务端 HTML，必须留在正常水合上下文里，不能套 withoutHydration。
   // items is usually an array literal, so every read rebuilds the whole array including its
   // JSX labels; an extra read during hydration creates detached DOM and shifts the hydration
-  // keys, so every consumer reads this single memo.
-  const items = createMemo<TabItem[]>(() => withoutHydration(() => local.items))
+  // keys, so every consumer reads this single memo. Panel content is prerendered as well and
+  // must stay in the hydration context to claim those nodes.
+  const items = createMemo<TabItem[]>(() => local.items)
 
   /**
    * 内核只需要 key / disabled / closable，label 只做存储不参与渲染，
@@ -117,7 +118,6 @@ export function Tabs(props: TabsProps) {
   onCleanup(() => core.destroy())
 
   const active = () => state().activeKey ?? ''
-  const current = () => items().find(item => item.key === active())
   const enabledKeys = () => items().filter(item => !item.disabled).map(item => item.key)
 
   /** 传入的 key 不存在或已禁用时回退到首个可用项 / Fall back to the first enabled tab when the key is missing or disabled */
@@ -271,22 +271,22 @@ export function Tabs(props: TabsProps) {
       <Show
         when={local.keepAlive}
         fallback={
-          <Show when={current()}>
+          // 默认模式不缓存面板实例：每次从 props 现读当前激活项，切走即销毁、回来重新创建
+          // Default mode keeps no panel instance: the active panel is read from props on every
+          // render, so leaving a tab disposes it and coming back mounts a fresh one
+          <For each={local.items.filter(item => item.key === active() && item.children !== undefined)}>
             {item => (
-              // 没有 children 时只渲染标签栏，不生成空面板 / Render the tab list only when no panel content is provided
-              <Show when={item().children !== undefined}>
-                <div
-                  class="ew-tabs__panel"
-                  role="tabpanel"
-                  tabindex={0}
-                  id={String(panelA11y(item().key).id)}
-                  aria-labelledby={String(panelA11y(item().key)['aria-labelledby'])}
-                >
-                  {item().children}
-                </div>
-              </Show>
+              <div
+                class="ew-tabs__panel"
+                role="tabpanel"
+                tabindex={0}
+                id={String(panelA11y(item.key).id)}
+                aria-labelledby={String(panelA11y(item.key)['aria-labelledby'])}
+              >
+                {item.children}
+              </div>
             )}
-          </Show>
+          </For>
         }
       >
         <For each={items().filter(item => item.children !== undefined)}>

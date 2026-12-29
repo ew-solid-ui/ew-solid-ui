@@ -16,10 +16,11 @@ export function Divider(props: DividerProps) {
   const vertical = () => local.direction === 'vertical'
   // label 可以是 JSX：class 判断、Show 判断与插入各读一次会在客户端水合阶段多建一份游离 DOM，
   // 多消耗 hydration key 导致后面的预渲染节点错位，这里统一读 memo 的单份。
+  // 纵向分隔线不渲染 label，此时返回 undefined，避免创建服务端没有的节点。
   // label may hold JSX; reading it for the class check, the Show condition and the insertion
   // would create detached DOM during hydration and shift the nodes that follow, so all three
-  // share one memoized instance.
-  const label = createMemo(() => local.label)
+  // share one memoized instance. Vertical dividers never render it, so they read nothing.
+  const label = createMemo(() => (vertical() ? undefined : local.label))
 
   return (
     <div

@@ -116,8 +116,10 @@ function ListItemRoot(props: ListItemProps) {
   // insertion, would create detached DOM during hydration and eat hydration keys, so they share
   // one memoized instance here.
   const children = createMemo(() => local.children)
-  const extra = createMemo(() => local.extra)
-  const actions = createMemo(() => local.actions)
+  // plain 模式只输出 children，extra / actions 不参与渲染：此时不读取，避免创建服务端没有的节点
+  // Plain mode renders children only, so extra / actions stay unread and no node is created
+  const extra = createMemo(() => (plain() ? undefined : local.extra))
+  const actions = createMemo(() => (plain() ? undefined : local.actions))
 
   return (
     <li
@@ -203,7 +205,11 @@ function ListRoot<T>(props: ListProps<T>) {
   // keep a single instance.
   const header = createMemo(() => local.header)
   const footer = createMemo(() => local.footer)
-  const empty = createMemo(() => local.empty)
+  /** 真正的空状态：不在加载中、没有数据、也没有手写 children / The real empty state: not loading, no data, no manual children */
+  const isEmpty = () => !local.loading && source().length === 0 && local.children === undefined
+  // 只有空状态分支才读取 empty，其他分支读它会在水合阶段建出服务端没有的节点
+  // Only the empty branch reads `empty`; reading it elsewhere would build nodes the server never emitted
+  const empty = createMemo(() => (isEmpty() ? local.empty : undefined))
 
   const pageItems = createMemo(() => {
     if (!local.pagination) return source()

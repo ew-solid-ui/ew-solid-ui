@@ -339,13 +339,32 @@ const headingText = (raw: string): string =>
 /**
  * 页面文件导出的标题：`.tsx` 页面没有 frontmatter，用 `export const title = '设计变量'` 声明标题。
  * `.tsx` pages have no frontmatter, so they declare their title with `export const title`.
+ * 引号内允许转义字符，结束引号按字面量规则识别，`'What\'s new'` 不会被截断。
+ * Escapes are allowed inside the literal, so `'What\'s new'` is not truncated at the quote.
  */
 const PAGE_TITLE_EXPORT =
-  /^\s*export\s+const\s+title\s*=\s*(?:'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`)/m
+  /^\s*export\s+const\s+title\s*=\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/m
+
+/** 解码字符串字面量里的转义序列 / Decode the escape sequences of a string literal */
+const decodeLiteral = (value: string): string =>
+  value.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g, (_match, escape: string) => {
+    if (escape.length > 1) return String.fromCharCode(Number.parseInt(escape.slice(1), 16))
+    switch (escape) {
+      case 'n':
+        return '\n'
+      case 't':
+        return '\t'
+      case 'r':
+        return '\r'
+      default:
+        return escape
+    }
+  })
 
 const readPageTitle = (source: string): string | undefined => {
   const match = PAGE_TITLE_EXPORT.exec(source)
-  return match ? (match[1] ?? match[2] ?? match[3]) : undefined
+  if (!match) return undefined
+  return decodeLiteral(match[1] ?? match[2] ?? match[3])
 }
 
 const indexSections = (

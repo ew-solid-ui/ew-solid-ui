@@ -179,6 +179,20 @@ describe('buildAutoSidebar', () => {
     expect(items[0].items?.[0].link).toBe('/zh/components/按钮')
   })
 
+  it('keeps a group id that collides with an object prototype key', () => {
+    const items = buildAutoSidebar({
+      routes: [...componentRoutes, component('panel', 'constructor', 'Panel')],
+      locale: 'root',
+      localeBase: '/',
+      scope: '/components/',
+      groups,
+      lang: 'en',
+    })
+
+    // constructor / toString 这类键不是配置里的分组，必须按未声明分组排进侧栏
+    expect(items.map(item => item.text)).toContain('Constructor')
+  })
+
   it('picks the label for the active language', () => {
     const items = buildAutoSidebar({
       routes: componentRoutes,
