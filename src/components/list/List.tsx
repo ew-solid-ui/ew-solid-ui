@@ -206,7 +206,7 @@ function ListRoot<T>(props: ListProps<T>) {
   const header = createMemo(() => local.header)
   const footer = createMemo(() => local.footer)
   /** 真正的空状态：不在加载中、没有数据、也没有手写 children / The real empty state: not loading, no data, no manual children */
-  const isEmpty = () => !local.loading && source().length === 0 && local.children === undefined
+  const isEmpty = () => !local.loading && source().length === 0 && !local.children
   // 只有空状态分支才读取 empty，其他分支读它会在水合阶段建出服务端没有的节点
   // Only the empty branch reads `empty`; reading it elsewhere would build nodes the server never emitted
   const empty = createMemo(() => (isEmpty() ? local.empty : undefined))
