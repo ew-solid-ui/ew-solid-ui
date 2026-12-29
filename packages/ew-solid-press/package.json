@@ -54,7 +54,7 @@
     "fixture:dev": "node bin/ew-solid-press.mjs dev --root fixtures/basic",
     "fixture:build:theme": "node bin/ew-solid-press.mjs build --root fixtures/basic --config ew-solid-press.config.theme.ts",
     "fixture:dev:theme": "node bin/ew-solid-press.mjs dev --root fixtures/basic --config ew-solid-press.config.theme.ts",
-    "test:e2e": "EW_E2E_THEME=default playwright test && EW_E2E_THEME=skins playwright test && EW_E2E_THEME=theme playwright test",
+    "test:e2e": "EW_E2E_THEME=default playwright test && EW_E2E_THEME=skins playwright test && EW_E2E_THEME=theme playwright test && EW_E2E_THEME=preview playwright test",
     "test:e2e:update": "EW_E2E_THEME=default playwright test --update-snapshots && EW_E2E_THEME=skins playwright test --update-snapshots && EW_E2E_THEME=theme playwright test --update-snapshots"
   },
   "dependencies": {
