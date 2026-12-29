@@ -47,9 +47,12 @@ export default defineConfig({
       'src/**/*.test.{ts,tsx}',
       'packages/*/src/**/*.{test,spec}.{ts,tsx}',
       'packages/*/*/src/**/*.{test,spec}.{ts,tsx}',
-      // CLI 模板（packages/cli/templates/<name>/src）也要能被收集
-      // CLI templates (packages/cli/templates/<name>/src) have to be collected too
-      'packages/*/*/*/src/**/*.{test,spec}.{ts,tsx}',
+      // CLI 模板的用例放在 templates 之外，避免被复制进生成的项目
+      // CLI template tests live outside templates so they are not copied into generated projects
+      'packages/cli/tests/**/*.{test,spec}.{ts,tsx}',
+      // 文档站的页面工具函数（资源地址拼装等）也在这里覆盖
+      // Docs site page helpers (asset URL joining, for example) are covered here too
+      'docs-press/**/*.{test,spec}.{ts,tsx}',
     ],
     setupFiles: ['./vitest.setup.ts'],
   },
