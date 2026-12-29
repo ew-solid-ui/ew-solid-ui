@@ -16,7 +16,8 @@ All notable changes to this project are documented in this file. Versions follow
 
 - `Select`: new `appendTo` prop (`HTMLElement | string | false`). `false` keeps the previous
   in-place positioning for containers that must scroll together with the dropdown;
-  `vendorOptions.appendTo` keeps working as a fallback
+  `vendorOptions.appendTo` keeps working as a fallback. Inside a Popover / Dropdown that closes on
+  outside clicks, pass `false` — a body-mounted panel counts as an outside click for that parent
 
 ### Docs
 

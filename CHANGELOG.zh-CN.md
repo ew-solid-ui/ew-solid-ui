@@ -13,7 +13,8 @@
 ### 新增
 
 - `Select` 新增 `appendTo` 属性（`HTMLElement | string | false`）。传 `false` 回到原来的就地定位，
-  用于需要浮层跟着容器一起滚动的场景；`vendorOptions.appendTo` 仍然作为兜底生效
+  用于需要浮层跟着容器一起滚动的场景；`vendorOptions.appendTo` 仍然作为兜底生效。放在 Popover /
+  Dropdown 这类点击外部即关闭的浮层里时请传 `false`，挂到 body 的面板会被父级当成外部点击
 
 ### 文档
 
