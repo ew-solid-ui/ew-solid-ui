@@ -142,6 +142,51 @@
   -webkit-line-clamp: var(--ew-typography-rows, 2);
 }
 
+/* ---------- 图标 + 文案 / Icon + label ---------- */
+
+/* 带图标时宿主是 flex 容器，省略要挪到文案上 / With an icon the host is a flex container, so truncation moves to the label */
+.ew-typography--with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ew-icon-text-gap, 6px);
+  max-width: 100%;
+  white-space: normal;
+}
+
+.ew-typography__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.ew-typography__label {
+  min-width: 0;
+}
+
+.ew-typography--with-icon.ew-typography--ellipsis {
+  overflow: visible;
+}
+
+.ew-typography--with-icon.ew-typography--ellipsis .ew-typography__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ew-typography--with-icon.ew-typography--ellipsis-multi {
+  display: inline-flex;
+  overflow: visible;
+  -webkit-box-orient: initial;
+  -webkit-line-clamp: unset;
+}
+
+.ew-typography--with-icon.ew-typography--ellipsis-multi .ew-typography__label {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--ew-typography-rows, 2);
+}
+
 /* ---------- 行内代码与高亮 / Inline code and highlight ---------- */
 
 .ew-typography__code {

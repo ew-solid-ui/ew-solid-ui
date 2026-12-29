@@ -1394,6 +1394,29 @@ function TypographySizeDemo() {
   )
 }
 
+/* ---------------- Typography icon ---------------- */
+
+function TypographyIconDemo() {
+  const t = useDocT()
+  return (
+    <div class="doc-col" style={{ 'max-width': '320px' }}>
+      <Text icon={<Icon name="check" size="sm" />}>{t('Passed', '已通过')}</Text>
+      <Text size="sm" type="secondary" icon={<Icon name="clock" size="xs" />}>
+        {t('Updated 2 minutes ago', '2 分钟前更新')}
+      </Text>
+      <Title level={4} icon={<Icon name="bulb" size="sm" />}>
+        {t('An icon inside a title', '标题里也能放图标')}
+      </Title>
+      <Text ellipsis icon={<Icon name="folder" size="sm" />}>
+        {t(
+          'A long label truncates while the icon stays put long enough to be clipped',
+          '文案很长时会省略，图标不会被文字挤掉，这里故意写长一点看效果',
+        )}
+      </Text>
+    </div>
+  )
+}
+
 /* ---------------- IconText ---------------- */
 
 function IconTextDemo() {
@@ -1626,6 +1649,27 @@ const types = ['default', 'secondary', 'success', 'warning', 'danger'] as const
 <Text size="sm" type="secondary">sm: helper text</Text>
 <Text size="xs" type="secondary">xs: captions</Text>`,
       },
+      {
+        title: { zh: '带图标', en: 'With an icon' },
+        since: '0.0.14-beta.10',
+        desc: {
+          zh: 'icon 与文案垂直居中并留出固定间距（--ew-icon-text-gap，默认 6px），图标自动 aria-hidden；与 ellipsis 一起用时优先截断文案，图标不收缩。与 IconText 的区别：icon 附带 Typography 的字号与语义色，IconText 只是布局原语，适合放进 Button / Tag / Tab 的标签里。',
+          en: 'icon sits vertically centred with the label and keeps a fixed gap (--ew-icon-text-gap, 6px by default); it is aria-hidden automatically. Combined with ellipsis the label truncates first while the icon never shrinks. Compared with IconText: icon carries Typography font sizes and semantic colours, while IconText is a pure layout atom for labels inside Button / Tag / Tab.',
+        },
+        demo: () => <TypographyIconDemo />,
+        code: `import { Icon, Text, Title } from 'ew-solid-ui'
+
+<Text icon={<Icon name="check" size="sm" />}>Passed</Text>
+<Text size="sm" type="secondary" icon={<Icon name="clock" size="xs" />}>
+  Updated 2 minutes ago
+</Text>
+<Title level={4} icon={<Icon name="bulb" size="sm" />}>An icon inside a title</Title>
+
+{/* 超长时优先截断文案，图标不收缩 / The label truncates first, the icon never shrinks */}
+<Text ellipsis icon={<Icon name="folder" size="sm" />}>
+  A very long label that ends with an ellipsis
+</Text>`,
+      },
     ],
     props: [
       { name: 'type', type: "'default' | 'secondary' | 'success' | 'warning' | 'danger'", desc: { zh: '语义色', en: 'Semantic color' } },
@@ -1633,6 +1677,7 @@ const types = ['default', 'secondary', 'success', 'warning', 'danger'] as const
       { name: 'strong / italic / underline / delete', type: 'boolean', desc: { zh: '文字强调样式', en: 'Emphasis styles' } },
       { name: 'code / mark', type: 'boolean', desc: { zh: '行内代码 / 高亮', en: 'Inline code / mark' } },
       { name: 'ellipsis', type: 'boolean | { rows?: number }', desc: { zh: '单行或多行省略', en: 'Single or multi-line ellipsis' } },
+      { name: 'icon', type: 'JSX.Element', desc: { zh: '前置图标：装饰性（自动 aria-hidden）、垂直居中、固定间距；与 ellipsis 同用时优先截断文案（0.0.14-beta.10 新增）', en: 'Leading icon: decorative (auto aria-hidden), vertically centred with a fixed gap; with ellipsis the label truncates first (added in 0.0.14-beta.10)' } },
       { name: 'copyable', type: 'boolean', desc: { zh: '追加复制按钮（纯文本生效）', en: 'Append copy button (text only)' } },
       { name: 'level', type: '1 | 2 | 3 | 4 | 5', default: '1', desc: { zh: 'Title 级别', en: 'Title level' } },
       { name: 'href / target / rel', type: 'string', desc: { zh: 'Link 链接属性', en: 'Link attributes' } },
@@ -1646,8 +1691,8 @@ const types = ['default', 'secondary', 'success', 'warning', 'danger'] as const
     group: 'basic',
     name: { zh: 'IconText 图标文字', en: 'IconText' },
     desc: {
-      zh: '图标 + 文字的对齐原语：一行内垂直居中、固定间距，图标对读屏隐藏；size 走 --ew-font-size-* 令牌，as 可换语义标签。',
-      en: 'Icon + text alignment atom: one line, vertically centred, fixed gap, with the icon hidden from screen readers; size uses the --ew-font-size-* tokens and as swaps the semantic tag.',
+      zh: '图标 + 文字的对齐原语：一行内垂直居中、固定间距，图标对读屏隐藏；size 走 --ew-font-size-* 令牌，as 可换语义标签。正文与标题需要图标时优先用 Text / Title 的 icon 属性；IconText 适合放进 Button / Tag / Tab 的标签等不属于 Typography 的场景。',
+      en: 'Icon + text alignment atom: one line, vertically centred, fixed gap, with the icon hidden from screen readers; size uses the --ew-font-size-* tokens and as swaps the semantic tag. For body text and headings prefer the icon prop on Text / Title; IconText suits labels inside Button / Tag / Tab.',
     },
     badge: { zh: '0.0.13 新增', en: 'Added in 0.0.13' },
     demo: () => <IconTextDemo />,
