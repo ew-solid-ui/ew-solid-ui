@@ -295,9 +295,11 @@ export function Select(props: SelectProps) {
       size: toRawSize(local.size),
       prefix: UI_PREFIX,
       className: local.class,
-      // 与旧实现保持一致：不额外引入清空按钮与长文本 tooltip / Match the previous implementation: no clear button or long-text tooltip
-      clearable: false,
-      tooltip: false,
+      // 清空按钮默认不引入；长文本 tooltip 默认开启，只在内容被截断时出现，可由 vendorOptions 覆盖
+      // No clear button by default; the long-text tooltip is on and only appears when the text is truncated,
+      // and both can be overridden through vendorOptions
+      clearable: local.vendorOptions?.clearable ?? false,
+      tooltip: local.vendorOptions?.tooltip ?? true,
       filterable: local.filterable ?? false,
       remote: local.remote ?? false,
       searchDelay: local.searchDelay,
@@ -384,9 +386,9 @@ export function Select(props: SelectProps) {
             disabled: local.disabled ?? false,
             size: toRawSize(local.size),
             className: local.class,
-            // 与运行时保持一致：不引入清空按钮与 tooltip / Keep parity with runtime: no clear button or tooltip
-            clearable: false,
-            tooltip: false,
+            // 与运行时保持一致：默认不带清空按钮，长文本 tooltip 默认开启 / Keep parity with runtime: no clear button by default, long-text tooltip on
+            clearable: local.vendorOptions?.clearable ?? false,
+            tooltip: local.vendorOptions?.tooltip ?? true,
             emptyText: local.emptyText ?? t.select.empty,
             noMatchText: local.noMatchText ?? t.select.noMatch,
             loading: local.loading ?? false,

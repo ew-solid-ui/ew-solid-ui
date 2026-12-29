@@ -12,10 +12,20 @@
   display: contents;
 }
 
+/*
+ * 选项与触发器共用的文本容器：必须是块级并允许收缩，`text-overflow: ellipsis` 才会生效。
+ * 之前是 inline-flex，vendor 的 `--rich` 选项又用 flex + clip，超长文案只会被硬裁掉。
+ * Label container shared by options and the trigger: it must be block-level and shrinkable for
+ * `text-overflow: ellipsis` to apply. It used to be inline-flex while the vendor's `--rich` option
+ * used flex + clip, so long labels were hard-clipped instead of ellipsized.
+ */
 .ew-select__label-content {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ewcp-select {

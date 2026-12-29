@@ -1042,6 +1042,11 @@ pre {
   gap: 12px;
 }
 
+/* Select 长选项截断 + 悬停提示示例 / Select long-option truncation and hover tooltip demo */
+.doc-select-narrow .ewcp-select {
+  width: 220px;
+}
+
 /* Dropdown 虚拟触发示例的右键区域 */
 .doc-dropdown-virtual {
   display: flex;
