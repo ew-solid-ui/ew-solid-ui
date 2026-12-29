@@ -79,6 +79,25 @@ describe('Select', () => {
     expect(getByRole('combobox').textContent).toContain('公开')
   })
 
+  it('clearable 时点击清空会同步表单值与回调', () => {
+    const form = createForm<{ host: string }>({ initialValues: { host: 'login' } })
+    const onSelect = vi.fn()
+    const { container } = render(() => (
+      <Form form={form}>
+        <FormItem name="host" label="主机">
+          <Select options={OPTIONS} vendorOptions={{ clearable: true }} onSelect={onSelect} />
+        </FormItem>
+      </Form>
+    ))
+
+    const clear = container.querySelector('.ewcp-select__clear') as HTMLElement
+    expect(clear).toBeTruthy()
+    fireEvent.click(clear)
+
+    expect(onSelect).toHaveBeenCalledWith('')
+    expect(form.values().host).toBe('')
+  })
+
   it('无选中值时展示占位文案', () => {
     const { getByRole, getByText } = render(() => (
       <Select value="" options={OPTIONS} placeholder="请选择可见范围" onSelect={() => {}} />

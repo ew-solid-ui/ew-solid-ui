@@ -319,6 +319,15 @@ export function Select(props: SelectProps) {
         // onChange 是 onSelect 的命名别名，两者同步触发 / onChange is the naming alias of onSelect and fires together with it
         local.onChange?.(String(next))
       },
+      // vendor 的清空只回调 onClear，受控值与表单值都要在这里回写，否则清空后表单还留着旧值
+      // The vendor's clear only calls onClear, so the controlled value and the form value are written back here,
+      // otherwise the form keeps the stale value after clearing
+      onClear: () => {
+        bound()?.onInput('')
+        local.onSelect?.('')
+        local.onChange?.('')
+        local.vendorOptions?.onClear?.()
+      },
     } satisfies SelectOptions)
     instance.mount(hostEl)
     lastDisabled = local.disabled ?? false

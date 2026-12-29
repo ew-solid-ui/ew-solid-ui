@@ -4460,16 +4460,23 @@ const form = createForm({ initialValues: { host: '', visibility: '' } })
         demo: () => <SelectTruncateDemo />,
         code: `import { Select } from 'ew-solid-ui'
 
-/* 触发器定宽后，超长选项自动省略并在悬停时给出完整文案
-   With a fixed-width trigger, long options ellipsize and reveal the full text on hover */
-<Select
-  options={[
-    { label: 'ew-snack-convenient-production', value: 'snack' },
-    { label: 'ew-solid-ui-docs-preview', value: 'solid' },
-  ]}
-  value={value()}
-  onSelect={setValue}
-/>`,
+/* 触发器定宽后，超长选项自动省略并在悬停时给出完整文案。
+   .ew-select-host 是 display: contents，宽度要写给内层 .ewcp-select。
+   With a fixed-width trigger, long options ellipsize and reveal the full text on hover.
+   .ew-select-host is display: contents, so the width goes on the inner .ewcp-select. */
+<div class="narrow-select">
+  <Select
+    options={[
+      { label: 'ew-snack-convenient-production', value: 'snack' },
+      { label: 'ew-solid-ui-docs-preview', value: 'solid' },
+    ]}
+    value={value()}
+    onSelect={setValue}
+  />
+</div>
+
+/* CSS */
+.narrow-select .ewcp-select { width: 220px; }`,
       },
       {
         title: { zh: '尺寸与占满', en: 'Sizes and full width' },
