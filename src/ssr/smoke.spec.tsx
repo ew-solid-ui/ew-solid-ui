@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { renderToString } from 'solid-js/web'
 import { Button } from '../components/button'
 import { Checkbox } from '../components/checkbox'
+import { Collapse } from '../components/collapse'
 import { InputField } from '../components/field'
 import { List } from '../components/list'
 import { NumberInput } from '../components/number-input'
 import { Select } from '../components/select'
+import { Tabs } from '../components/tabs'
 import { DataTable } from '../components/table'
 import { useStorage } from '../headless'
 
@@ -54,6 +56,27 @@ describe('SSR 冒烟', () => {
     expect(html).toContain('ewcp-input-number')
     expect(html).toContain('value="12"')
     expect(html).not.toContain('class="ew-button')
+  })
+
+  it('面板类组件的面板内容进入预渲染输出，客户端才能接管同一节点', () => {
+    const html = renderToString(() => (
+      <div>
+        <Collapse
+          items={[{ key: 'a', label: '面板标题', children: <input value="collapse" /> }]}
+          defaultActiveKeys={['a']}
+        />
+        <Tabs items={[{ key: 'a', label: '标签一', children: <input value="tab" /> }]} />
+        <List dataSource={[]} empty={<span>空状态文案</span>} />
+      </div>
+    ))
+
+    // 面板内容必须已在服务端 HTML 中：水合时才能接管同一节点，输入值也不会丢
+    // The panel content has to exist in the server HTML so hydration can claim the same nodes
+    expect(html).toContain('value="collapse"')
+    expect(html).toContain('value="tab"')
+    expect(html).toContain('class="ew-collapse__panel"')
+    expect(html).toContain('role="tabpanel"')
+    expect(html).toContain('空状态文案')
   })
 
   it('headless useStorage 在服务端回落初始值', () => {
