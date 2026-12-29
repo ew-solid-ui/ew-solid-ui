@@ -3,6 +3,24 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.9] - 2026-12-29
+
+### 修复
+
+- `Select`：表单状态刷新不再重建选项节点。同步 effect 此前无条件调用 `setLoading()`，而它内部会重建
+  全部选项节点，放在带 `name` 的 `FormItem` 里时节点正好在 pointerdown 与 pointerup 之间被替换，
+  浏览器不再派发 `click`，表现为展开与选中都要点两次；`filterable` 下看起来就是「选完值被清空」。
+  现在 placeholder 与 loading 只在真正变化时下发
+- `Select`：超长选项改为省略号而不是被硬裁（`.ew-select__label-content` 改为块级 + `text-overflow:
+  ellipsis`），并默认开启内置 tooltip，悬停被截断的选项或触发器里的选中值都能看到完整文案
+- `Select`：`vendorOptions.clearable` / `vendorOptions.tooltip` 不再被硬写默认值覆盖，调用方可以关闭
+  tooltip 或重新启用清空按钮
+- `Select`：通过清空按钮清空后，会把空值写回表单并触发 `onSelect` / `onChange`
+
+### 文档
+
+- `Select` 新增「放进 FormItem 自动绑定」与「长选项省略与悬停提示」示例（带 `0.0.14-beta.9` 角标）
+
 ## [0.0.14-beta.8] - 2026-12-29
 
 ### 修复
