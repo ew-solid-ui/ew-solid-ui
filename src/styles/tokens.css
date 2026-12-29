@@ -151,4 +151,7 @@
   --ew-z-popover: 900;
   --ew-z-modal: 1000;
   --ew-z-toast: 1100;
+  /* 悬停提示要浮在传送浮层之上：vendor 把传送到 body 的下拉固定在 3000
+     Tooltips stay above portalled layers: the vendor pins body-portalled dropdowns at 3000 */
+  --ew-z-tooltip: 3100;
 }

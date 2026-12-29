@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.13] - 2026-12-29
+
+### Fixed
+
+- `Tooltip`: the tooltip layer now uses its own `--ew-z-tooltip` token (3100) instead of reusing
+  `--ew-z-toast` (1100). Since 0.0.14-beta.11 portalled the `Select` dropdown to body with a fixed
+  `z-index: 3000` from the vendor, the full-text hint of a truncated option was covered by the panel
+
 ## [0.0.14-beta.12] - 2026-12-29
 
 ### Fixed

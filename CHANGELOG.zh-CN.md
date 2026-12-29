@@ -3,6 +3,13 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.13] - 2026-12-29
+
+### 修复
+
+- `Tooltip`：提示层改为独立令牌 `--ew-z-tooltip`（3100），不再复用 `--ew-z-toast`（1100）。0.0.14-beta.11
+  把 Select 浮层默认传送到 body 后，vendor 给它固定了 `z-index: 3000`，导致选项的完整文案提示被下拉面板盖住
+
 ## [0.0.14-beta.12] - 2026-12-29
 
 ### 修复
