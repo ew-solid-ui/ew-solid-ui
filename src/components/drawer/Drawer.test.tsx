@@ -49,7 +49,9 @@ describe('Drawer', () => {
       </Drawer>
     ))
 
-    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
+    const overlay = screen.getByRole('dialog').parentElement as HTMLElement
+    fireEvent.pointerDown(overlay)
+    fireEvent.click(overlay)
     expect(onClose).not.toHaveBeenCalled()
     first.unmount()
 
@@ -59,8 +61,24 @@ describe('Drawer', () => {
         <p>抽屉内容</p>
       </Drawer>
     ))
-    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
+    const overlay2 = screen.getByRole('dialog').parentElement as HTMLElement
+    fireEvent.pointerDown(overlay2)
+    fireEvent.click(overlay2)
     expect(onClose2).toHaveBeenCalledTimes(1)
+  })
+
+  it('抽屉内按下、遮罩上松开时不关闭', () => {
+    const onClose = vi.fn()
+    render(() => (
+      <Drawer open title="抽屉标题" onClose={onClose}>
+        <p>抽屉内容</p>
+      </Drawer>
+    ))
+
+    const dialog = screen.getByRole('dialog')
+    fireEvent.pointerDown(dialog)
+    fireEvent.click(dialog.parentElement as HTMLElement)
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('title 支持节点：图标与富文本一起渲染，并作为抽屉名称', () => {

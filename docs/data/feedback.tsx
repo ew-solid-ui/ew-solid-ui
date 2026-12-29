@@ -212,6 +212,48 @@ function ModalTitleNodeDemo() {
   )
 }
 
+function ModalMaskPressDemo() {
+  const t = useDocT()
+  const [open, setOpen] = createSignal(false)
+  const [value, setValue] = createSignal('')
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{t('Mask press check', '遮罩按下判断')}</Button>
+      <Modal
+        open={open()}
+        title={t('Drag from the input onto the mask', '从输入框拖到遮罩上')}
+        onClose={() => setOpen(false)}
+        footer={
+          <>
+            <Button onClick={() => setOpen(false)}>{t('Cancel', '取消')}</Button>
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              {t('Save', '保存')}
+            </Button>
+          </>
+        }
+      >
+        <div class="doc-col">
+          <InputField
+            label={t('Start a drag selection here', '在这里开始拖选')}
+            placeholder={t(
+              'Hold the mouse down, drag onto the mask, then release',
+              '按住鼠标左键，拖到遮罩上再松开',
+            )}
+            value={value()}
+            onInput={next => setValue(next)}
+          />
+          <Text type="secondary">
+            {t(
+              'Pressing inside the dialog and releasing on the mask keeps it open; only a press that starts and ends on the mask closes it.',
+              '在弹窗内按下、拖到遮罩上松开不再会关闭弹窗；只有按下与松开都落在遮罩上才关闭。',
+            )}
+          </Text>
+        </div>
+      </Modal>
+    </>
+  )
+}
+
 function ConfirmDemo() {
   const t = useDocT()
   const askConfirm = async () => {
@@ -2284,13 +2326,29 @@ const [size, setSize] = createSignal<'sm' | 'md' | 'lg'>('sm')
   …
 </Modal>`,
       },
+      {
+        title: { zh: '遮罩按下判断', en: 'Press must start on the mask' },
+        since: '0.0.14-beta.8',
+        desc: {
+          zh: '关闭要求按下起点也在遮罩上：在弹窗内按下、拖到遮罩上松开不会再误关，选中文字或拖动输入内容时更安全。',
+          en: 'Closing now requires the pointerdown to start on the mask too, so dragging out of the dialog while selecting text no longer closes it by accident.',
+        },
+        demo: () => <ModalMaskPressDemo />,
+        code: `import { Modal } from 'ew-solid-ui'
+
+/* 在输入框内按住鼠标，拖到遮罩上松开：弹窗保持打开
+   Hold the mouse inside the input, drag onto the mask, release: the dialog stays open */
+<Modal open={open()} title="Drag onto the mask" onClose={() => setOpen(false)}>
+  <InputField label="Start a drag selection here" />
+</Modal>`,
+      },
     ],
     props: [
       { name: 'open', type: 'boolean', desc: { zh: '是否显示', en: 'Visibility' } },
       { name: 'title', type: 'string | JSX.Element', desc: { zh: '标题，支持节点（0.0.13 起）', en: 'Title; accepts a node since 0.0.13' } },
       { name: 'onClose', type: '() => void', desc: { zh: '关闭回调', en: 'Close handler' } },
       { name: 'footer', type: 'JSX.Element', desc: { zh: '底部内容', en: 'Footer content' } },
-      { name: 'closeOnMask', type: 'boolean', default: 'true', desc: { zh: '点击遮罩关闭', en: 'Close on mask click' } },
+      { name: 'closeOnMask', type: 'boolean', default: 'true', desc: { zh: '点击遮罩关闭，要求按下起点也在遮罩上（0.0.14-beta.8 起）', en: 'Close on mask click; the press must also start on the mask (since 0.0.14-beta.8)' } },
       { name: 'closeOnEsc', type: 'boolean', default: 'true', desc: { zh: 'Esc 关闭', en: 'Close on Esc' } },
       { name: 'wide', type: 'boolean', default: 'false', desc: { zh: '宽版弹窗', en: 'Wide layout' } },
     ],
