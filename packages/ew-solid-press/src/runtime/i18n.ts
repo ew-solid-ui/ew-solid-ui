@@ -16,6 +16,8 @@ export type DocsMessageKey =
   | 'links'
   | 'copy'
   | 'copied'
+  | 'expandCode'
+  | 'collapseCode'
 
 const en: Record<DocsMessageKey, string> = {
   search: 'Search',
@@ -35,6 +37,8 @@ const en: Record<DocsMessageKey, string> = {
   links: 'Links',
   copy: 'Copy',
   copied: 'Copied',
+  expandCode: 'Expand all',
+  collapseCode: 'Collapse all',
 }
 
 const zh: Record<DocsMessageKey, string> = {
@@ -55,6 +59,8 @@ const zh: Record<DocsMessageKey, string> = {
   links: '友情链接',
   copy: '复制',
   copied: '已复制',
+  expandCode: '全部展开',
+  collapseCode: '全部收起',
 }
 
 export type Translate = (key: DocsMessageKey) => string

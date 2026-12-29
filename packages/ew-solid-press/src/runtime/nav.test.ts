@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RouteRecord, ThemeConfig } from '../types'
-import { resolvePrevNext } from './nav'
+import { buildAutoSidebar, matchSidebarKey, resolvePrevNext } from './nav'
 
 const route = (path: string, locale = 'root'): RouteRecord => ({
   path,
@@ -112,5 +112,146 @@ describe('resolvePrevNext', () => {
     const result = resolvePrevNext(config, routes, routes[2], '/')
     expect(result.prev?.path).toBe('/guide/configuration')
     expect(result.next?.path).toBe('/guide/plugins')
+  })
+})
+
+describe('matchSidebarKey', () => {
+  const sidebar = { '/guide/': 'auto', '/components/': 'auto', '/blog': 'auto' } as const
+
+  it('matches the longest prefix and ignores trailing slashes', () => {
+    expect(matchSidebarKey(sidebar, '/components')).toBe('/components/')
+    expect(matchSidebarKey(sidebar, '/components/button')).toBe('/components/')
+    expect(matchSidebarKey(sidebar, '/blog')).toBe('/blog')
+    expect(matchSidebarKey(sidebar, '/blog/post-1')).toBe('/blog')
+  })
+
+  it('does not match sibling paths or unconfigured routes', () => {
+    expect(matchSidebarKey(sidebar, '/guidebook')).toBeUndefined()
+    expect(matchSidebarKey(sidebar, '/chat')).toBeUndefined()
+  })
+})
+
+describe('buildAutoSidebar', () => {
+  const component = (
+    id: string,
+    group: string,
+    title: string,
+    locale = 'root',
+    base = '',
+  ): RouteRecord => ({
+    path: `${base}/components/${id}`,
+    locale,
+    layout: 'component',
+    file: `/data.tsx`,
+    id,
+    group,
+    title,
+  })
+
+  const componentRoutes: RouteRecord[] = [
+    component('button', 'basic', 'Button'),
+    component('affix', 'basic', 'Affix'),
+    component('card', 'data', 'Card'),
+    component('alert', 'feedback', 'Alert'),
+    component('按钮', 'basic', '按钮', 'zh', '/zh'),
+    component('卡片', 'data', '卡片', 'zh', '/zh'),
+    component('提示条', 'feedback', '提示条', 'zh', '/zh'),
+  ]
+
+  const groups = {
+    basic: { zh: '基础', en: 'Basic' },
+    data: { zh: '数据展示', en: 'Data' },
+  }
+
+  it('folds component pages into sub-categories with localized labels', () => {
+    const items = buildAutoSidebar({
+      routes: componentRoutes,
+      locale: 'zh',
+      localeBase: '/zh/',
+      scope: '/components/',
+      groups,
+      lang: 'zh-CN',
+    })
+
+    // 未声明的分组排在后面，按 id 排序；组内按标题排序
+    expect(items.map(item => item.text)).toEqual(['基础', '数据展示', 'Feedback'])
+    expect(items[0].items?.map(item => item.text)).toEqual(['按钮'])
+    expect(items[0].items?.[0].link).toBe('/zh/components/按钮')
+  })
+
+  it('keeps a group id that collides with an object prototype key', () => {
+    const items = buildAutoSidebar({
+      routes: [...componentRoutes, component('panel', 'constructor', 'Panel')],
+      locale: 'root',
+      localeBase: '/',
+      scope: '/components/',
+      groups,
+      lang: 'en',
+    })
+
+    // constructor / toString 这类键不是配置里的分组，必须按未声明分组排进侧栏
+    expect(items.map(item => item.text)).toContain('Constructor')
+  })
+
+  it('picks the label for the active language', () => {
+    const items = buildAutoSidebar({
+      routes: componentRoutes,
+      locale: 'root',
+      localeBase: '/',
+      scope: '/components/',
+      groups,
+      lang: 'en',
+    })
+
+    expect(items.map(item => item.text)).toEqual(['Basic', 'Data', 'Feedback'])
+    expect(items[0].items?.map(item => item.text)).toEqual(['Affix', 'Button'])
+  })
+
+  it('keeps doc chapters grouped by their first path segment', () => {
+    const items = buildAutoSidebar({
+      routes: [route('/guide/getting-started'), route('/guide/plugins')],
+      locale: 'root',
+      localeBase: '/',
+      scope: '/guide/',
+    })
+
+    expect(items).toEqual([
+      {
+        text: 'Guide',
+        items: [
+          { text: 'Guide', link: '/guide/getting-started' },
+          { text: 'Guide', link: '/guide/plugins' },
+        ],
+      },
+    ])
+  })
+
+  it('ignores routes outside the scope', () => {
+    const items = buildAutoSidebar({
+      routes: componentRoutes,
+      locale: 'root',
+      localeBase: '/',
+      scope: '/guide/',
+      groups,
+    })
+
+    expect(items).toEqual([])
+  })
+
+  it('does not list the scope index page inside its own sidebar', () => {
+    const items = buildAutoSidebar({
+      routes: [
+        { path: '/components', locale: 'root', layout: 'page', file: '/content/en/components.tsx', title: 'Components' },
+        ...componentRoutes,
+      ],
+      locale: 'root',
+      localeBase: '/',
+      scope: '/components/',
+      groups,
+      lang: 'en',
+    })
+
+    expect(items.map(item => item.text)).toEqual(['Basic', 'Data', 'Feedback'])
+    expect(items.flatMap(item => item.items ?? []).some(item => item.link === '/components')).toBe(false)
   })
 })

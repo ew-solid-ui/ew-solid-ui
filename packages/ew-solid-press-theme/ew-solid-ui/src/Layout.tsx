@@ -7,6 +7,7 @@ import { Nav } from './Nav'
 import { Sidebar } from './Sidebar'
 import { Aside, Footer } from './Aside'
 import { Search } from './Search'
+import { StarPrompt } from './StarPrompt'
 
 /** 主题持久化的存储键，与同域下其它站点隔离 / Theme storage key, namespaced against other sites on the same origin */
 const THEME_STORAGE_KEY = 'ew-solid-press-docs'
@@ -80,6 +81,13 @@ export const Layout = (props: DocsLayoutProps) => {
         <MobileMenu open={menuOpen()} showSidebar={hasSidebar()} onClose={closeMenu} />
         <Search open={props.searchOpen} onClose={props.onCloseSearch} />
         <BackTop visibilityHeight={480} />
+        {/* 只有配了 themeConfig.starPrompt 才挂载，没配的站点完全不受影响 */}
+        {/* Mounted only when themeConfig.starPrompt exists; other sites are unaffected */}
+        {/* 以仓库名为 key：换配置仓库时重新挂载，计数、冷却与定时器按新仓库重建；同仓库切换语言不会重建 */}
+        {/* Keyed by repo: a repo switch remounts so count, cooldown and timers rebuild; locale switches keep state */}
+        <Show when={docs.themeConfig.starPrompt?.repo} keyed>
+          <StarPrompt />
+        </Show>
       </div>
     </ThemeProvider>
   )

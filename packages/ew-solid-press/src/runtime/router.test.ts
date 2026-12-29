@@ -26,7 +26,7 @@ const config = {
     sidebar: { '/guide/': [{ text: 'Guide', items: [] }] },
     footer: { message: 'MIT' },
   },
-  componentDocs: { routePrefix: '/components/', propsTable: true, versionBadge: true },
+  componentDocs: { routePrefix: '/components/', propsTable: true, versionBadge: true, groups: {} },
   redirects: {},
 } satisfies RuntimeConfig
 

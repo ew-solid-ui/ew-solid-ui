@@ -1,4 +1,4 @@
-import { Show, splitProps, type JSX } from 'solid-js'
+import { Show, createMemo, splitProps, type JSX } from 'solid-js'
 import { Skeleton } from '../skeleton'
 import { cn } from '../../utils/cn'
 
@@ -47,7 +47,14 @@ export function Card(props: CardProps) {
     'children',
   ])
 
-  const hasHeader = () => local.title !== undefined || local.extra !== undefined
+  const hasHeader = () => title() !== undefined || extra() !== undefined
+  // JSX prop 读取即新建组件实例：Show 判断与插入各读一次会在水合阶段多建一份游离 DOM、多消耗 hydration key
+  // JSX props instantiate on every read; checking one in Show and inserting it separately
+  // creates a detached copy during hydration and consumes an extra hydration key
+  const title = createMemo(() => local.title)
+  const extra = createMemo(() => local.extra)
+  const cover = createMemo(() => local.cover)
+  const actions = createMemo(() => local.actions)
 
   return (
     <div
@@ -61,14 +68,14 @@ export function Card(props: CardProps) {
       )}
       style={local.style}
     >
-      <Show when={local.cover}>
-        <div class="ew-card__cover">{local.cover}</div>
+      <Show when={cover()}>
+        <div class="ew-card__cover">{cover()}</div>
       </Show>
       <Show when={hasHeader()}>
         <div class="ew-card__header">
-          <div class="ew-card__title">{local.title}</div>
-          <Show when={local.extra}>
-            <div class="ew-card__extra">{local.extra}</div>
+          <div class="ew-card__title">{title()}</div>
+          <Show when={extra()}>
+            <div class="ew-card__extra">{extra()}</div>
           </Show>
         </div>
       </Show>
@@ -77,8 +84,8 @@ export function Card(props: CardProps) {
           <Skeleton rows={3} />
         </Show>
       </div>
-      <Show when={local.actions}>
-        <div class="ew-card__actions">{local.actions}</div>
+      <Show when={actions()}>
+        <div class="ew-card__actions">{actions()}</div>
       </Show>
     </div>
   )

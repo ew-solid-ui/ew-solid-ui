@@ -16,13 +16,22 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const examplesDir = join(root, 'use-examples')
 const imagesDir = join(examplesDir, 'images')
 const publicImagesDir = join(root, 'docs/public/use-examples/images')
+// press 站点自己带静态目录，同样要从源图片同步，否则新封面在 press 上 404
+// The press site has its own static dir: sync the same source images so new covers are served.
+const pressImagesDir = join(root, 'docs-press/public/use-examples/images')
 const outFile = join(root, 'docs/data/use-examples.generated.ts')
 const checkOnly = process.argv.includes('--check')
 
 const errors = []
 const fail = (file, message) => errors.push(`${file}: ${message}`)
+/** 属性值会写进双引号包围的 HTML，引号必须转义，否则案例文本能注入事件处理器 / Attribute values land inside double quotes, so quotes have to be escaped */
 const escapeHtml = value =>
-  String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 
 /** 允许 images/foo.png、./images/foo.png、/images/foo.png，统一落到 use-examples/images/ 下 */
 const isLocalImage = value => /^\.?\/?images\//.test(String(value))
@@ -170,11 +179,14 @@ if (errors.length) {
 }
 
 // 图片随文档站一起发布：use-examples/images → docs/public/use-examples/images
-// 生成产物不提交，构建时重新复制 / Generated copy, recreated on every build.
+// 以及 press 站点的 docs-press/public/use-examples/images
+// 生成产物不提交，构建时重新复制 / Generated copies, recreated on every build.
 if (!checkOnly && existsSync(imagesDir)) {
-  rmSync(publicImagesDir, { recursive: true, force: true })
-  mkdirSync(dirname(publicImagesDir), { recursive: true })
-  cpSync(imagesDir, publicImagesDir, { recursive: true })
+  for (const target of [publicImagesDir, pressImagesDir]) {
+    rmSync(target, { recursive: true, force: true })
+    mkdirSync(dirname(target), { recursive: true })
+    cpSync(imagesDir, target, { recursive: true })
+  }
 }
 
 const output = `/* eslint-disable */

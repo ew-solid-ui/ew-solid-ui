@@ -50,6 +50,16 @@ describe('List', () => {
     expect(container.querySelectorAll('.ew-list__item')).toHaveLength(0)
   })
 
+  it('children 为假值时仍展示自定义空状态', () => {
+    const { getByText } = render(() => (
+      <List dataSource={[]} empty="没有匹配结果">
+        {false}
+      </List>
+    ))
+
+    expect(getByText('没有匹配结果')).toBeTruthy()
+  })
+
   it('virtual 只渲染窗口内条目，滚动后窗口跟随', async () => {
     const many = Array.from({ length: 100 }, (_, index) => `行 ${index}`)
     const { container, getByText, queryByText } = render(() => (

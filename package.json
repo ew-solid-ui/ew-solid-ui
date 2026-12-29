@@ -145,8 +145,8 @@
     "release:plan": "node scripts/plan-release-tags.mjs --dry-run",
     "build:video-player": "pnpm --filter ew-video-player-pro build",
     "build:audio-player": "pnpm --filter ew-audio-player build",
-    "press:dev": "node packages/ew-solid-press/bin/ew-solid-press.mjs dev --root docs-press",
-    "press:build": "node packages/ew-solid-press/bin/ew-solid-press.mjs build --root docs-press",
+    "press:dev": "node scripts/build-use-examples.mjs && node packages/ew-solid-press/bin/ew-solid-press.mjs dev --root docs-press",
+    "press:build": "node scripts/build-use-examples.mjs && node packages/ew-solid-press/bin/ew-solid-press.mjs build --root docs-press",
     "press:typecheck": "tsc -p docs-press --noEmit"
   },
   "peerDependencies": {

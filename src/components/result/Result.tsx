@@ -1,4 +1,4 @@
-import { Show, splitProps, type JSX } from 'solid-js'
+import { Show, createMemo, splitProps, type JSX } from 'solid-js'
 import { Icon, type IconName } from '../icon'
 import { cn } from '../../utils/cn'
 
@@ -37,11 +37,19 @@ export function Result(props: ResultProps) {
   ])
   const status = () => local.status ?? 'info'
   const iconName = () => STATUS_ICONS[status()]
+  // 这几个都是 JSX prop：Show 判断与插入各读一次会在水合阶段多建一份游离 DOM、多消耗 hydration key
+  // These are all JSX props: reading one for the Show condition and again for the insertion
+  // creates a detached copy during hydration and consumes an extra hydration key
+  const icon = createMemo(() => local.icon)
+  const title = createMemo(() => local.title)
+  const subTitle = createMemo(() => local.subTitle)
+  const extra = createMemo(() => local.extra)
+  const children = createMemo(() => local.children)
 
   return (
     <div class={cn('ew-result', `ew-result--${status()}`, local.class)}>
       <Show
-        when={local.icon}
+        when={icon()}
         fallback={
           <Show
             when={iconName()}
@@ -55,19 +63,19 @@ export function Result(props: ResultProps) {
           </Show>
         }
       >
-        <div class="ew-result__icon">{local.icon}</div>
+        <div class="ew-result__icon">{icon()}</div>
       </Show>
-      <Show when={local.title}>
-        <div class="ew-result__title">{local.title}</div>
+      <Show when={title()}>
+        <div class="ew-result__title">{title()}</div>
       </Show>
-      <Show when={local.subTitle}>
-        <div class="ew-result__subtitle">{local.subTitle}</div>
+      <Show when={subTitle()}>
+        <div class="ew-result__subtitle">{subTitle()}</div>
       </Show>
-      <Show when={local.extra}>
-        <div class="ew-result__extra">{local.extra}</div>
+      <Show when={extra()}>
+        <div class="ew-result__extra">{extra()}</div>
       </Show>
-      <Show when={local.children}>
-        <div class="ew-result__content">{local.children}</div>
+      <Show when={children()}>
+        <div class="ew-result__content">{children()}</div>
       </Show>
     </div>
   )

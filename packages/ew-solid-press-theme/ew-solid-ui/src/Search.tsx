@@ -13,22 +13,36 @@ import { createSearchEngine, createSnippet } from 'ew-solid-press/runtime/search
 export const Search = (props: { open: boolean; onClose: () => void }) => {
   const docs = useDocs()
   const [query, setQuery] = createSignal('')
-  const [items, setItems] = createSignal<SearchDoc[]>([])
-  const [engine, setEngine] = createSignal<MiniSearch<SearchDoc> | null>(null)
+  // 缓存整站记录，按当前语言分片：语言切换后重新生成 items 与引擎，不再沿用首次加载的语言
+  // Cache the whole index and slice it by locale: after a locale switch both the items and the
+  // engine are rebuilt instead of reusing whatever locale loaded first.
+  const [all, setAll] = createSignal<SearchDoc[] | null>(null)
   const [loading, setLoading] = createSignal(false)
 
   const load = async (): Promise<void> => {
-    if (engine() || loading()) return
+    if (all() || loading()) return
     setLoading(true)
     try {
       const response = await fetch(withBase(docs.config.base, 'search-index.json'))
-      const list = (await response.json()) as SearchDoc[]
-      setItems(list)
-      setEngine(createSearchEngine(list))
+      setAll((await response.json()) as SearchDoc[])
     } finally {
       setLoading(false)
     }
   }
+
+  /** 当前语言的记录 / Records of the active locale */
+  const items = createMemo<SearchDoc[]>(() => {
+    const list = all() ?? []
+    const locale = docs.route?.locale
+    return locale ? list.filter(item => item.locale === locale) : list
+  })
+
+  // 索引是整站一份、按 locale 字段区分；只搜当前语言，避免中英结果混在一起
+  // The index covers the whole site and carries a locale field: search only the active locale
+  // so Chinese and English results never mix
+  const engine = createMemo<MiniSearch<SearchDoc> | null>(() =>
+    items().length ? createSearchEngine(items()) : null,
+  )
 
   const results = createMemo(() => {
     const value = query().trim()

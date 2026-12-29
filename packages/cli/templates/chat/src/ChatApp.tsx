@@ -108,7 +108,14 @@ export function ChatApp(props: ChatAppProps) {
     window.clearTimeout(persistTimer)
     persistTimer = window.setTimeout(() => saveSessions(sessionKey(), list), 300)
   })
-  onCleanup(() => window.clearTimeout(persistTimer))
+  // 卸载时先补一次同步写入：宿主重建实例（如文档站切换语言）会销毁本实例，
+  // 丢弃待写快照就会丢掉刚显示的最新消息
+  // Flush synchronously on unmount: when the host rebuilds the app (e.g. a docs site locale
+  // switch) the pending snapshot must not be dropped, or the newest messages disappear
+  onCleanup(() => {
+    window.clearTimeout(persistTimer)
+    saveSessions(sessionKey(), sessions())
+  })
 
   const createNewSession = () => {
     chat.abort()

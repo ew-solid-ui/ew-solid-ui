@@ -11,6 +11,7 @@ docs-dist
 .ew-solid-press
 # 案例图片由 scripts/build-use-examples.mjs 从 use-examples/images 复制
 docs/public/use-examples
+docs-press/public/use-examples
 tsup.config.bundled_*.mjs
 # Playwright 输出
 test-results

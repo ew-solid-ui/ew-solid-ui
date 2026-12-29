@@ -117,6 +117,7 @@ const renderRoutesModule = (routes: RouteRecord[]): string => {
       `file: ${JSON.stringify(route.file)}`,
       `title: ${JSON.stringify(route.title ?? '')}`,
       route.id ? `id: ${JSON.stringify(route.id)}` : '',
+      route.group ? `group: ${JSON.stringify(route.group)}` : '',
       `meta: ${JSON.stringify(route.meta ?? {})}`,
       `load: () => import(${JSON.stringify(toImportPath(route.file))})`,
     ].filter(Boolean)

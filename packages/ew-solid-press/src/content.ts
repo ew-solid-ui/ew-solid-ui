@@ -80,7 +80,11 @@ export interface IndexedProp {
 /** 从组件数据文件里扫出的条目：id、本地化名称与 props / Entry scanned from a data file */
 export interface IndexedComponent {
   id: string
+  /** 条目分组，侧栏据此收成子分类 / Entry group, used by the sidebar for sub-categories */
+  group?: string
   name?: { zh?: string; en?: string }
+  /** 条目简介，进搜索索引 / Entry description, fed into the search index */
+  desc?: { zh?: string; en?: string }
   props: IndexedProp[]
 }
 
@@ -130,36 +134,50 @@ const readString = (source: string, key: string): string | undefined => {
   return match[1] ?? match[2]
 }
 
+/** 匹配位置所在行的缩进 / Leading indent of the line holding the match */
+const lineIndent = (source: string, index: number): string => {
+  const start = source.lastIndexOf('\n', index - 1) + 1
+  return /^[ \t]*/.exec(source.slice(start, index + 1))?.[0] ?? ''
+}
+
 /** 读取 `desc: { zh: '…', en: '…' }` 这类本地化对象 / Read a `{ zh, en }` object */
 const readLocalized = (
   source: string,
   key: string,
   masked = maskStrings(source),
+  indent?: string,
 ): { zh?: string; en?: string } | undefined => {
-  const match = new RegExp(`\\b${key}:\\s*\\{`).exec(masked)
-  if (!match) return undefined
-  const open = match.index + match[0].length - 1
-  let depth = 0
-  let close = -1
-  for (let index = open; index < masked.length; index += 1) {
-    const char = masked[index]
-    if (char === '{') depth += 1
-    else if (char === '}') {
-      depth -= 1
-      if (depth === 0) {
-        close = index
-        break
+  const pattern = new RegExp(`\\b${key}:\\s*\\{`, 'g')
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(masked))) {
+    // 传了缩进就只认顶层字段：props / demo 里同名的本地化对象缩进更深
+    // With an indent only top-level fields match: same-named localized objects inside props or
+    // demos sit deeper in the source
+    if (indent !== undefined && lineIndent(masked, match.index) !== indent) continue
+    const open = match.index + match[0].length - 1
+    let depth = 0
+    let close = -1
+    for (let index = open; index < masked.length; index += 1) {
+      const char = masked[index]
+      if (char === '{') depth += 1
+      else if (char === '}') {
+        depth -= 1
+        if (depth === 0) {
+          close = index
+          break
+        }
       }
     }
+    if (close < 0) return undefined
+    // 说明文案里可能出现 `{ name, src, lrc? }` 这类花括号，已由掩码排除，按原文取值
+    // Descriptions may contain braces such as `{ name, src, lrc? }`; the mask keeps them out of the
+    // boundary scan, values are still read from the original text
+    const body = source.slice(open + 1, close)
+    const zh = readString(body, 'zh')
+    const en = readString(body, 'en')
+    if (zh || en) return { zh, en }
   }
-  if (close < 0) return undefined
-  // 说明文案里可能出现 `{ name, src, lrc? }` 这类花括号，已由掩码排除，按原文取值
-  // Descriptions may contain braces such as `{ name, src, lrc? }`; the mask keeps them out of the
-  // boundary scan, values are still read from the original text
-  const body = source.slice(open + 1, close)
-  const zh = readString(body, 'zh')
-  const en = readString(body, 'en')
-  return zh || en ? { zh, en } : undefined
+  return undefined
 }
 
 /** 按方括号配对截取数组，跳过字符串里的括号 / Slice a balanced array, skipping brackets in strings */
@@ -257,10 +275,15 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
 
   const entries = new Map<string, IndexedComponent>()
   let current: IndexedComponent | undefined
+  // 条目对象的 `id` 与 `group` 同缩进；demo / 嵌套对象里的 `id` 缩进更深，不能当成条目边界
+  // Entry objects keep `id` and `group` at the same indent; ids inside demos / nested objects are
+  // deeper and must not be treated as entry boundaries
+  let entryIndent: string | undefined
 
   for (let index = 0; index < lines.length; index += 1) {
     const match = lines[index].match(ENTRY_ID)
-    if (match && !entries.has(match[1])) {
+    const idIndent = /^[ \t]*/.exec(lines[index])?.[0] ?? ''
+    if (match && (entryIndent === undefined || idIndent === entryIndent) && !entries.has(match[1])) {
       let seen = 0
       let hasField = false
       for (let next = index + 1; next < lines.length && seen < ENTRY_LOOKAHEAD; next += 1) {
@@ -272,17 +295,43 @@ const scanComponentEntries = (file: string): IndexedComponent[] => {
         }
       }
       if (hasField) {
+        entryIndent ??= idIndent
+        const entry: IndexedComponent = { id: match[1], props: [] }
+        // 先按下一个条目切出边界，再读字段：否则省略 group / desc 的条目会读到下一个条目的值
+        // Bound the entry by the next id before reading fields, otherwise an entry that omits
+        // group / desc would inherit the next entry's value
+        let boundary = Math.min(lines.length, index + 24)
+        for (let next = index + 1; next < boundary; next += 1) {
+          if (
+            ENTRY_ID.test(lines[next]) &&
+            (/^[ \t]*/.exec(lines[next])?.[0] ?? '') === idIndent
+          ) {
+            boundary = next
+            break
+          }
+        }
         // 名称紧跟在 id / group 之后，取邻近若干行即可，不必切出整个条目
         // The name sits right after id / group, so a few neighbouring lines are enough
-        const near = lines.slice(index, index + 6).join('\n')
-        const nearMasked = maskedLines.slice(index, index + 6).join('\n')
-        const entry: IndexedComponent = { id: match[1], props: [] }
+        const headEnd = Math.min(boundary, index + 6)
+        const near = lines.slice(index, headEnd).join('\n')
+        const nearMasked = maskedLines.slice(index, headEnd).join('\n')
+        const group = readString(near, 'group')
+        if (group) entry.group = group
         const localizedName = readLocalized(near, 'name', nearMasked)
         if (localizedName) entry.name = localizedName
         else {
           const plainName = readString(near, 'name')
           if (plainName) entry.name = { en: plainName }
         }
+        // 简介可能跨多行，窗口延到下一个条目之前再读，避免被 6 行截断；
+        // 只认与 id 同缩进的 desc，避免把 props / demos 里的属性说明当成简介
+        // The description may wrap several lines, so read up to the next entry instead of 6 lines.
+        // Only a desc indented like the id counts, so prop descriptions inside props / demos are
+        // not mistaken for the entry description
+        const entrySource = lines.slice(index, boundary).join('\n')
+        const entryMasked = maskedLines.slice(index, boundary).join('\n')
+        const localizedDesc = readLocalized(entrySource, 'desc', entryMasked, idIndent)
+        if (localizedDesc) entry.desc = localizedDesc
         entries.set(match[1], entry)
         current = entry
         continue
@@ -316,6 +365,106 @@ const headingText = (raw: string): string =>
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`~]/g, '')
     .trim()
+
+/**
+ * 页面文件导出的标题：`.tsx` 页面没有 frontmatter，用 `export const title = '设计变量'` 声明标题。
+ * `.tsx` pages have no frontmatter, so they declare their title with `export const title`.
+ * 引号内允许转义字符，结束引号按字面量规则识别，`'What\'s new'` 不会被截断。
+ * Escapes are allowed inside the literal, so `'What\'s new'` is not truncated at the quote.
+ */
+const PAGE_TITLE_EXPORT =
+  /^\s*export\s+const\s+title\s*=\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/m
+
+/**
+ * 收集注释区间（跳过字符串字面量与正则字面量），用来忽略注释里长得一样的声明。
+ * Collect comment ranges (skipping string and regex literals) so declarations inside comments
+ * are ignored.
+ */
+const REGEX_PRECEDERS = /[(,=:[!&|?{};+\-*%<>~^]$/
+const commentRanges = (source: string): Array<[number, number]> => {
+  const ranges: Array<[number, number]> = []
+  let quote = ''
+  // 正则字面量只能靠前一个有效字符判断：赋值、逗号、括号之后才可能是正则
+  // A regex literal is only recognisable by the previous significant character: after an
+  // assignment, comma or bracket it can start one
+  let lastSignificant = ';'
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index]
+    if (quote) {
+      if (char === '\\') index += 1
+      else if (char === quote) quote = ''
+      continue
+    }
+    if (char === "'" || char === '"' || char === '`') {
+      quote = char
+      continue
+    }
+    if (char === '/' && source[index + 1] === '/') {
+      const end = source.indexOf('\n', index)
+      const stop = end < 0 ? source.length : end
+      ranges.push([index, stop])
+      index = stop
+      lastSignificant = ';'
+      continue
+    }
+    if (char === '/' && source[index + 1] === '*') {
+      const end = source.indexOf('*/', index + 2)
+      const stop = end < 0 ? source.length : end + 2
+      ranges.push([index, stop])
+      index = stop
+      lastSignificant = ';'
+      continue
+    }
+    if (char === '/' && REGEX_PRECEDERS.test(lastSignificant)) {
+      // 跳过正则字面量，字符类 `[/*]` 里的 `/*` 不能被当成块注释起点
+      // Skip the regex literal so a `/*` inside a character class such as `[/*]` is not taken
+      // for the start of a block comment
+      let inClass = false
+      for (index += 1; index < source.length; index += 1) {
+        const next = source[index]
+        if (next === '\\') index += 1
+        else if (next === '[') inClass = true
+        else if (next === ']') inClass = false
+        else if (next === '/' && !inClass) break
+        else if (next === '\n') break
+      }
+      lastSignificant = '/'
+      continue
+    }
+    if (!/\s/.test(char)) lastSignificant = char
+  }
+  return ranges
+}
+
+/** 解码字符串字面量里的转义序列 / Decode the escape sequences of a string literal */
+const decodeLiteral = (value: string): string =>
+  value.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g, (_match, escape: string) => {
+    if (escape.length > 1) return String.fromCharCode(Number.parseInt(escape.slice(1), 16))
+    switch (escape) {
+      case 'n':
+        return '\n'
+      case 't':
+        return '\t'
+      case 'r':
+        return '\r'
+      default:
+        return escape
+    }
+  })
+
+const readPageTitle = (source: string): string | undefined => {
+  const comments = commentRanges(source)
+  // 注释里的 `export const title = …` 不算真正的导出，跳过继续找
+  // An `export const title = …` inside a comment is not a real export, so keep looking
+  const pattern = new RegExp(PAGE_TITLE_EXPORT.source, 'gm')
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(source))) {
+    const start = match.index
+    if (comments.some(([from, to]) => start >= from && start < to)) continue
+    return decodeLiteral(match[1] ?? match[2] ?? match[3])
+  }
+  return undefined
+}
 
 const indexSections = (
   path: string,
@@ -387,10 +536,17 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
       const source = readFileSync(file, 'utf-8')
       const frontmatter = isMarkdown ? matter(source).data : {}
       const layout = (frontmatter.layout as RouteRecord['layout']) ?? (isPage ? 'page' : 'doc')
+      // 首页没有 frontmatter 时（.tsx 页面）用站点标题，避免标题变成「Index」
+      // Without frontmatter (a .tsx page) the home route falls back to the site title, not "Index"
+      const fallbackTitle =
+        withoutExt === 'index'
+          ? config.title
+          : humanize(withoutExt.split('/').pop() || 'Home')
       const title =
         (frontmatter.title as string | undefined) ??
+        (isPage ? readPageTitle(source) : undefined) ??
         (isMarkdown ? firstHeading(matter(source).content) : undefined) ??
-        humanize(withoutExt.split('/').pop() || 'Home')
+        fallbackTitle
 
       routes.push({
         path,
@@ -404,6 +560,10 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
       if (isMarkdown) {
         const body = matter(source).content
         searchDocs.push(...indexSections(path, locale.key, title, body))
+      } else {
+        // 自定义页只有标题可搜（Playground、设计变量这类页面没有正文 Markdown）
+        // Custom pages only expose their title to search; they have no Markdown body
+        searchDocs.push({ id: `${locale.key}:${path}`, path, locale: locale.key, title, text: '' })
       }
     }
   }
@@ -427,6 +587,7 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
             layout: 'component',
             file: toSiteRelative(config, file),
             id: entry.id,
+            group: entry.group,
             title,
           })
           searchDocs.push({
@@ -434,7 +595,19 @@ export const scanContent = (config: ResolvedDocsConfig): ContentScan => {
             path,
             locale: locale.key,
             title,
-            text: `${title} ${entry.id}`,
+            // 名称与简介的中英文都进索引：组件页标题只有当前语言，另一种语言的叫法也得能搜到
+            // Both locales' name and description go into the text: the page title only carries the
+            // active locale, but people search for the other language's wording too
+            text: [
+              entry.name?.zh,
+              entry.name?.en,
+              entry.desc?.zh,
+              entry.desc?.en,
+              entry.id,
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .slice(0, SEARCH_TEXT_LIMIT),
           })
           // props 单独建一条，命中后跳到页面里的 API 锚点，正文里会写清属性名、类型与说明；
           // 关掉 props 表时不建，否则结果指向不存在的锚点

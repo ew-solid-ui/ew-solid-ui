@@ -47,6 +47,21 @@ export default defineDocsConfig({
     // Point at the existing docs data directly: no copies, no symlinks
     dataDir: '../docs/data',
     routePrefix: '/components/',
+    // 侧栏按条目分组收成子分类，键的顺序即展示顺序：先基础包，再扩展包
+    // The sidebar folds entries into sub-categories; key order is the display order, base
+    // package first and the extension packages after it
+    groups: {
+      basic: { zh: '基础', en: 'Basic' },
+      layout: { zh: '布局', en: 'Layout' },
+      form: { zh: '表单', en: 'Form' },
+      data: { zh: '数据展示', en: 'Data' },
+      feedback: { zh: '反馈', en: 'Feedback' },
+      ai: { zh: 'AI 对话', en: 'AI' },
+      media: { zh: '媒体', en: 'Media' },
+      charts: { zh: '图表', en: 'Charts' },
+      bits: { zh: '动效', en: 'Bits' },
+      pro: { zh: '高级组件', en: 'Pro' },
+    },
   },
   // ew-message 的 ESM 产物是 .js 且没有 type: module，SSG 时被当成 CJS 加载会直接报错，
   // 必须交给 Vite 打包而不是 external
@@ -64,7 +79,9 @@ export default defineDocsConfig({
       themeConfig: {
         nav: [
           { text: '指南', link: '/guide/overview' },
-          { text: '组件', link: '/components/button' },
+          { text: '组件', link: '/components' },
+          { text: 'Playground', link: '/playground' },
+          { text: 'AI 对话', link: '/chat' },
           { text: '博客', link: '/blog' },
           { text: '更新日志', link: '/changelog' },
         ],
@@ -80,7 +97,17 @@ export default defineDocsConfig({
                 { text: '后台方案', link: '/guide/admin' },
                 { text: 'CLI 脚手架', link: '/guide/cli' },
                 { text: 'Headless 无头逻辑', link: '/guide/headless' },
+                { text: '国际化', link: '/guide/i18n' },
                 { text: 'AI 最佳实践', link: '/guide/ai-best-practices' },
+              ],
+            },
+            {
+              text: '工具',
+              items: [
+                { text: 'Playground', link: '/playground' },
+                { text: 'AI 在线对话', link: '/chat' },
+                { text: '设计变量', link: '/variables' },
+                { text: '使用案例', link: '/use-cases' },
               ],
             },
             {
@@ -98,7 +125,9 @@ export default defineDocsConfig({
   themeConfig: {
     nav: [
       { text: 'Guide', link: '/guide/overview' },
-      { text: 'Components', link: '/components/button' },
+      { text: 'Components', link: '/components' },
+      { text: 'Playground', link: '/playground' },
+      { text: 'AI chat', link: '/chat' },
       { text: 'Blog', link: '/blog' },
       { text: 'Changelog', link: '/changelog' },
     ],
@@ -114,7 +143,17 @@ export default defineDocsConfig({
             { text: 'Admin', link: '/guide/admin' },
             { text: 'CLI scaffold', link: '/guide/cli' },
             { text: 'Headless', link: '/guide/headless' },
+            { text: 'Internationalization', link: '/guide/i18n' },
             { text: 'AI best practices', link: '/guide/ai-best-practices' },
+          ],
+        },
+        {
+          text: 'Tools',
+          items: [
+            { text: 'Playground', link: '/playground' },
+            { text: 'AI chat', link: '/chat' },
+            { text: 'Design variables', link: '/variables' },
+            { text: 'Use cases', link: '/use-cases' },
           ],
         },
         {
@@ -127,6 +166,8 @@ export default defineDocsConfig({
       '/changelog': [{ text: 'Changelog', items: [{ text: 'Changelog', link: '/changelog' }] }],
     },
     search: {},
+    // 满足条件后弹一次 Star 引导，关闭后冷却两周 / One star prompt per visitor, snoozed for two weeks
+    starPrompt: { repo: 'ew-solid-ui/ew-solid-ui', goal: 100 },
     footer: {
       message: 'MIT License',
       copyright: '© eveningwater',

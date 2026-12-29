@@ -1,6 +1,6 @@
-import { For, Show, createMemo, type Component } from 'solid-js'
+import { For, Show, createEffect, createMemo, createSignal, on, type Component } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { Badge, CodeBlock } from 'ew-solid-ui'
+import { Badge, Button, CodeBlock } from 'ew-solid-ui'
 import {
   PageMeta,
   isZh,
@@ -37,6 +37,15 @@ export const ComponentPage = (props: DocsPageProps) => {
   const entries = () => resolveDocEntries(props.mod)
   const entry = createMemo(() => entries().find(item => item.id === props.route.id))
   const label = (zhText: string, enText: string): string => (zh() ? zhText : enText)
+  // 全部展开 / 收起：undefined 表示还没点过，各块保持自己的默认折叠状态
+  // Expand/collapse all: undefined means untouched, so every block keeps its own state
+  const [allOpen, setAllOpen] = createSignal<boolean | undefined>(undefined)
+  // 切到另一个组件页时复位批量状态，避免上一页的「全部展开」把新页面的代码块也撑开。
+  // 用 false 而不是 undefined：CodeBlock 只响应布尔值，undefined 会保留已展开的块。
+  // Reset the batch state when navigating to another component page, so "expand all" from the
+  // previous page does not leave the new page's blocks open. Use false instead of undefined:
+  // CodeBlock only reacts to booleans, so undefined would leave already-open blocks expanded.
+  createEffect(on(() => props.route.id, () => setAllOpen(false), { defer: true }))
 
   const demos = createMemo<RenderDemo[]>(() => {
     const current = entry()
@@ -87,6 +96,19 @@ export const ComponentPage = (props: DocsPageProps) => {
               <Show when={pick(current().badge, zh())}>
                 <Badge tone="primary">{pick(current().badge, zh())}</Badge>
               </Show>
+              <Show when={demos().some(demo => demo.code)}>
+                <div class="ew-doc-page__actions">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setAllOpen(value => value !== true)}
+                  >
+                    {allOpen()
+                      ? docs.t('collapseCode')
+                      : docs.t('expandCode')}
+                  </Button>
+                </div>
+              </Show>
             </header>
             <Show when={pick(current().desc, zh())}>
               <p class="ew-doc-lead">{pick(current().desc, zh())}</p>
@@ -116,6 +138,7 @@ export const ComponentPage = (props: DocsPageProps) => {
                       language="tsx"
                       collapsible
                       maxHeight={220}
+                      open={allOpen()}
                     />
                   </Show>
                 </section>

@@ -10,6 +10,7 @@ import type {
 import { isBoolean, isFunction, isHTMLElement, isNumber, isString, isUndefined, off, on } from '@ew-color-picker/utils'
 import { Kbd } from '../kbd'
 import { cn } from '../../utils/cn'
+import { withoutHydration } from '../../utils/hydration'
 
 /** 与 scripts/vendor-color-picker-css.mjs 的 PREFIX 保持一致 / Kept in sync with PREFIX in scripts/vendor-color-picker-css.mjs */
 const PREFIX = 'ewcp-'
@@ -132,26 +133,32 @@ export function Tooltip(props: TooltipProps) {
   /** vendor 只接受 string | HTMLElement，JSX 统一渲染进同一个容器复用 / The vendor only accepts string | HTMLElement, so JSX is always rendered into one reused container */
   const ensureContentElement = () => {
     contentEl ??= document.createElement('div')
+    const host = contentEl as HTMLDivElement
     const source = local.content
     const kbd = local.kbd
-    if (disposeContent && renderedSource === source && renderedKbd === kbd) return contentEl
+    if (disposeContent && renderedSource === source && renderedKbd === kbd) return host
     disposeContent?.()
     renderedSource = source
     renderedKbd = kbd
-    disposeContent = render(
-      () => (
-        <span class="ew-tooltip__body">
-          {(isFunction(source) ? source() : source) as JSX.Element}
-          {kbd ? (
-            <Kbd size="sm" class="ew-tooltip__kbd">
-              {kbd}
-            </Kbd>
-          ) : null}
-        </span>
+    // 浮层内容不在预渲染输出里：脱离水合上下文创建，避免它去查并不存在的 hydration key
+    // The popup content is not part of the prerendered output, so it is created outside the
+    // hydration context and never looks up a hydration key that was never emitted.
+    disposeContent = withoutHydration(() =>
+      render(
+        () => (
+          <span class="ew-tooltip__body">
+            {(isFunction(source) ? source() : source) as JSX.Element}
+            {kbd ? (
+              <Kbd size="sm" class="ew-tooltip__kbd">
+                {kbd}
+              </Kbd>
+            ) : null}
+          </span>
+        ),
+        host,
       ),
-      contentEl,
     )
-    return contentEl
+    return host
   }
 
   const resolveContent = (): string | HTMLElement | undefined => {

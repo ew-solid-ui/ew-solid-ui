@@ -5,6 +5,10 @@ import { DocContent, PageMeta, localeLink, resolvePrevNext, useDocs, withBase } 
 
 export type PageModule = DocsPageModule
 
+/** 标题即站点名时不重复拼接，首页只会得到一份站点标题 / Skip the suffix when the page is the site home */
+const composeTitle = (title: string | undefined, siteTitle: string): string =>
+  title && title !== siteTitle ? `${title} · ${siteTitle}` : siteTitle
+
 export const DocPage = (props: { route: RouteRecord; mod: PageModule }) => {
   const docs = useDocs()
   const links = createMemo(() =>
@@ -19,7 +23,7 @@ export const DocPage = (props: { route: RouteRecord; mod: PageModule }) => {
 
   return (
     <article class="ew-doc-page">
-      <PageMeta title={props.route.title ? `${props.route.title} · ${docs.config.title}` : docs.config.title} description={description()} />
+      <PageMeta title={composeTitle(props.route.title, docs.config.title)} description={description()} />
       <Show when={props.route.title}>
         <h1 class="ew-doc-page__title">{props.route.title}</h1>
       </Show>
@@ -59,7 +63,7 @@ export const PageLayout = (props: { route: RouteRecord; mod: PageModule }) => {
   const docs = useDocs()
   return (
     <div class="ew-doc-page ew-doc-page--full">
-      <PageMeta title={props.route.title ? `${props.route.title} · ${docs.config.title}` : docs.config.title} />
+      <PageMeta title={composeTitle(props.route.title, docs.config.title)} />
       <Dynamic component={props.mod.default} />
     </div>
   )
