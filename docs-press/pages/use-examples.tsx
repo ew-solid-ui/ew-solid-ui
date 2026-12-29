@@ -15,7 +15,7 @@ export const USE_CASE_SUBMIT_URL =
  * 协议名按大小写不敏感匹配，`HTTPS://` 这类写法也要原样保留。
  * The protocol match is case-insensitive so `HTTPS://` style URLs are kept as-is.
  */
-const assetUrl = (path: string): string => {
+export const assetUrl = (path: string): string => {
   if (/^https?:/i.test(path)) return path
   return `${import.meta.env.BASE_URL}${path.replace(/^\.?\//, '')}`
 }
@@ -25,8 +25,8 @@ const assetUrl = (path: string): string => {
  * Local images inside the body HTML are relative too: join them with the site base before
  * insertion, leaving external, root-absolute and data: URLs untouched.
  */
-const LOCAL_IMG_SRC = /(<img\b[^>]*?\ssrc=["'])(?![a-z][a-z0-9+.-]*:|\/\/|\/)/gi
-const htmlWithBase = (html: string): string =>
+const LOCAL_IMG_SRC = /(<img\b[^>]*?\ssrc=["'])(?:\.\/)?(?![a-z][a-z0-9+.-]*:|\/\/|\/)/gi
+export const htmlWithBase = (html: string): string =>
   html.replace(LOCAL_IMG_SRC, `$1${import.meta.env.BASE_URL}`)
 
 /** 使用案例页：语言由内容包装层传入，页面里不调 useDocs() */

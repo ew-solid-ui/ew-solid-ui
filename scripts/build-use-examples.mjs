@@ -24,8 +24,14 @@ const checkOnly = process.argv.includes('--check')
 
 const errors = []
 const fail = (file, message) => errors.push(`${file}: ${message}`)
+/** 属性值会写进双引号包围的 HTML，引号必须转义，否则案例文本能注入事件处理器 / Attribute values land inside double quotes, so quotes have to be escaped */
 const escapeHtml = value =>
-  String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 
 /** 允许 images/foo.png、./images/foo.png、/images/foo.png，统一落到 use-examples/images/ 下 */
 const isLocalImage = value => /^\.?\/?images\//.test(String(value))
