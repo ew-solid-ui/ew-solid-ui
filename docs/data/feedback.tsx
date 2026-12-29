@@ -254,6 +254,54 @@ function ModalMaskPressDemo() {
   )
 }
 
+function ModalLongDemo() {
+  const t = useDocT()
+  const [open, setOpen] = createSignal(false)
+  const fields = [
+    ['Rule name', '规则名称'],
+    ['Host', '所属主机'],
+    ['Path', '匹配路径'],
+    ['Method', '请求方法'],
+    ['Priority', '优先级'],
+    ['Owner', '负责人'],
+  ]
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{t('Long dialog on small screens', '小屏长弹窗')}</Button>
+      <Modal
+        open={open()}
+        title={t('New rule', '新增规则')}
+        onClose={() => setOpen(false)}
+        footer={
+          <>
+            <Button onClick={() => setOpen(false)}>{t('Cancel', '取消')}</Button>
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              {t('Save', '保存')}
+            </Button>
+          </>
+        }
+      >
+        <div class="doc-col">
+          <Text type="secondary">
+            {t(
+              'Narrow the window below 640px: the footer stays in view and only the body scrolls.',
+              '把窗口缩到 640px 以下：底部按钮始终在视口内，只有内容区滚动。',
+            )}
+          </Text>
+          <For each={fields}>
+            {([en, zh]) => <InputField label={t(en, zh)} placeholder={t('Fill in', '请填写')} />}
+          </For>
+          <TextareaField
+            label={t('Description', '描述')}
+            placeholder={t('Describe the rule', '描述规则内容')}
+            rows={5}
+          />
+        </div>
+      </Modal>
+    </>
+  )
+}
+
 function ConfirmDemo() {
   const t = useDocT()
   const askConfirm = async () => {
@@ -2340,6 +2388,29 @@ const [size, setSize] = createSignal<'sm' | 'md' | 'lg'>('sm')
    Hold the mouse inside the input, drag onto the mask, release: the dialog stays open */
 <Modal open={open()} title="Drag onto the mask" onClose={() => setOpen(false)}>
   <InputField label="Start a drag selection here" />
+</Modal>`,
+      },
+      {
+        title: { zh: '小屏长弹窗限高', en: 'Long dialog on small screens' },
+        since: '0.0.14-beta.8',
+        desc: {
+          zh: '弹窗高度上限跟随可视区域：字段较多时只有内容区滚动，header / footer 常驻；≤640px 时遮罩边距改为 16px 并叠加安全区，底部按钮不会再被顶出视口。',
+          en: 'The dialog is capped to the visible area: with many fields only the body scrolls while header and footer stay put; below 640px the mask uses a 16px gutter plus safe areas so footer buttons are never pushed out of view.',
+        },
+        demo: () => <ModalLongDemo />,
+        code: `import { Modal } from 'ew-solid-ui'
+
+/* 把窗口缩到 640px 以下验证：footer 常驻，body 内部滚动
+   Shrink the window below 640px: the footer stays and only the body scrolls */
+<Modal
+  open={open()}
+  title="New rule"
+  onClose={() => setOpen(false)}
+  footer={<><Button>Cancel</Button><Button variant="primary">Save</Button></>}
+>
+  <InputField label="Rule name" />
+  <InputField label="Host" />
+  <TextareaField label="Description" rows={5} />
 </Modal>`,
       },
     ],

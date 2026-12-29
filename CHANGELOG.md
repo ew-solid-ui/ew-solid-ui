@@ -12,11 +12,17 @@ All notable changes to this project are documented in this file. Versions follow
   inside the dialog and releasing on the mask (selecting text or dragging an input value) used to
   dispatch `click` on the mask and close the dialog by mistake; the press start is recorded on
   `pointerdown` and cleared on every click, so a normal mask click still closes immediately
+- `Modal`: the dialog is now capped to the visible area (`max-height: 100%` with a flex column). With
+  many fields only the body scrolls, while the header and footer stay in place; previously the mobile
+  breakpoint dropped the body `max-height` and the footer buttons were pushed out of the viewport
+- `Modal`: below 640px the mask uses a flat 16px gutter plus `env(safe-area-inset-*)` instead of the
+  fixed `8vh` top padding, so the height eaten on small screens is no longer wasted under notches or
+  home indicators
 
 ### Docs
 
-- New "Press must start on the mask" demo for `Modal` (badged `0.0.14-beta.8`) and a note on the
-  `closeOnMask` row
+- New "Press must start on the mask" and "Long dialog on small screens" demos for `Modal` (badged
+  `0.0.14-beta.8`) plus a note on the `closeOnMask` row
 
 ## [0.0.14-beta.7] - 2026-12-28
 
