@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.9] - 2026-12-29
+
+### Fixed
+
+- `Select`: options are no longer rebuilt on every form-state change. The sync effect used to call
+  `setLoading()` unconditionally and the vendor rebuilds every option node inside it, so within a
+  named `FormItem` the nodes were replaced between pointerdown and pointerup, the browser skipped the
+  `click`, and both opening and selecting needed two clicks; `filterable` looked like the value was
+  cleared after selecting. Placeholder and loading are now pushed only when they really change
+- `Select`: long option labels are ellipsized instead of hard-clipped (`.ew-select__label-content` is
+  now block-level with `text-overflow: ellipsis`), and the built-in tooltip is enabled by default so
+  hovering a truncated option (or the truncated selected value) shows the full text
+- `Select`: `vendorOptions.clearable` / `vendorOptions.tooltip` are no longer overridden by hard-coded
+  defaults, so callers can disable the tooltip or enable the clear button again
+- `Select`: clearing through the vendor clear button now writes an empty value back to the form and
+  fires `onSelect` / `onChange`
+
+### Docs
+
+- New "Auto-binding inside a FormItem" and "Truncated labels with a hover tooltip" demos for `Select`
+  (badged `0.0.14-beta.9`)
+
 ## [0.0.14-beta.8] - 2026-12-29
 
 ### Fixed

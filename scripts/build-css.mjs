@@ -81,7 +81,9 @@ const vendorFiles = [
   { file: 'vendor/ew-color-picker-button.css', components: ['button', 'color-picker'] },
   { file: 'vendor/ew-color-picker-checkbox.css', components: ['checkbox'] },
   { file: 'vendor/ew-color-picker-select.css', components: ['select'] },
-  { file: 'vendor/ew-color-picker-tooltip.css', components: ['tooltip'] },
+  // Select 的长文本提示默认开启，内置 tooltip 的样式必须一起进按需包
+  // Select enables the long-text tooltip by default, so the built-in tooltip styles must ship with it
+  { file: 'vendor/ew-color-picker-tooltip.css', components: ['tooltip', 'select'] },
   { file: 'vendor/ew-color-picker-input-number.css', components: ['number-input'] },
   // 主题切换器 UI 由 useThemeSwitcher 挂载，不绑定具体组件；只进全量与 styles/vendor 独立入口
   // The vendor theme switcher UI is mounted by useThemeSwitcher, not a component; bundled globally only

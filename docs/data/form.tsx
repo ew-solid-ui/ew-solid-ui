@@ -509,6 +509,34 @@ function SelectFormItemDemo() {
   )
 }
 
+function SelectTruncateDemo() {
+  const t = useDocT()
+  const [value, setValue] = createSignal('')
+  const options = (): SelectOption[] => [
+    { label: 'ew-snack-convenient-production', value: 'snack' },
+    { label: 'ew-solid-ui-docs-preview', value: 'solid' },
+    { label: t('Short label', '短文案'), value: 'short' },
+  ]
+  return (
+    <div class="doc-col">
+      <div class="doc-select-narrow">
+        <Select
+          options={options()}
+          value={value()}
+          onSelect={setValue}
+          placeholder={t('Pick a host', '选择主机')}
+        />
+      </div>
+      <Text type="secondary">
+        {t(
+          'Long labels are ellipsized and reveal the full text on hover; short labels show no tooltip.',
+          '超长文案会省略，悬停显示完整内容；短文案不出现提示。',
+        )}
+      </Text>
+    </div>
+  )
+}
+
 function SelectDemo() {
   const t = useDocT()
   const [value, setValue] = createSignal('public')
@@ -4421,6 +4449,34 @@ const form = createForm({ initialValues: { host: '', visibility: '' } })
     <Select options={hosts} filterable />
   </FormItem>
 </Form>`,
+      },
+      {
+        title: { zh: '长选项省略与悬停提示', en: 'Truncated labels with a hover tooltip' },
+        since: '0.0.14-beta.9',
+        desc: {
+          zh: '选项超出触发器宽度时显示省略号，悬停弹出完整文案（只对被截断的项出现）；触发器里的选中值同样省略并可悬停查看。',
+          en: 'Options wider than the trigger are ellipsized and reveal the full text on hover (only when actually truncated); the selected value in the trigger behaves the same way.',
+        },
+        demo: () => <SelectTruncateDemo />,
+        code: `import { Select } from 'ew-solid-ui'
+
+/* 触发器定宽后，超长选项自动省略并在悬停时给出完整文案。
+   .ew-select-host 是 display: contents，宽度要写给内层 .ewcp-select。
+   With a fixed-width trigger, long options ellipsize and reveal the full text on hover.
+   .ew-select-host is display: contents, so the width goes on the inner .ewcp-select. */
+<div class="narrow-select">
+  <Select
+    options={[
+      { label: 'ew-snack-convenient-production', value: 'snack' },
+      { label: 'ew-solid-ui-docs-preview', value: 'solid' },
+    ]}
+    value={value()}
+    onSelect={setValue}
+  />
+</div>
+
+/* CSS */
+.narrow-select .ewcp-select { width: 220px; }`,
       },
       {
         title: { zh: '尺寸与占满', en: 'Sizes and full width' },

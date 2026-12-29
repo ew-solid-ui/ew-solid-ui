@@ -295,9 +295,11 @@ export function Select(props: SelectProps) {
       size: toRawSize(local.size),
       prefix: UI_PREFIX,
       className: local.class,
-      // 与旧实现保持一致：不额外引入清空按钮与长文本 tooltip / Match the previous implementation: no clear button or long-text tooltip
-      clearable: false,
-      tooltip: false,
+      // 清空按钮默认不引入；长文本 tooltip 默认开启，只在内容被截断时出现，可由 vendorOptions 覆盖
+      // No clear button by default; the long-text tooltip is on and only appears when the text is truncated,
+      // and both can be overridden through vendorOptions
+      clearable: local.vendorOptions?.clearable ?? false,
+      tooltip: local.vendorOptions?.tooltip ?? true,
       filterable: local.filterable ?? false,
       remote: local.remote ?? false,
       searchDelay: local.searchDelay,
@@ -316,6 +318,15 @@ export function Select(props: SelectProps) {
         local.onSelect?.(String(next))
         // onChange 是 onSelect 的命名别名，两者同步触发 / onChange is the naming alias of onSelect and fires together with it
         local.onChange?.(String(next))
+      },
+      // vendor 的清空只回调 onClear，受控值与表单值都要在这里回写，否则清空后表单还留着旧值
+      // The vendor's clear only calls onClear, so the controlled value and the form value are written back here,
+      // otherwise the form keeps the stale value after clearing
+      onClear: () => {
+        bound()?.onInput('')
+        local.onSelect?.('')
+        local.onChange?.('')
+        local.vendorOptions?.onClear?.()
       },
     } satisfies SelectOptions)
     instance.mount(hostEl)
@@ -384,9 +395,9 @@ export function Select(props: SelectProps) {
             disabled: local.disabled ?? false,
             size: toRawSize(local.size),
             className: local.class,
-            // 与运行时保持一致：不引入清空按钮与 tooltip / Keep parity with runtime: no clear button or tooltip
-            clearable: false,
-            tooltip: false,
+            // 与运行时保持一致：默认不带清空按钮，长文本 tooltip 默认开启 / Keep parity with runtime: no clear button by default, long-text tooltip on
+            clearable: local.vendorOptions?.clearable ?? false,
+            tooltip: local.vendorOptions?.tooltip ?? true,
             emptyText: local.emptyText ?? t.select.empty,
             noMatchText: local.noMatchText ?? t.select.noMatch,
             loading: local.loading ?? false,
