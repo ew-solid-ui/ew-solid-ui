@@ -78,6 +78,11 @@ export function ConfirmHost() {
 
   onCleanup(() => {
     hostCount = Math.max(0, hostCount - 1)
+    // 最后一个宿主卸载（整页离开）时结算未完成的确认：否则旧页面的 Promise 永远悬空，
+    // 返回该页时还会弹出已经失效的确认框。
+    // Resolve the pending call when the last host unmounts (the page leaves); otherwise the old
+    // page's promise hangs forever and a stale dialog reappears when the page comes back.
+    if (hostCount === 0 && pending) settle(false)
   })
 
   return (

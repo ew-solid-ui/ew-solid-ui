@@ -45,4 +45,20 @@ describe('confirmDialog', () => {
 
     await expect(result).resolves.toBe(true)
   })
+
+  it('宿主卸载时结算未完成的确认，返回 false 且不留下旧弹窗', async () => {
+    const { unmount } = render(() => <ConfirmHost />)
+
+    const result = confirmDialog({ message: '离开前要删除吗？' })
+    await waitFor(() => expect(screen.getByText('离开前要删除吗？')).toBeTruthy())
+
+    // 模拟整页离开：宿主卸载后旧调用必须结算，不能一直挂着
+    unmount()
+    await expect(result).resolves.toBe(false)
+
+    // 返回该页重新挂载宿主时，不该再弹出已经失效的确认框
+    render(() => <ConfirmHost />)
+    await Promise.resolve()
+    expect(screen.queryByText('离开前要删除吗？')).toBeNull()
+  })
 })
