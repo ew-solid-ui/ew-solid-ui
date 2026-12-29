@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.12] - 2026-12-29
+
+### Fixed
+
+- `Form`: items in `layout="inline"` no longer shrink. A narrow container used to squeeze the
+  controls until a Select trigger showed a single character and input placeholders were cut off;
+  items now keep their content width and wrap as a whole, with `max-width: 100%` capping a single
+  over-wide item. `labelWidth` keeps its meaning: it only sets the label width, and an item is as
+  wide as its label plus its control
+
+### Docs
+
+- New "Inline layout" demo for `Form` (fixed 540px container, so the wrapping is visible right away)
+
 ## [0.0.14-beta.11] - 2026-12-29
 
 ### Changed

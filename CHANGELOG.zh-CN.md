@@ -3,6 +3,18 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.12] - 2026-12-29
+
+### 修复
+
+- `Form`：`layout="inline"` 下的表单项不再参与收缩。容器变窄时控件曾被压扁（Select 触发器只剩一个字、
+  Input 的 placeholder 被切掉），现在整项保持内容宽度并换行，单个过宽的项由 `max-width: 100%` 兜住。
+  `labelWidth` 语义不变：只决定标签宽度，表单项宽度 = 标签宽 + 控件宽
+
+### 文档
+
+- `Form` 新增「行内布局」示例（固定 540px 容器，直接看到整项换行）
+
 ## [0.0.14-beta.11] - 2026-12-29
 
 ### 变更

@@ -1244,6 +1244,39 @@ function NumberBoundaryDemo() {
 
 /* ---------------- 导出 ---------------- */
 
+function FormInlineDemo() {
+  const t = useDocT()
+  const form = createForm({ initialValues: { keyword: '', host: '', owner: '' } })
+  const options = (): SelectOption[] => [
+    { label: t('ew-snack-convenient', 'ew-snack-convenient'), value: 'snack' },
+    { label: t('ew-solid-ui', 'ew-solid-ui'), value: 'solid' },
+  ]
+  return (
+    <div class="doc-col" style={{ 'max-width': '540px' }}>
+      <Form form={form} layout="inline">
+        <FormItem name="keyword" label={t('Keyword', '关键词')}>
+          <InputField placeholder={t('Search by name', '请输入名称搜索')} />
+        </FormItem>
+        <FormItem name="host" label={t('Host', '虚拟主机')}>
+          <Select options={options()} placeholder={t('Pick a host', '选择主机')} />
+        </FormItem>
+        <FormItem name="owner" label={t('Owner', '负责人')}>
+          <InputField placeholder={t('Assignee', '请输入负责人')} />
+        </FormItem>
+        <Button variant="primary" onClick={() => form.submit()}>
+          {t('Query', '查询')}
+        </Button>
+      </Form>
+      <Text type="secondary" size="sm">
+        {t(
+          'With a narrow container each item wraps as a whole, so controls keep their width instead of being squeezed.',
+          '容器变窄时整项换行，控件保持自己的宽度，不会被压扁。',
+        )}
+      </Text>
+    </div>
+  )
+}
+
 function FormVerticalDemo() {
   const t = useDocT()
   const form = createForm({
@@ -3516,6 +3549,31 @@ const form = createForm({
 </Form>`,
     demos: [
       {
+        title: { zh: '行内布局', en: 'Inline layout' },
+        since: '0.0.14',
+        desc: {
+          zh: 'layout="inline" 让多个表单项排成一行并按需换行。容器变窄时整项换行，控件保持自己的宽度，不再被 flex 压扁；labelWidth 只控制标签宽度，表单项总宽 = 标签宽 + 控件宽。',
+          en: 'layout="inline" lays items out on one row and wraps as needed. When the container narrows, an item wraps as a whole so the control keeps its width instead of being squeezed; labelWidth only sets the label width, and the item width is the label plus the control.',
+        },
+        demo: () => <FormInlineDemo />,
+        code: `import { Button, Form, FormItem, InputField, Select, createForm } from 'ew-solid-ui'
+
+const form = createForm({ initialValues: { keyword: '', host: '', owner: '' } })
+
+<Form form={form} layout="inline" labelWidth="64px">
+  <FormItem name="keyword" label="Keyword">
+    <InputField placeholder="Search by name" />
+  </FormItem>
+  <FormItem name="host" label="Host">
+    <Select options={hosts} placeholder="Pick a host" />
+  </FormItem>
+  <FormItem name="owner" label="Owner">
+    <InputField placeholder="Assignee" />
+  </FormItem>
+  <Button variant="primary">Query</Button>
+</Form>`,
+      },
+      {
         title: { zh: '纵向布局', en: 'Vertical layout' },
         desc: {
           zh: 'layout="vertical" 让标签位于控件上方，适合窄容器与移动端；extra 用于补充说明。',
@@ -3694,7 +3752,7 @@ const form = createForm({
       { name: 'FormItem.label / labelExtra', type: 'string | JSX.Element / JSX.Element', desc: { zh: '标签文案（支持 JSX）与标签行右侧插槽', en: 'Label copy (JSX allowed) and the slot on the right of the label row' } },
       { name: 'FormItem.name', type: 'string', desc: { zh: '字段名；提供后内部受控组件自动绑定值与校验，同时决定错误文案来源', en: 'Field name; controls inside bind their value and validation automatically, and it selects the error copy' } },
       { name: 'layout', type: "'horizontal' | 'vertical' | 'inline'", default: "'horizontal'", desc: { zh: '布局', en: 'Layout' } },
-      { name: 'labelWidth', type: 'string', desc: { zh: '标签宽度', en: 'Label width' } },
+      { name: 'labelWidth', type: 'string', desc: { zh: '标签宽度（horizontal / inline 生效）。注意它只决定标签那一部分：表单项总宽 = 标签宽 + 控件宽，行内布局下整项不收缩、空间不足时换行（0.0.14-beta.12）', en: 'Label width (horizontal and inline). It only sets the label part: an item is as wide as label plus control, and inline items never shrink — they wrap instead (0.0.14-beta.12)' } },
       { name: 'colon', type: 'boolean', default: 'true', desc: { zh: '标签冒号', en: 'Label colon' } },
       { name: 'disabled', type: 'boolean', desc: { zh: '统一禁用', en: 'Disabled context' } },
       { name: 'rules', type: 'Record<string, FormRule[]>', desc: { zh: 'createForm 配置：required / min / max / type / pattern / validator', en: 'createForm rules' } },
