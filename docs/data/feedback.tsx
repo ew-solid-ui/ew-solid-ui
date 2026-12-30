@@ -1290,6 +1290,7 @@ function BackTopContainerDemo() {
         ref={el => {
           box = el
         }}
+        tabindex={0}
         style={{
           height: '160px',
           overflow: 'auto',
@@ -1347,6 +1348,7 @@ function BackTopDurationDemo() {
         ref={el => {
           box = el
         }}
+        tabindex={0}
         style={{
           height: '160px',
           overflow: 'auto',
@@ -1398,6 +1400,7 @@ function BackTopInstantDemo() {
         ref={el => {
           box = el
         }}
+        tabindex={0}
         style={{
           height: '160px',
           overflow: 'auto',

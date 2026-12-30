@@ -1038,6 +1038,7 @@ function AnchorDemo() {
         ref={el => {
           box = el
         }}
+        tabindex={0}
         style={{
           flex: '1',
           overflow: 'auto',
@@ -1083,6 +1084,7 @@ function AnchorButtonDemo() {
         ref={el => {
           box = el
         }}
+        tabindex={0}
         style={{
           flex: '1',
           overflow: 'auto',
@@ -1134,6 +1136,7 @@ function AnchorStateDemo() {
           ref={el => {
             scrollBox = el
           }}
+          tabindex={0}
           style={{
             flex: '1',
             overflow: 'auto',
@@ -1201,6 +1204,7 @@ function AnchorNestedDemo() {
         ref={el => {
           scrollBox = el
         }}
+        tabindex={0}
         style={{
           flex: '1',
           overflow: 'auto',
@@ -1265,6 +1269,7 @@ function AnchorDurationDemo() {
           ref={el => {
             box = el
           }}
+          tabindex={0}
           style={{
             flex: '1',
             overflow: 'auto',
@@ -1330,6 +1335,7 @@ function AnchorDurationPickerDemo() {
           ref={el => {
             box = el
           }}
+          tabindex={0}
           style={{
             flex: '1',
             overflow: 'auto',
