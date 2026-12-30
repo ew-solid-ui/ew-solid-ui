@@ -52,6 +52,21 @@ The changes below are already in the code base and will ship with the next
   in full, escaped newlines keep line numbers aligned, and `#props` entries are skipped when
   `componentDocs.propsTable` is disabled
 
+## 0.0.7-beta.1 — 2026-12-30
+
+First pre-release of the `0.0.7` line, collecting everything that sat under "Unreleased": user
+`vite.plugins` now reach the Vite pipeline, component page titles and sidebar groups come from the
+scanned entry, component props join the local search index, and SSG installs a memory backed storage
+shim before the server bundle runs.
+
+### Fixed
+
+- `vite.plugins` in the site config finally run: `devSite` / `buildSite` used to hard-code
+  `[createDocsPlugin(config), solid()]`, so a project-side plugin never ran and its `configureServer`
+  was not even called. User plugins now sit between the framework plugin and `solid()`, which keeps
+  the JSX transform last while letting project code hook the dev server — for example to watch the
+  component data directory and restart when an entry is added
+
 ## 0.0.6 — 2026-12-10
 
 First stable release of the `0.0.6` line, collecting the beta work above: code blocks render as cards
