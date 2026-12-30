@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { build, createServer, preview as vitePreview } from 'vite'
+import { build, createServer, preview as vitePreview, type PluginOption } from 'vite'
 import solid from 'vite-plugin-solid'
 import { scanContent } from '../content'
 import { installSsrStorage, muteSsrStorageNotice } from '../runtime/ssr-storage'
@@ -56,6 +56,18 @@ export interface BuildResult {
   duration: number
 }
 
+/**
+ * 站点插件序列：框架插件 → 配置里的 vite.plugins → solid()。
+ * 用户插件穿插在中间，既能拿到已解析的配置，又不会和 JSX 编译抢执行顺序。
+ * Site plugin chain: framework plugin → user's `vite.plugins` → solid(). Keeping user plugins in
+ * the middle lets them see the resolved config without fighting the JSX transform for order.
+ */
+const sitePlugins = (config: ResolvedDocsConfig, tail: PluginOption[]): PluginOption[] => [
+  createDocsPlugin(config),
+  ...((config.vite.plugins as PluginOption[] | undefined) ?? []),
+  ...tail,
+]
+
 /** 两阶段构建：客户端产物 + SSR 入口，再逐页预渲染成独立 HTML */
 export const buildSite = async (config: ResolvedDocsConfig): Promise<BuildResult> => {
   const startedAt = Date.now()
@@ -72,7 +84,7 @@ export const buildSite = async (config: ResolvedDocsConfig): Promise<BuildResult
     root: config.root,
     base: config.base,
     logLevel: 'info',
-    plugins: [createDocsPlugin(config), solid({ ssr: true })],
+    plugins: sitePlugins(config, [solid({ ssr: true })]),
     build: {
       outDir: config.outDir,
       emptyOutDir: true,
@@ -87,7 +99,7 @@ export const buildSite = async (config: ResolvedDocsConfig): Promise<BuildResult
     root: config.root,
     base: config.base,
     logLevel: 'warn',
-    plugins: [createDocsPlugin(config), solid({ ssr: true })],
+    plugins: sitePlugins(config, [solid({ ssr: true })]),
     build: {
       ssr: serverEntry(),
       outDir: ssrOut,
@@ -182,7 +194,7 @@ export const devSite = async (config: ResolvedDocsConfig, port?: number): Promis
     // No index.html exists; the docs plugin serves the shell for navigation requests.
     appType: 'custom',
     logLevel: 'info',
-    plugins: [createDocsPlugin(config), solid()],
+    plugins: sitePlugins(config, [solid()]),
     // 没有 index.html 可扫描，显式告诉 Vite 依赖预构建的入口
     optimizeDeps: { entries: [clientEntry()] },
     server: { port: port ?? 5173 },
