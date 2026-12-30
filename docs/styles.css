@@ -994,17 +994,23 @@ pre {
   border-top: 1px solid var(--ew-line);
 }
 
-/* 接单合作广告位：组件自带样式，这里只对齐站点容器宽度与主题色 */
+/* 接单合作广告位：组件自带样式，这里只对齐页脚内容宽度与主题色 */
 .landing__coop {
-  max-width: 1200px;
-  margin: 24px auto 0;
-  padding: 0 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 0;
   --ew-coop-brand: var(--ew-accent);
+}
+
+/* 只保留邮件入口：产物还没有隐藏微信的属性，先用样式关掉展示
+   Keep the email entry only: the bundle exposes no prop for this yet, so hide WeChat here */
+.landing__coop .ew-coop__wechat {
+  display: none;
 }
 
 @media (max-width: 640px) {
   .landing__coop {
-    padding: 0 16px;
+    padding: 20px 16px 0;
   }
 }
 
