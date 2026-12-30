@@ -136,8 +136,12 @@ test.describe('中间宽度', () => {
     await page.setViewportSize({ width: 1000, height: 800 })
     await page.goto(DOC)
 
+    // 先确认页面已经挂载：dev server 的空壳阶段任何“隐藏”断言都会假通过
+    // Prove the page has mounted first: on the empty shell any "hidden" assertion passes for free.
+    await expect(page.locator('main.ew-doc-main > *').first()).toBeVisible()
+    await expect(page.locator('.ew-doc-nav__links')).toBeVisible()
+
     await expect(page.locator('.ew-doc-aside')).toBeHidden()
     await expect(page.locator('.ew-doc-body .ew-doc-sidebar')).toBeVisible()
-    await expect(page.locator('.ew-doc-nav__links')).toBeVisible()
   })
 })

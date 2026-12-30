@@ -4,6 +4,8 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.0.7-beta.3] - 2026-12-30
+
 ### Added
 
 - Component props take part in the local search index: every component page gets an extra entry whose
