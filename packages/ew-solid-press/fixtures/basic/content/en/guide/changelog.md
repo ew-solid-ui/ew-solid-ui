@@ -59,7 +59,8 @@ Fixes the config-loading regression seen after upgrading, and ships the sidebar 
 
 ### Changed
 
-- `@ew-color-picker/utils` moved to `^2.0.31`, matching what `ew-solid-ui` itself resolves
+- `@ew-color-picker/utils` moved to `^2.0.31` in both `ew-solid-press` and the `ew-solid-ui` theme,
+  matching what `ew-solid-ui` itself resolves
 
 ### Fixed
 

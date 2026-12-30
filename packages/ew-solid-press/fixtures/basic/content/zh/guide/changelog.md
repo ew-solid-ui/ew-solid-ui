@@ -50,7 +50,8 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
 
 ### 变更
 
-- `@ew-color-picker/utils` 对齐到 `^2.0.31`，与 `ew-solid-ui` 自身解析到的版本一致
+- `@ew-color-picker/utils` 在 `ew-solid-press` 与 `ew-solid-ui` 主题里都对齐到 `^2.0.31`，
+  与 `ew-solid-ui` 自身解析到的版本一致
 
 ### 修复
 
