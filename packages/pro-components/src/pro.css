@@ -684,6 +684,15 @@
   justify-content: center;
   width: 100%;
   min-height: 60px;
+  /* 班次名换行时两行也要居中：flex 里的文本是匿名块，不显式居中会逐行贴左；
+     内边距和行高保证两行文案不会顶到边框
+     A wrapped shift name must center both lines: text inside a flex container is an anonymous
+     block that falls back to start alignment, so center it explicitly; padding and line-height
+     keep a two-line label off the borders */
+  padding: 6px 8px;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   border: 1px solid var(--ew-duty-roster-shift-border, var(--ew-line-strong));
   border-radius: var(--ew-radius-sm);
   background: var(--ew-duty-roster-shift-bg, var(--ew-fill));
