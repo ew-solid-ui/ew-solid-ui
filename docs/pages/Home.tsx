@@ -418,9 +418,12 @@ export function Home(props: { lang: Lang }) {
         </section>
       </main>
 
-      {/* 接单合作广告位：由 docs/public/coop-banner.js 注册的 Web Component 渲染 */}
+      {/* 接单合作广告位：由 docs/public/coop-banner.js 注册的 Web Component 渲染。
+          显式传 lang，切换站点语言时组件才会同步重绘正文与 aria-label。 */}
+      {/* Coop banner rendered by the Web Component in docs/public/coop-banner.js; passing lang
+          explicitly lets the copy and aria-label follow the site language toggle. */}
       <div class="landing__coop">
-        <ew-coop-banner variant="compact" />
+        <ew-coop-banner variant="compact" lang={props.lang} />
       </div>
 
       <footer class="landing__footer">
