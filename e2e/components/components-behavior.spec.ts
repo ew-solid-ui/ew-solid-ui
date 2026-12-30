@@ -51,8 +51,10 @@ test.describe('组件行为 E2E', () => {
 
     await trigger.click()
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    const listbox = host.getByRole('listbox')
-    await expect(listbox).toBeVisible()
+    // 浮层默认传送到 body（appendTo 默认 document.body），所以从页面级找可见的那个
+    // The dropdown is teleported to body by default, so look for the visible one page-wide
+    const listbox = page.locator('[role="listbox"]:visible')
+    await expect(listbox).toHaveCount(1)
     await expect(listbox.getByRole('option', { name: 'Archived (not selectable)' })).toHaveAttribute(
       'aria-disabled',
       'true',
