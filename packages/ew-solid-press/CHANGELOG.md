@@ -14,6 +14,11 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 
 ### Fixed
 
+- `vite.plugins` in the site config finally reaches the Vite pipeline: `devSite` / `buildSite` used to
+  hard-code `[createDocsPlugin(config), solid()]`, so a project-side plugin never ran (its
+  `configureServer` was not even called). User plugins now sit between the framework plugin and
+  `solid()`, which keeps the JSX transform last while letting project code hook the dev server — for
+  example to watch the component data directory and restart when an entry is added.
 - SSG prerender no longer drowns in `[rds error]: (unavailable) ... is not available!` messages:
   `localStorage` / `sessionStorage` now get a memory-backed shim before the server bundle is imported,
   and the storage "unavailable" notice that `ew-responsive-store` reports for SSR (it already falls back
