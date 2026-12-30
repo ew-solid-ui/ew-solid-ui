@@ -418,6 +418,11 @@ export function Home(props: { lang: Lang }) {
         </section>
       </main>
 
+      {/* 接单合作广告位：由 docs/public/coop-banner.js 注册的 Web Component 渲染 */}
+      <div class="landing__coop">
+        <ew-coop-banner variant="compact" />
+      </div>
+
       <footer class="landing__footer">
         <div class="landing__footer-inner">
           <span>MIT License · ew-solid-ui {VERSION}</span>

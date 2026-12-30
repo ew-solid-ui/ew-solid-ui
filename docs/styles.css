@@ -994,6 +994,20 @@ pre {
   border-top: 1px solid var(--ew-line);
 }
 
+/* 接单合作广告位：组件自带样式，这里只对齐站点容器宽度与主题色 */
+.landing__coop {
+  max-width: 1200px;
+  margin: 24px auto 0;
+  padding: 0 24px;
+  --ew-coop-brand: var(--ew-accent);
+}
+
+@media (max-width: 640px) {
+  .landing__coop {
+    padding: 0 16px;
+  }
+}
+
 .landing__footer-links {
   padding-top: 0;
   font-size: 12px;
