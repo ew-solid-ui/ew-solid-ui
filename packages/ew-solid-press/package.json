@@ -1,6 +1,6 @@
 {
   "name": "ew-solid-press",
-  "version": "0.0.7-beta.1",
+  "version": "0.0.7-beta.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ew-solid-ui/ew-solid-ui.git",
@@ -15,6 +15,7 @@
     "ssg"
   ],
   "type": "module",
+  "main": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "license": "MIT",
   "author": "eveningwater",
@@ -33,11 +34,13 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs"
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
     },
     "./plugin": {
       "types": "./dist/plugin.d.ts",
-      "import": "./dist/plugin.mjs"
+      "import": "./dist/plugin.mjs",
+      "default": "./dist/plugin.mjs"
     },
     "./runtime": "./src/runtime/index.tsx",
     "./runtime/search": "./src/runtime/search.ts",
