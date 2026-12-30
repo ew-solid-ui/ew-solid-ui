@@ -419,12 +419,19 @@ export function Home(props: { lang: Lang }) {
       </main>
 
       <footer class="landing__footer">
-        {/* 接单合作广告位：由 docs/public/coop-banner.js 注册的 Web Component 渲染。
-            显式传 lang，切换站点语言时组件才会同步重绘正文与 aria-label。 */}
-        {/* Coop banner rendered by the Web Component in docs/public/coop-banner.js; passing lang
-            explicitly lets the copy and aria-label follow the site language toggle. */}
+        {/* 接单合作广告位：由线上脚本 ew-coop-banner.js 注册的 Web Component 渲染。
+            联系方式由这里显式传入（不传 wechat 就不会渲染微信入口），
+            同时传 lang，切换站点语言时组件才会同步重绘正文与 aria-label。 */}
+        {/* Coop banner rendered by the hosted ew-coop-banner.js Web Component; contacts are
+            passed explicitly (omitting wechat drops that entry) and lang keeps the copy and
+            aria-label in sync with the site language toggle. */}
         <div class="landing__coop">
-          <ew-coop-banner variant="compact" lang={props.lang} />
+          <ew-coop-banner
+            variant="compact"
+            lang={props.lang}
+            email="eveningwater@qq.com"
+            site="https://www.eveningwater.com/#coop"
+          />
         </div>
         <div class="landing__footer-inner">
           <span>MIT License · ew-solid-ui {VERSION}</span>

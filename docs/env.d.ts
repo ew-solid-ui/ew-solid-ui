@@ -5,12 +5,12 @@
 export {}
 
 /**
- * 接单合作广告位 Web Component（由 public/coop-banner.js 注册）。
+ * 接单合作广告位 Web Component（由线上脚本 ew-coop-banner.js 在页面加载时注册）。
  * Solid 的 JSX 命名空间从 solid-js/jsx-runtime 导出而非全局声明，因此按模块扩展；
  * 直接写全局 declare namespace JSX 不会被编译器采用。
- * Coop banner custom element registered by public/coop-banner.js. Solid exports its JSX
- * namespace from solid-js/jsx-runtime rather than declaring it globally, so the element is
- * added through a module augmentation; a global JSX namespace would be ignored.
+ * Coop banner custom element registered by the hosted ew-coop-banner.js script. Solid exports
+ * its JSX namespace from solid-js/jsx-runtime rather than declaring it globally, so the element
+ * is added through a module augmentation; a global JSX namespace would be ignored.
  */
 declare module 'solid-js/jsx-runtime' {
   namespace JSX {
