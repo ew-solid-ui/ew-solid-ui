@@ -36,9 +36,10 @@ export async function openDoc(page: Page, id: string): Promise<Locator> {
 /** 每个组件页的第一个示例区域，行为断言都收敛在这里 */
 export const firstPreview = (page: Page): Locator => page.locator('.doc-preview').first()
 
-/** 切换文档站主题；墨夜是唯一的深色预设 */
+/** 切换文档站主题；墨夜是唯一的深色预设。按钮限定在页头，避免命中示例里同名的主题切换器 */
+/** Switches the docs theme; 墨夜 is the only dark preset. Scoped to the header so demo switchers with the same labels do not collide */
 export async function switchTheme(page: Page, name: '纸韵' | '墨夜'): Promise<void> {
-  await page.getByRole('button', { name, exact: true }).click()
+  await page.getByRole('banner').getByRole('button', { name, exact: true }).click()
   const html = page.locator('html')
   if (name === '墨夜') await expect(html).toHaveAttribute('data-ew-dark', '')
   else await expect(html).not.toHaveAttribute('data-ew-dark', '')
