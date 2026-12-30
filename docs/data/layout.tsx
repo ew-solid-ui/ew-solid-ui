@@ -2177,8 +2177,8 @@ const [sizes, setSizes] = createSignal<[number, number]>([30, 70])
     group: 'layout',
     name: { zh: 'Affix 固钉', en: 'Affix' },
     desc: {
-      zh: '用 position: sticky 钉在滚动容器顶部，保留原占位；支持自定义滚动容器与吸顶状态回调。',
-      en: 'Pins with position: sticky inside the scroll container while keeping its layout slot; supports a custom container and affixed callback.',
+      zh: '用 position: sticky 钉在滚动容器顶部，保留原占位；支持自定义滚动容器与吸顶状态回调。吸顶时会自动加上 .ew-affix--fixed 类（默认为其加上 --ew-shadow-sm 投影），可以直接用这个类做投影、描边等视觉区分，也可以用 --ew-affix-z-index 调整层级。',
+      en: 'Pins with position: sticky inside the scroll container while keeping its layout slot; supports a custom container and affixed callback. While stuck it adds the .ew-affix--fixed class (which carries --ew-shadow-sm by default), so product code can hook that class for shadows or borders, and --ew-affix-z-index adjusts the stacking level.',
     },
     demo: () => <AffixDemo />,
     code: `import { Affix } from 'ew-solid-ui'
@@ -2194,8 +2194,8 @@ const [sizes, setSizes] = createSignal<[number, number]>([30, 70])
       {
         title: { zh: '监听吸顶状态', en: 'Track affixed state' },
         desc: {
-          zh: 'onChange 在吸顶状态切换时回调，可用来联动外部徽章、阴影或埋点。',
-          en: 'onChange fires when the affixed state flips — handy for badges, shadows or analytics.',
+          zh: 'onChange 在吸顶状态切换时回调，用来联动外部徽章、埋点等逻辑；只做视觉区分则不必监听，直接覆盖组件自动加上的 .ew-affix--fixed 即可。',
+          en: 'onChange fires when the affixed state flips, which suits external badges or analytics. Purely visual cues need no state at all — just override the .ew-affix--fixed class the component applies automatically.',
         },
         demo: () => <AffixStateDemo />,
         code: `import { Affix, StatusBadge, Text } from 'ew-solid-ui'
@@ -2210,7 +2210,14 @@ let scrollBox: HTMLDivElement | undefined
   <div style={{ height: '520px' }}>Scroll area</div>
 </div>
 
-<StatusBadge label={affixed() ? 'Affixed' : 'Not affixed'} />`,
+<StatusBadge label={affixed() ? 'Affixed' : 'Not affixed'} />
+
+/* 纯视觉联动：吸顶时组件自动加上 .ew-affix--fixed，直接覆盖即可 */
+/* Visual only: the component adds .ew-affix--fixed while stuck, override it directly */
+.ew-affix--fixed {
+  box-shadow: none;
+  border-bottom: 1px solid var(--ew-line);
+}`,
       },
       {
         title: { zh: '两层固钉叠加', en: 'Stacked affixes' },
