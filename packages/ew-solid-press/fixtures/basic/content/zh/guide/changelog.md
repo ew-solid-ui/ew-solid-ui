@@ -44,6 +44,25 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
   `{ name, src, lrc? }` 这类含花括号的说明能完整读取，转义换行不影响行号对齐，关闭
   `componentDocs.propsTable` 时不再生成 `#props` 条目
 
+## 0.0.7-beta.3 — 2026-12-30
+
+`ew-solid-ui` 主题改用组件库自己的布局组件，并把 `vite` 钉在 AVD-2026-1968828 影响的区间之外。
+
+### 变更
+
+- 各工作区包与 CLI 模板的 `vite` 下限提到 `^6.4.6`，`ew-solid-press` 的 peer 区间收窄为
+  `^6.4.6 || ^7.3.8 || ^8.1.7`；原先的 `^6.0.0 || ^7.0.0 || ^8.0.0` 仍会命中 Vite 开发服务器
+  远程代码执行漏洞（AVD-2026-1968828）的受影响版本，新装与脚手架产物现在都落不到那里
+
+### 修复
+
+- fixture 配置不再在 `theme.entry` 之外同时传 `theme.css`：框架会把它注入到入口之前，级联顺序
+  被反转，组件库规则反而压过同特异性的主题规则，主题的字号与间距会被库默认值悄悄替换
+
+同批发布 `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.2`：主题改用组件库的布局组件
+（`LayoutFooter` / `LayoutContent` / `LayoutSider` / `Flex` / `Container` / `Text`），并补上覆盖
+骨架、页脚、大纲、组件页与两档断点的 E2E。
+
 ## 0.0.7-beta.2 — 2026-12-30
 
 修掉升级后配置加载的回归，并让 `ew-solid-ui` 主题支持 `sidebar: 'auto'` 的分组侧栏。

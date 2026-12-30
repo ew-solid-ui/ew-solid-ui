@@ -52,6 +52,28 @@ The changes below are already in the code base and will ship with the next
   in full, escaped newlines keep line numbers aligned, and `#props` entries are skipped when
   `componentDocs.propsTable` is disabled
 
+## 0.0.7-beta.3 — 2026-12-30
+
+Moves the `ew-solid-ui` theme onto the library's own layout primitives and pins `vite` outside the
+range affected by AVD-2026-1968828.
+
+### Changed
+
+- `vite` is pinned to `^6.4.6` in every workspace package and CLI template, and the `ew-solid-press`
+  peer range is now `^6.4.6 || ^7.3.8 || ^8.1.7`; the previous `^6.0.0 || ^7.0.0 || ^8.0.0` still
+  admitted builds affected by the Vite dev-server RCE (AVD-2026-1968828), so neither a fresh install
+  nor a scaffolded project can resolve one now
+
+### Fixed
+
+- The fixture config no longer passes `theme.css` next to `theme.entry`: press injects the stylesheet
+  before the entry, which reversed the cascade and let library rules win over same-specificity theme
+  rules, so theme typography was silently replaced by the library defaults
+
+Shipped with `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.2`, which rebuilds the theme on the library's
+layout components (`LayoutFooter` / `LayoutContent` / `LayoutSider` / `Flex` / `Container` / `Text`)
+and adds an E2E suite for the shell, footer, outline, component pages and both breakpoints.
+
 ## 0.0.7-beta.2 — 2026-12-30
 
 Fixes the config-loading regression seen after upgrading, and ships the sidebar grouping in the

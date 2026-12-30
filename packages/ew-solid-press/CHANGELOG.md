@@ -12,6 +12,12 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 - Component page titles now use the entry's localized `name` (falling back to the humanized id), which
   also improves the generated sidebar labels.
 
+### Changed
+
+- The `vite` peer range is now `^6.4.6 || ^7.3.8 || ^8.1.7` after the Vite dev-server RCE
+  (AVD-2026-1968828): the previous `^6.0.0 || ^7.0.0 || ^8.0.0` still admitted affected builds. The
+  workspace packages and CLI templates pin `^6.4.6` for the same reason.
+
 ### Fixed
 
 - The package `exports` also declare a `default` condition and a legacy `main` entry, so a config file
