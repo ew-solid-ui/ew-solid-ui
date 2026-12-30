@@ -66,6 +66,11 @@ range affected by AVD-2026-1968828.
 
 ### Fixed
 
+- The virtual theme module evaluates the theme entry before injecting `theme.css`: the reversed order
+  made library styles land after the theme styles, so same-specificity theme rules lost the cascade
+  and text fell back to the library's font sizes
+- `ew-solid-press init` scaffolds `vite: ^6.4.6`; the generated range used to admit builds affected by
+  the Vite dev-server RCE and could conflict with the narrowed peer range
 - The fixture config no longer passes `theme.css` next to `theme.entry`: press injects the stylesheet
   before the entry, which reversed the cascade and let library rules win over same-specificity theme
   rules, so theme typography was silently replaced by the library defaults
@@ -73,6 +78,7 @@ range affected by AVD-2026-1968828.
 Shipped with `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.2`, which rebuilds the theme on the library's
 layout components (`LayoutFooter` / `LayoutContent` / `LayoutSider` / `Flex` / `Container` / `Text`)
 and adds an E2E suite for the shell, footer, outline, component pages and both breakpoints.
+`create-ew-solid-ui@0.0.8-beta.2` carries the `^6.4.6` templates and ships with the next main release.
 
 ## 0.0.7-beta.2 — 2026-12-30
 

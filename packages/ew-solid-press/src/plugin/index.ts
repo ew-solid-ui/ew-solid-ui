@@ -265,9 +265,13 @@ export const createDocsPlugin = (config: ResolvedDocsConfig, options: DocsPlugin
         return [renderDemosModule(config), await renderDemoHighlights(config)].join('\n')
       }
       if (id === `${RESOLVED_PREFIX}theme`) {
+        // 先求值主题入口、再注入 theme.css：入口自己会 import 组件库样式，主题样式必须排在它
+        // 之后，否则同特异性的主题规则会被组件库规则覆盖（字号、间距会悄悄回退到库默认值）。
+        // Entry first, theme.css after: the entry imports the library styles itself, and the theme
+        // sheet has to come last or same-specificity library rules win over the theme.
         return [
-          theme.css ? `import ${JSON.stringify(toImportPath(theme.css))}` : '',
           `export * from ${JSON.stringify(toImportPath(theme.entry))}`,
+          theme.css ? `import ${JSON.stringify(toImportPath(theme.css))}` : '',
         ]
           .filter(Boolean)
           .join('\n')

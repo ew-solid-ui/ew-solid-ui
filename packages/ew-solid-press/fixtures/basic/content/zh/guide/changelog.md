@@ -56,12 +56,17 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
 
 ### 修复
 
+- 虚拟主题模块改为先求值主题入口、再注入 `theme.css`：顺序反转时组件库样式会落在主题样式之后，
+  同特异性的主题规则在级联里输掉，字号会悄悄回退成组件库默认值
+- `ew-solid-press init` 生成的 `vite` 范围改为 `^6.4.6`：原先的区间仍会命中开发服务器漏洞的受影响
+  版本，也会和收窄后的 peer 区间冲突
 - fixture 配置不再在 `theme.entry` 之外同时传 `theme.css`：框架会把它注入到入口之前，级联顺序
   被反转，组件库规则反而压过同特异性的主题规则，主题的字号与间距会被库默认值悄悄替换
 
 同批发布 `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.2`：主题改用组件库的布局组件
 （`LayoutFooter` / `LayoutContent` / `LayoutSider` / `Flex` / `Container` / `Text`），并补上覆盖
-骨架、页脚、大纲、组件页与两档断点的 E2E。
+骨架、页脚、大纲、组件页与两档断点的 E2E；`create-ew-solid-ui@0.0.8-beta.2` 带上 `^6.4.6` 模板，
+随下一次主包 Release 一起发布。
 
 ## 0.0.7-beta.2 — 2026-12-30
 

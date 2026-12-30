@@ -116,10 +116,28 @@ test.describe('文档页骨架', () => {
   test('桌面端没有横向溢出', async ({ page }) => {
     for (const path of [DOC, COMPONENT]) {
       await page.goto(path)
+      // dev server 先返回空壳、客户端再异步挂载正文，等到正文可见再量宽度，否则冷启动会量到空页面
+      // The dev server returns an empty shell and the client mounts later, so wait for the body
+      // before measuring; otherwise a cold start measures an empty page and passes.
+      await expect(page.locator('main.ew-doc-main > *').first()).toBeVisible()
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       )
       expect(overflow, `${path} 出现横向滚动 / horizontal scroll on ${path}`).toBeLessThanOrEqual(1)
     }
+  })
+})
+
+test.describe('中间宽度', () => {
+  test('1000px：大纲收起，侧栏与导航链接仍在', async ({ page }) => {
+    // 1180px 才收大纲、820px 才收侧栏与导航链接，单测 1000px 这一档才能区分两个断点
+    // The outline collapses at 1180px while the sidebar and nav links collapse at 820px, so only
+    // this width tells the two breakpoints apart.
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await page.goto(DOC)
+
+    await expect(page.locator('.ew-doc-aside')).toBeHidden()
+    await expect(page.locator('.ew-doc-body .ew-doc-sidebar')).toBeVisible()
+    await expect(page.locator('.ew-doc-nav__links')).toBeVisible()
   })
 })

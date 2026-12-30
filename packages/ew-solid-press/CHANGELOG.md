@@ -20,6 +20,12 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 
 ### Fixed
 
+- The virtual theme module now evaluates the theme entry before injecting `theme.css`. The reversed
+  order made the library styles land after the theme styles, so same-specificity theme rules lost the
+  cascade and text silently fell back to the library's font sizes — visible as a 14px outline title
+  instead of the theme's 12px.
+- `ew-solid-press init` scaffolds `vite: ^6.4.6`; the generated range used to admit builds affected by
+  AVD-2026-1968828 and could even conflict with the narrowed peer range.
 - The package `exports` also declare a `default` condition and a legacy `main` entry, so a config file
   that does `import { defineDocsConfig } from 'ew-solid-press'` loads under jiti and older pnpm
   setups; it previously failed with `No "exports" main defined` because only `import` was present.
