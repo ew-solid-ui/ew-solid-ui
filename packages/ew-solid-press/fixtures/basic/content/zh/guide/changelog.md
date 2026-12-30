@@ -50,6 +50,10 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
 组件页标题与侧栏分组取自扫描到的条目、组件 props 进入本地搜索索引，SSG 在导入服务端产物前安装
 内存版存储垫片。
 
+### 变更
+
+- `@ew-color-picker/utils` 对齐到 `^2.0.31`，与 `ew-solid-ui` 自身解析到的版本一致
+
 ### 修复
 
 - 站点配置里的 `vite.plugins` 真正执行：`devSite` / `buildSite` 不再写死

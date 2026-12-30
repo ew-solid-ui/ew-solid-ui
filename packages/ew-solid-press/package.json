@@ -58,7 +58,7 @@
     "test:e2e:update": "EW_E2E_THEME=default playwright test --update-snapshots && EW_E2E_THEME=skins playwright test --update-snapshots && EW_E2E_THEME=theme playwright test --update-snapshots"
   },
   "dependencies": {
-    "@ew-color-picker/utils": "^2.0.30",
+    "@ew-color-picker/utils": "^2.0.31",
     "@types/markdown-it": "^14.1.2",
     "gray-matter": "^4.0.3",
     "jiti": "^2.4.2",

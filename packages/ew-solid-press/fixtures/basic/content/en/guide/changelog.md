@@ -59,6 +59,10 @@ First pre-release of the `0.0.7` line, collecting everything that sat under "Unr
 scanned entry, component props join the local search index, and SSG installs a memory backed storage
 shim before the server bundle runs.
 
+### Changed
+
+- `@ew-color-picker/utils` moved to `^2.0.31`, matching what `ew-solid-ui` itself resolves
+
 ### Fixed
 
 - `vite.plugins` in the site config finally run: `devSite` / `buildSite` used to hard-code
