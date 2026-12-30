@@ -1,6 +1,6 @@
 {
   "name": "ew-solid-press",
-  "version": "0.0.6",
+  "version": "0.0.7-beta.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ew-solid-ui/ew-solid-ui.git",
@@ -15,6 +15,7 @@
     "ssg"
   ],
   "type": "module",
+  "main": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "license": "MIT",
   "author": "eveningwater",
@@ -33,11 +34,13 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs"
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
     },
     "./plugin": {
       "types": "./dist/plugin.d.ts",
-      "import": "./dist/plugin.mjs"
+      "import": "./dist/plugin.mjs",
+      "default": "./dist/plugin.mjs"
     },
     "./runtime": "./src/runtime/index.tsx",
     "./runtime/search": "./src/runtime/search.ts",
@@ -58,7 +61,7 @@
     "test:e2e:update": "EW_E2E_THEME=default playwright test --update-snapshots && EW_E2E_THEME=skins playwright test --update-snapshots && EW_E2E_THEME=theme playwright test --update-snapshots"
   },
   "dependencies": {
-    "@ew-color-picker/utils": "^2.0.30",
+    "@ew-color-picker/utils": "^2.0.31",
     "@types/markdown-it": "^14.1.2",
     "gray-matter": "^4.0.3",
     "jiti": "^2.4.2",

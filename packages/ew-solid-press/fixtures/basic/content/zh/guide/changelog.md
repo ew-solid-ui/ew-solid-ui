@@ -44,6 +44,36 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
   `{ name, src, lrc? }` 这类含花括号的说明能完整读取，转义换行不影响行号对齐，关闭
   `componentDocs.propsTable` 时不再生成 `#props` 条目
 
+## 0.0.7-beta.2 — 2026-12-30
+
+修掉升级后配置加载的回归，并让 `ew-solid-ui` 主题支持 `sidebar: 'auto'` 的分组侧栏。
+
+### 变更
+
+- `@ew-color-picker/utils` 在 `ew-solid-press` 与 `ew-solid-ui` 主题里都对齐到 `^2.0.31`，
+  与 `ew-solid-ui` 自身解析到的版本一致
+
+### 修复
+
+- 包的 `exports` 补上 `default` 条件与兼容用的 `main` 字段：配置里写
+  `import { defineDocsConfig } from 'ew-solid-press'` 在 jiti / 老版本 pnpm 下也能解析，之前因为只有
+  `import` 条件会报 `No "exports" main defined`
+
+同批发布 `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.1`：它的侧栏把 `'auto'` 条目按 `route.group`
+收成子分类，组名与顺序取自 `componentDocs.groups`（内置默认主题早已如此）。
+
+## 0.0.7-beta.1 — 2026-12-30
+
+`0.0.7` 线的首个预发布版，汇总「未发布」里的全部改动：站点配置的 `vite.plugins` 进入 Vite 管线、
+组件页标题与侧栏分组取自扫描到的条目、组件 props 进入本地搜索索引，SSG 在导入服务端产物前安装
+内存版存储垫片。
+
+### 修复
+
+- 站点配置里的 `vite.plugins` 真正执行：`devSite` / `buildSite` 不再写死
+  `[createDocsPlugin(config), solid()]`，项目侧插件的 `configureServer` 会被调用，可以自己监听
+  组件数据目录，在新增条目时重启或刷新。用户插件夹在框架插件与 `solid()` 之间，JSX 编译顺序不变
+
 ## 0.0.6 — 2026-12-10
 
 `0.0.6` 线的首个稳定版，汇总上方 beta 阶段的工作：代码块卡片 + 复制按钮与构建期高亮、

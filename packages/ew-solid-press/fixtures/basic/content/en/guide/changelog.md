@@ -52,6 +52,42 @@ The changes below are already in the code base and will ship with the next
   in full, escaped newlines keep line numbers aligned, and `#props` entries are skipped when
   `componentDocs.propsTable` is disabled
 
+## 0.0.7-beta.2 — 2026-12-30
+
+Fixes the config-loading regression seen after upgrading, and ships the sidebar grouping in the
+`ew-solid-ui` theme so `sidebar: 'auto'` can replace a hand-written sidebar.
+
+### Changed
+
+- `@ew-color-picker/utils` moved to `^2.0.31` in both `ew-solid-press` and the `ew-solid-ui` theme,
+  matching what `ew-solid-ui` itself resolves
+
+### Fixed
+
+- The package `exports` also declare a `default` condition and a legacy `main` entry, so a
+  `ew-solid-press.config.ts` that does `import { defineDocsConfig } from 'ew-solid-press'` resolves
+  under jiti / older pnpm setups too; it previously failed with `No "exports" main defined` because
+  only the `import` condition was present
+
+Shipped with `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.1`: its sidebar folds `'auto'` entries into
+sub-categories by `route.group`, taking labels and order from `componentDocs.groups` (the built-in
+default theme already worked that way).
+
+## 0.0.7-beta.1 — 2026-12-30
+
+First pre-release of the `0.0.7` line, collecting everything that sat under "Unreleased": user
+`vite.plugins` now reach the Vite pipeline, component page titles and sidebar groups come from the
+scanned entry, component props join the local search index, and SSG installs a memory backed storage
+shim before the server bundle runs.
+
+### Fixed
+
+- `vite.plugins` in the site config finally run: `devSite` / `buildSite` used to hard-code
+  `[createDocsPlugin(config), solid()]`, so a project-side plugin never ran and its `configureServer`
+  was not even called. User plugins now sit between the framework plugin and `solid()`, which keeps
+  the JSX transform last while letting project code hook the dev server — for example to watch the
+  component data directory and restart when an entry is added
+
 ## 0.0.6 — 2026-12-10
 
 First stable release of the `0.0.6` line, collecting the beta work above: code blocks render as cards

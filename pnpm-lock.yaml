@@ -275,8 +275,8 @@ importers:
   packages/ew-solid-press:
     dependencies:
       '@ew-color-picker/utils':
-        specifier: ^2.0.30
-        version: 2.0.30(@ew-color-picker/core@2.0.31(solid-js@1.9.20))(solid-js@1.9.20)
+        specifier: ^2.0.31
+        version: 2.0.31(@ew-color-picker/core@2.0.31(solid-js@1.9.20))(solid-js@1.9.20)
       '@types/markdown-it':
         specifier: ^14.1.2
         version: 14.2.0
@@ -327,8 +327,8 @@ importers:
   packages/ew-solid-press-theme/ew-solid-ui:
     dependencies:
       '@ew-color-picker/utils':
-        specifier: ^2.0.30
-        version: 2.0.30(@ew-color-picker/core@2.0.31(solid-js@1.9.20))(solid-js@1.9.20)
+        specifier: ^2.0.31
+        version: 2.0.31(@ew-color-picker/core@2.0.31(solid-js@1.9.20))(solid-js@1.9.20)
       ew-viewer:
         specifier: workspace:*
         version: link:../../ew-viewer

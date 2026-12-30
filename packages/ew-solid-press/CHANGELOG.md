@@ -14,6 +14,9 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 
 ### Fixed
 
+- The package `exports` also declare a `default` condition and a legacy `main` entry, so a config file
+  that does `import { defineDocsConfig } from 'ew-solid-press'` loads under jiti and older pnpm
+  setups; it previously failed with `No "exports" main defined` because only `import` was present.
 - `vite.plugins` in the site config finally reaches the Vite pipeline: `devSite` / `buildSite` used to
   hard-code `[createDocsPlugin(config), solid()]`, so a project-side plugin never ran (its
   `configureServer` was not even called). User plugins now sit between the framework plugin and
