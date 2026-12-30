@@ -1002,6 +1002,12 @@ pre {
   --ew-coop-brand: var(--ew-accent);
 }
 
+/* 只保留邮件入口：产物还没有隐藏微信的属性，先用样式关掉展示
+   Keep the email entry only: the bundle exposes no prop for this yet, so hide WeChat here */
+.landing__coop .ew-coop__wechat {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .landing__coop {
     padding: 20px 16px 0;
