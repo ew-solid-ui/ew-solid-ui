@@ -128,3 +128,46 @@ jobs:
           name: playwright-traces
           path: test-results
           retention-days: 7
+
+  # ew-solid-ui 主题站（ew-solid-press fixture）的布局回归：三栏骨架、页脚、大纲与组件页。
+  # 视觉快照依赖本机字体与渲染，和上面的组件 e2e 一样只保留在本地。
+  # Layout regression for the ew-solid-ui press theme: shell, footer, outline and component pages.
+  # Visual snapshots depend on host rendering, so they stay local just like the component e2e job.
+  e2e-press:
+    name: e2e press theme
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # press 的 CLI 走 dist 入口（dist 未随仓库提交），fixture 站点的演示还依赖几个工作区包
+      # The press CLI runs from dist (not committed), and the fixture demos need a few workspace packages
+      - name: Build press CLI and demo dependencies
+        run: pnpm --filter ew-solid-press build && pnpm build:viewer && pnpm build:auto-image && pnpm build:video-player && pnpm build:audio-player
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Press theme E2E
+        working-directory: packages/ew-solid-press
+        run: EW_E2E_THEME=theme pnpm exec playwright test --grep-invert "视觉："
+
+      - name: Upload traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces-press
+          path: packages/ew-solid-press/test-results
+          retention-days: 7

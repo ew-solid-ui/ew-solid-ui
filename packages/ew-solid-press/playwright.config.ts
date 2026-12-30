@@ -22,7 +22,7 @@ const THEMES = {
     port: 4320,
     base: '/',
     config: 'ew-solid-press.config.theme.ts',
-    projects: ['theme-mobile'],
+    projects: ['theme-mobile', 'theme-desktop'],
   },
   // 水合回归只能跑构建产物：dev 返回的是客户端外壳，看不到预渲染 HTML
   // Hydration tests need the build output: dev only serves a client shell
@@ -59,8 +59,15 @@ const projects = [
   },
   {
     name: 'theme-mobile',
-    testMatch: '**/mobile-nav.spec.ts',
+    testMatch: ['**/mobile-nav.spec.ts', '**/theme-mobile-layout.spec.ts'],
     use: { ...devices['Desktop Chrome'], ...mobile, baseURL: `http://localhost:${THEMES.theme.port}` },
+  },
+  {
+    // ew-solid-ui 主题的桌面布局 / 视觉回归：布局断言依赖三栏骨架，移动端看另一组用例
+    // Desktop layout and visual regression for the ew-solid-ui theme
+    name: 'theme-desktop',
+    testMatch: ['**/theme-layout.spec.ts', '**/theme-visual.spec.ts'],
+    use: { ...devices['Desktop Chrome'], ...desktop, baseURL: `http://localhost:${THEMES.theme.port}` },
   },
   {
     name: 'preview-desktop',

@@ -1,6 +1,6 @@
 import { createSignal, onCleanup, onMount } from 'solid-js'
 import { readStorage, writeStorage } from '@ew-color-picker/utils'
-import { Button, Icon, Modal } from 'ew-solid-ui'
+import { Button, Flex, Icon, Modal, Text } from 'ew-solid-ui'
 import { isZh, useDocs } from 'ew-solid-press/runtime'
 
 /** 目标 Star 数：未达成时展示进度条 / Star goal; the progress bar shows until it is reached */
@@ -155,7 +155,7 @@ export const StarPrompt = () => {
       }
       onClose={dismiss}
       footer={
-        <div class="ew-doc-star-prompt__actions">
+        <Flex align="center" justify="end" gap={10} class="ew-doc-star-prompt__actions">
           <Button variant="text" onClick={dismiss}>
             {zh() ? '稍后再说' : 'Maybe later'}
           </Button>
@@ -168,20 +168,20 @@ export const StarPrompt = () => {
             <Icon name="github" size={15} />
             {zh() ? '在 GitHub 上 Star' : 'Star on GitHub'}
           </Button>
-        </div>
+        </Flex>
       }
     >
-      <p class="ew-doc-star-prompt__desc">
+      <Text as="p" class="ew-doc-star-prompt__desc">
         {zh()
           ? '如果这个组件库省下了你的时间，点一个 Star 只要几秒，也能让更多开发者发现它。'
           : 'If this library saved you time, a star on GitHub only takes a moment and helps more developers find it.'}
-      </p>
-      <div class="ew-doc-star-prompt__stats">
-        <span class="ew-doc-star-prompt__count">
+      </Text>
+      <Flex align="center" justify="between" gap={12} class="ew-doc-star-prompt__stats">
+        <Text as="span" inherit class="ew-doc-star-prompt__count">
           <Icon name="star" size="sm" />
           {stars().toLocaleString('en-US')}
-        </span>
-        <span class="ew-doc-star-prompt__left">
+        </Text>
+        <Text as="span" size="sm" class="ew-doc-star-prompt__left">
           {reached()
             ? zh()
               ? '目标已达成'
@@ -189,8 +189,10 @@ export const StarPrompt = () => {
             : zh()
               ? `还差 ${remaining()} 个`
               : `${remaining()} to go`}
-        </span>
-      </div>
+        </Text>
+      </Flex>
+      {/* 进度条是纯图形：组件库没有对应组件，保留原生 div / span，避免 Text 额外写入字号与颜色 */}
+      {/* The progress bar is pure graphics: no library component fits, so div / span stay native */}
       <div
         class="ew-doc-star-prompt__bar"
         role="progressbar"

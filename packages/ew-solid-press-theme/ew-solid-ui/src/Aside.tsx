@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import { Anchor, type AnchorItem } from 'ew-solid-ui'
+import { Anchor, Flex, LayoutFooter, LayoutSider, Text, type AnchorItem } from 'ew-solid-ui'
 import { useDocs, type TocItem } from 'ew-solid-press/runtime'
 
 /** 把扁平大纲整理成 h2 为父、h3 为子的两级结构 */
@@ -17,7 +17,12 @@ const toAnchorItems = (items: TocItem[]): AnchorItem[] => {
   return roots
 }
 
-/** 右侧目录：滚动高亮、平滑跳转与层级缩进全部交给 ew-solid-ui 的 Anchor */
+/**
+ * 右侧目录：地标（aside）交给 LayoutSider 的 bare 模式，滚动高亮、平滑跳转与层级缩进交给 Anchor。
+ * 主题只负责尺寸与吸顶，标题字号仍是主题自己的 .ew-doc-aside__title。
+ * Right-hand outline: the aside landmark comes from LayoutSider's bare mode, while scroll
+ * highlighting, smooth jumps and indentation stay with Anchor.
+ */
 export const Aside = (props: { items: TocItem[] }) => {
   const docs = useDocs()
   const label = () => {
@@ -26,30 +31,39 @@ export const Aside = (props: { items: TocItem[] }) => {
   }
 
   return (
-    <aside class="ew-doc-aside">
+    <LayoutSider bare class="ew-doc-aside">
       <Show when={label()}>
-        <p class="ew-doc-aside__title">{label()}</p>
+        <Text as="p" class="ew-doc-aside__title">
+          {label()}
+        </Text>
       </Show>
       <Anchor items={toAnchorItems(props.items)} offsetTop={80} class="ew-doc-toc" />
-    </aside>
+    </LayoutSider>
   )
 }
 
+/** 页脚：地标交给 LayoutFooter，两行 flex 排布交给 Flex，文字交给 Text（字号与颜色继续继承页脚） */
 export const Footer = () => {
   const docs = useDocs()
   const footer = () => docs.themeConfig.footer
   const links = () => footer()?.links ?? []
 
   return (
-    <footer class="ew-doc-footer">
-      <div class="ew-doc-footer__inner">
-        <p>{footer()?.message ?? `${docs.config.title} · Built with ew-solid-press`}</p>
+    <LayoutFooter bare class="ew-doc-footer">
+      <Flex align="center" gap={16} wrap class="ew-doc-footer__inner">
+        <Text as="p" inherit>
+          {footer()?.message ?? `${docs.config.title} · Built with ew-solid-press`}
+        </Text>
         <Show when={footer()?.copyright}>
-          <p class="ew-doc-footer__copy">{footer()?.copyright}</p>
+          <Text as="p" inherit class="ew-doc-footer__copy">
+            {footer()?.copyright}
+          </Text>
         </Show>
         <Show when={links().length}>
-          <div class="ew-doc-footer__links">
-            <span class="ew-doc-footer__links-label">{docs.t('links')}</span>
+          <Flex align="center" gap="8px 16px" wrap class="ew-doc-footer__links">
+            <Text as="span" inherit class="ew-doc-footer__links-label">
+              {docs.t('links')}
+            </Text>
             <For each={links()}>
               {item => (
                 <a href={item.link} target="_blank" rel="noreferrer">
@@ -57,9 +71,9 @@ export const Footer = () => {
                 </a>
               )}
             </For>
-          </div>
+          </Flex>
         </Show>
-      </div>
-    </footer>
+      </Flex>
+    </LayoutFooter>
   )
 }

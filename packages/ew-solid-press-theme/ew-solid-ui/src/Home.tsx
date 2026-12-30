@@ -1,6 +1,6 @@
 import { For, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { Button, Card } from 'ew-solid-ui'
+import { Button, Card, Container, Flex, Text } from 'ew-solid-ui'
 import {
   DocContent,
   PageMeta,
@@ -32,25 +32,31 @@ interface Feature {
 const actionVariant = (theme?: HeroAction['theme']) =>
   theme === 'primary' ? 'primary' : theme === 'ghost' ? 'ghost' : 'default'
 
-/** 首页：hero 按钮用 Button，特性卡片用 Card，正文继续走 Markdown 渲染 */
+/** 首页：hero 按钮用 Button，特性卡片用 Card，语义块用 Container，正文继续走 Markdown 渲染 */
 export const Home = (props: DocsPageProps) => {
   const docs = useDocs()
   const hero = () => (props.route.meta?.hero as Hero | undefined) ?? {}
   const features = () => (props.route.meta?.features as Feature[] | undefined) ?? []
 
   return (
-    <div class="ew-doc-home">
+    <Container size="none" class="ew-doc-home">
       <PageMeta title={docs.config.title} description={docs.config.description} />
-      <section class="ew-doc-hero">
+      <Container as="section" size="none" class="ew-doc-hero">
         <Show when={hero().tagline}>
-          <span class="ew-doc-hero__tagline">{hero().tagline}</span>
+          <Text as="span" class="ew-doc-hero__tagline">
+            {hero().tagline}
+          </Text>
         </Show>
+        {/* 首屏标题用 clamp() 跟随视口缩放，组件库的令牌字号表达不了，保留原生 h1 */}
+        {/* The hero title scales with clamp(); the library's token sizes cannot express that, so h1 stays native */}
         <h1 class="ew-doc-hero__name">{hero().name ?? docs.config.title}</h1>
         <Show when={hero().text ?? docs.config.description}>
-          <p class="ew-doc-hero__text">{hero().text ?? docs.config.description}</p>
+          <Text as="p" class="ew-doc-hero__text">
+            {hero().text ?? docs.config.description}
+          </Text>
         </Show>
         <Show when={hero().actions?.length}>
-          <div class="ew-doc-hero__actions">
+          <Flex gap={12} justify="center" wrap class="ew-doc-hero__actions">
             <For each={hero().actions}>
               {action => (
                 <Button
@@ -66,25 +72,25 @@ export const Home = (props: DocsPageProps) => {
                 </Button>
               )}
             </For>
-          </div>
+          </Flex>
         </Show>
-      </section>
+      </Container>
       <Show when={features().length}>
-        <section class="ew-doc-features">
+        <Flex as="section" display="grid" gap={16} class="ew-doc-features">
           <For each={features()}>
             {feature => (
               <Card class="ew-doc-feature" title={feature.title}>
-                <p>{feature.details}</p>
+                <Text as="p">{feature.details}</Text>
               </Card>
             )}
           </For>
-        </section>
+        </Flex>
       </Show>
-      <section class="ew-doc-home__content">
+      <Container as="section" size="none" class="ew-doc-home__content">
         <Show when={props.mod.blocks} fallback={<Dynamic component={props.mod.default} />}>
           <DocContent blocks={props.mod.blocks as DocBlock[]} />
         </Show>
-      </section>
-    </div>
+      </Container>
+    </Container>
   )
 }
