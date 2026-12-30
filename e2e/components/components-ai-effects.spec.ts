@@ -323,7 +323,7 @@ test.describe('AI 与媒体组件行为 E2E', () => {
     await expect(preview).toContainText('This paragraph is read by the browser speech engine.')
   })
 
-  test('ReadAloud：点击朗读切换到播放态并可停止', async ({ page }) => {
+  test('ReadAloud：点击朗读后进入播放态，无语音引擎时给出失败原因', async ({ page }) => {
     await openDoc(page, 'read-aloud')
     const preview = firstPreview(page)
     const group = preview.locator('.ew-read-aloud').first()
@@ -331,7 +331,20 @@ test.describe('AI 与媒体组件行为 E2E', () => {
     await expect(group).toHaveAttribute('data-state', 'idle')
     await group.locator('.ew-read-aloud__button').click()
 
-    await expect(group).not.toHaveAttribute('data-state', 'idle')
+    // 点下去要么进入播放态，要么因为环境没有可用语音（headless CI 没有 voices）直接失败，
+    // 两种情况都算预期：失败时组件回到 idle 并把原因写进 title
+    // The click either starts playback or fails because no voice is available (headless CI has
+    // none). Both are expected: on failure the control stays idle and puts the reason in title
+    await expect
+      .poll(async () => {
+        if ((await group.getAttribute('data-state')) !== 'idle') return 'playing'
+        const title = (await group.getAttribute('title')) ?? ''
+        return /synthesis-failed|朗读失败/.test(title) ? 'failed' : ''
+      })
+      .not.toBe('')
+
+    if ((await group.getAttribute('data-state')) === 'idle') return
+
     await expect(group.getByRole('button', { name: 'Stop' })).toBeVisible()
     await expect(group.locator('.ew-read-aloud__progress')).toBeVisible()
 
