@@ -565,6 +565,10 @@ export const globalTokens: VariableRow[] = [
   {
     "name": "--ew-z-toast",
     "value": "1100"
+  },
+  {
+    "name": "--ew-z-tooltip",
+    "value": "3100"
   }
 ]
 

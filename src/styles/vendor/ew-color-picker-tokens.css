@@ -63,5 +63,6 @@
   --ewcp-radius-lg: var(--ew-radius-lg);
   --ewcp-shadow-popper: var(--ew-shadow-lg);
   --ewcp-z-popper: var(--ew-z-popover);
-  --ewcp-z-tooltip: var(--ew-z-toast);
+  /* 独立令牌：提示需要高于传送浮层，不能直接复用 toast 层 / Its own token: tooltips must sit above portalled layers, so they cannot reuse the toast layer */
+  --ewcp-z-tooltip: var(--ew-z-tooltip);
 }
