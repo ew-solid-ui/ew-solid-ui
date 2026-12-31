@@ -84,7 +84,9 @@ describe('IconText', () => {
     ))
     const root = container.firstElementChild as HTMLElement
 
-    expect(root.querySelector('.ew-icon-text__trailing')?.getAttribute('aria-hidden')).toBe('true')
+    const trailing = root.querySelector('.ew-icon-text__trailing') as HTMLElement
+    // 徽标类内容保留在无障碍树里 / Badge-like content stays in the accessibility tree
+    expect(trailing.getAttribute('aria-hidden')).toBe(null)
     const dot = root.querySelector('.ew-icon-text__dot') as HTMLElement
     expect(dot.classList.contains('ew-icon-text__dot--ok')).toBe(true)
     expect(dot.getAttribute('aria-hidden')).toBe('true')

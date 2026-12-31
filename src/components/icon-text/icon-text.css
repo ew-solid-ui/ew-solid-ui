@@ -1,6 +1,9 @@
 /* ===== IconText（图标 + 文字对齐原语 / icon + text alignment atom） ===== */
 
 .ew-icon-text {
+  /* 组件令牌：由间距令牌派生，随全局调整 / Component tokens derived from the spacing tokens */
+  --ew-icon-text-dot-size: calc(var(--ew-space-1) * 1.5);
+  --ew-icon-text-stacked-gap: calc(var(--ew-space-1) / 2);
   /* ---------- 可定制变量 / Customizable variables ---------- */
   /* 图标与文字间距 / Gap between icon and text */
   --ew-icon-text-gap: 6px;
@@ -35,8 +38,8 @@
 
 .ew-icon-text__dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: var(--ew-icon-text-dot-size);
+  height: var(--ew-icon-text-dot-size);
   border-radius: 50%;
   background: var(--ew-muted);
 }
@@ -57,7 +60,7 @@
 .ew-icon-text--stacked {
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--ew-icon-text-stacked-gap);
 }
 
 .ew-icon-text__row {

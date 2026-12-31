@@ -1,4 +1,4 @@
-import { Show, splitProps, type JSX } from 'solid-js'
+import { Show, createSignal, splitProps, type JSX } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { isNumber, isString } from '@ew-color-picker/utils'
 import { Button } from '../button'
@@ -185,6 +185,10 @@ function EllipsisTooltipLayer(props: {
   ellipsis?: boolean | EllipsisConfig
   text: () => string
   truncated: () => boolean
+  /** 宿主是段落这类块级元素时保持块级布局 / Keep a block layout when the host is a block element such as a paragraph */
+  blockHost?: boolean
+  /** 宿主额外类名，段落间距靠它接管 / Extra host class; paragraph spacing is moved onto it */
+  hostClass?: string
   children: JSX.Element
 }) {
   const config = () => ellipsisTooltip(props.ellipsis)
@@ -196,7 +200,10 @@ function EllipsisTooltipLayer(props: {
           placement={tip().placement}
           showAfter={tip().showAfter}
           disabled={!props.truncated()}
-          hostStyle={isRangedEllipsis(props.ellipsis) ? { display: 'block' } : undefined}
+          hostClass={props.hostClass}
+          hostStyle={
+            props.blockHost || isRangedEllipsis(props.ellipsis) ? { display: 'block' } : undefined
+          }
         >
           {props.children}
         </Tooltip>
@@ -250,10 +257,12 @@ export function Text(props: TextProps) {
     'ref',
   ])
 
+  // JSX 子内容没有字符串形态时回退到渲染后的文本，悬停时 DOM 已就绪
+  // Fall back to the rendered text when children is JSX; the DOM exists by hover time
   const text = () =>
     isString(local.children) || isNumber(local.children)
       ? String(local.children)
-      : ''
+      : (labelEl()?.textContent ?? rootEl()?.textContent ?? '')
 
   const content = () => {
     if (local.code) return <code class="ew-typography__code">{local.children}</code>
@@ -267,10 +276,10 @@ export function Text(props: TextProps) {
       local.style,
     )
 
-  let rootEl: HTMLElement | undefined
-  let labelEl: HTMLSpanElement | undefined
+  const [rootEl, setRootEl] = createSignal<HTMLElement>()
+  const [labelEl, setLabelEl] = createSignal<HTMLSpanElement>()
   const truncated = useTextOverflow(
-    () => (local.icon ? labelEl : rootEl),
+    () => (local.icon ? labelEl() : rootEl()),
     { multiline: () => isRangedEllipsis(local.ellipsis) },
   )
 
@@ -278,7 +287,7 @@ export function Text(props: TextProps) {
     <Dynamic
       {...rest}
       ref={(el: HTMLElement) => {
-        rootEl = el
+        setRootEl(el)
         if (typeof local.ref === 'function') local.ref(el)
       }}
       component={local.as ?? 'span'}
@@ -298,7 +307,7 @@ export function Text(props: TextProps) {
       classList={local.classList}
       style={style()}
     >
-      <TypographyBody icon={local.icon} labelRef={el => (labelEl = el)}>
+      <TypographyBody icon={local.icon} labelRef={setLabelEl}>
         {content()}
       </TypographyBody>
       <Show when={local.copyable && text()}>
@@ -340,10 +349,10 @@ export function Title(props: TitleProps) {
       local.style,
     )
 
-  let rootEl: HTMLElement | undefined
-  let labelEl: HTMLSpanElement | undefined
+  const [rootEl, setRootEl] = createSignal<HTMLElement>()
+  const [labelEl, setLabelEl] = createSignal<HTMLSpanElement>()
   const truncated = useTextOverflow(
-    () => (local.icon ? labelEl : rootEl),
+    () => (local.icon ? labelEl() : rootEl()),
     { multiline: () => isRangedEllipsis(local.ellipsis) },
   )
 
@@ -351,7 +360,7 @@ export function Title(props: TitleProps) {
     <Dynamic
       {...rest}
       ref={(el: HTMLElement) => {
-        rootEl = el
+        setRootEl(el)
         if (typeof local.ref === 'function') local.ref(el)
       }}
       component={tag()}
@@ -366,7 +375,7 @@ export function Title(props: TitleProps) {
       classList={local.classList}
       style={style()}
     >
-      <TypographyBody icon={local.icon} labelRef={el => (labelEl = el)}>
+      <TypographyBody icon={local.icon} labelRef={setLabelEl}>
         {local.children}
       </TypographyBody>
     </Dynamic>
@@ -402,10 +411,12 @@ export function Paragraph(props: ParagraphProps) {
     'ref',
   ])
 
+  // JSX 子内容没有字符串形态时回退到渲染后的文本，悬停时 DOM 已就绪
+  // Fall back to the rendered text when children is JSX; the DOM exists by hover time
   const text = () =>
     isString(local.children) || isNumber(local.children)
       ? String(local.children)
-      : ''
+      : (labelEl()?.textContent ?? rootEl()?.textContent ?? '')
 
   const style = () =>
     mergeStyle(
@@ -413,10 +424,10 @@ export function Paragraph(props: ParagraphProps) {
       local.style,
     )
 
-  let rootEl: HTMLElement | undefined
-  let labelEl: HTMLSpanElement | undefined
+  const [rootEl, setRootEl] = createSignal<HTMLElement>()
+  const [labelEl, setLabelEl] = createSignal<HTMLSpanElement>()
   const truncated = useTextOverflow(
-    () => (local.icon ? labelEl : rootEl),
+    () => (local.icon ? labelEl() : rootEl()),
     { multiline: () => isRangedEllipsis(local.ellipsis) },
   )
 
@@ -424,7 +435,7 @@ export function Paragraph(props: ParagraphProps) {
     <Dynamic
       {...rest}
       ref={(el: HTMLElement) => {
-        rootEl = el
+        setRootEl(el)
         if (typeof local.ref === 'function') local.ref(el)
       }}
       component={local.as ?? 'p'}
@@ -444,7 +455,7 @@ export function Paragraph(props: ParagraphProps) {
       classList={local.classList}
       style={style()}
     >
-      <TypographyBody icon={local.icon} labelRef={el => (labelEl = el)}>
+      <TypographyBody icon={local.icon} labelRef={setLabelEl}>
         {local.children}
       </TypographyBody>
       <Show when={local.copyable && text()}>
@@ -454,7 +465,13 @@ export function Paragraph(props: ParagraphProps) {
   )
 
   return (
-    <EllipsisTooltipLayer ellipsis={local.ellipsis} text={text} truncated={truncated}>
+    <EllipsisTooltipLayer
+      ellipsis={local.ellipsis}
+      text={text}
+      truncated={truncated}
+      blockHost
+      hostClass="ew-typography__tooltip-host"
+    >
       {body()}
     </EllipsisTooltipLayer>
   )

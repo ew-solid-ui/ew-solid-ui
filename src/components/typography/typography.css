@@ -120,6 +120,22 @@
   margin-bottom: 0;
 }
 
+/* 段落被省略 Tooltip 宿主包裹时，间距与末段判断移到宿主上，否则每个被包裹的段落都会命中
+   :last-child 而丢掉下边距 / When a paragraph is wrapped by the ellipsis Tooltip host, spacing and
+   the last-child check move onto the host; otherwise every wrapped paragraph matches
+   :last-child and loses its bottom margin. */
+.ew-typography__tooltip-host {
+  margin-bottom: 12px;
+}
+
+.ew-typography__tooltip-host:last-child {
+  margin-bottom: 0;
+}
+
+.ew-typography__tooltip-host > .ew-typography--paragraph {
+  margin-bottom: 0;
+}
+
 /* ---------- 省略 / Ellipsis ---------- */
 
 .ew-typography--ellipsis {

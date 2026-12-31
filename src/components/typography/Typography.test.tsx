@@ -224,4 +224,17 @@ describe('Typography', () => {
     expect(host.classList.contains('ew-tooltip')).toBe(true)
     expect(host.style.display).toBe('block')
   })
+
+  it('单行 Paragraph 的 Tooltip 宿主也保持块级，并接管段落间距', () => {
+    const { container } = render(() => (
+      <Paragraph ellipsis={{ tooltip: true }}>单行段落</Paragraph>
+    ))
+    const host = container.firstElementChild as HTMLElement
+
+    // 段落本身是 p，宿主不能退化成 inline-flex；间距挪到宿主上，:last-child 才不会失效
+    // A paragraph is block by nature, so the host must not fall back to inline-flex; spacing
+    // moves onto the host so :last-child keeps working.
+    expect(host.style.display).toBe('block')
+    expect(host.classList.contains('ew-typography__tooltip-host')).toBe(true)
+  })
 })

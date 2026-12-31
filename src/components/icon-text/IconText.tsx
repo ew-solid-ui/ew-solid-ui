@@ -1,4 +1,4 @@
-import { Show, splitProps, type JSX } from 'solid-js'
+import { Show, createSignal, splitProps, type JSX } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { isNumber, isString } from '@ew-color-picker/utils'
 import { Tooltip } from '../tooltip'
@@ -76,8 +76,8 @@ export function IconText(props: IconTextProps) {
     'children',
   ])
 
-  let labelEl: HTMLSpanElement | undefined
-  const truncated = useTextOverflow(() => labelEl, {
+  const [labelEl, setLabelEl] = createSignal<HTMLSpanElement>()
+  const truncated = useTextOverflow(labelEl, {
     multiline: () => isRangedEllipsis(local.ellipsis),
   })
 
@@ -92,8 +92,11 @@ export function IconText(props: IconTextProps) {
       local.style,
     )
 
+  // JSX 子内容没有字符串形态时回退到渲染后的文本 / Fall back to the rendered text for JSX children
   const text = () =>
-    isString(local.children) || isNumber(local.children) ? String(local.children) : ''
+    isString(local.children) || isNumber(local.children)
+      ? String(local.children)
+      : (labelEl()?.textContent ?? '')
 
   const mainRow = () => (
     <>
@@ -108,13 +111,14 @@ export function IconText(props: IconTextProps) {
           {local.icon}
         </span>
       </Show>
-      <span class="ew-icon-text__label" ref={el => (labelEl = el)}>
+      <span class="ew-icon-text__label" ref={setLabelEl}>
         {local.children}
       </span>
       <Show when={local.trailing}>
-        <span class="ew-icon-text__trailing" aria-hidden="true">
-          {local.trailing}
-        </span>
+        {/* 尾部可能是徽标这类有语义的内容，不隐藏，装饰性图标由调用方自己处理
+            The trailing slot may carry a meaningful badge, so it stays in the a11y tree;
+            decorative icons are the caller's responsibility */}
+        <span class="ew-icon-text__trailing">{local.trailing}</span>
       </Show>
     </>
   )
