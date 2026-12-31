@@ -16,6 +16,17 @@ const PANEL_GAP = 6
 const HARD_CLIP_OVERFLOW = new Set(['hidden', 'clip'])
 
 /**
+ * 会让 html 的 overflow 不再向 body 传播的取值。
+ * `auto` / `scroll` 也在此列：此时 body 自己的 overflow 才是生效的那个，不能跳过。
+ * Values that stop html's overflow from propagating to body. `auto` and `scroll` belong here too:
+ * body's own overflow is then the effective one and must not be skipped.
+ */
+const SCROLLABLE_OVERFLOW = new Set(['hidden', 'clip', 'auto', 'scroll'])
+
+/** 面板低于这个高度就没法操作（日历头 + 一周 + 底部动作条大约 100px） / Below this the panel is unusable (header + one week + footer is about 100px) */
+const MIN_PANEL_SPACE = 160
+
+/**
  * 视口与所有硬裁剪祖先的交集。
  * `overflow: hidden / clip` 会永久裁掉绝对定位的后代，只看视口会把面板算到看不见的区域，
  * 表现为「放进 Card 后翻错方向或高度超出被截断」。
@@ -23,21 +34,21 @@ const HARD_CLIP_OVERFLOW = new Set(['hidden', 'clip'])
  * cuts absolutely positioned descendants for good, so the viewport alone places the panel where
  * it cannot be seen — the "wrong direction or clipped panel inside a Card" symptom.
  */
-const getClipBounds = (origin: HTMLElement | undefined): PopperBounds => {
-  const bounds = getViewportBounds()
+const getClipBounds = (origin: HTMLElement | undefined, viewport: PopperBounds): PopperBounds => {
+  const bounds = { ...viewport }
   const start = origin?.parentElement
   if (!start) return bounds
 
-  // html 两轴都不是裁剪值时，body 的 overflow 会传播到视口，body 自身不再裁剪后代。
+  // html 两轴都是 visible 时，body 的 overflow 会传播到视口，body 自身不再裁剪后代。
   // 视口边界已经由 getViewportBounds 处理，这里必须跳过 body：否则 Modal 锁滚动
   // （body.style.overflow = 'hidden'）会让可用区域塌成 body 的内容高度。
-  // When neither html axis clips, body's overflow propagates to the viewport and body stops
+  // When both html axes are visible, body's overflow propagates to the viewport and body stops
   // clipping its descendants. The viewport bounds already cover that, so body must be skipped;
   // otherwise Modal's scroll lock (body.style.overflow = 'hidden') would shrink the usable area
   // down to the body content height.
   const htmlStyle = getComputedStyle(document.documentElement)
   const bodyPropagates =
-    !HARD_CLIP_OVERFLOW.has(htmlStyle.overflowX) && !HARD_CLIP_OVERFLOW.has(htmlStyle.overflowY)
+    !SCROLLABLE_OVERFLOW.has(htmlStyle.overflowX) && !SCROLLABLE_OVERFLOW.has(htmlStyle.overflowY)
 
   let node: HTMLElement | null = start
   while (node && node !== document.documentElement) {
@@ -118,7 +129,16 @@ export const useDropUp = (
       const panel = rootEl?.querySelector<HTMLElement>(panelSelector)
       if (!rootEl || !panel) return
       const anchor = rootEl.getBoundingClientRect()
-      const bounds = getClipBounds(rootEl)
+      const viewport = getViewportBounds()
+      const clipped = getClipBounds(rootEl, viewport)
+      // 硬裁剪后两侧都只剩一点点时（Modal 里只放一个 DatePicker 就只剩 12px），收紧反而让
+      // 面板小到点不动：退回按视口算，允许面板溢出容器，内容仍然可见可滚。
+      // When hard clipping leaves a sliver on both sides — a DatePicker alone inside a Modal gets
+      // about 12px — tightening makes the panel unusable. Fall back to the viewport so the panel
+      // may overflow its container but stays visible and scrollable.
+      const roomAbove = anchor.top - clipped.top - gap
+      const roomBelow = clipped.bottom - anchor.bottom - gap
+      const bounds = Math.max(roomAbove, roomBelow) >= MIN_PANEL_SPACE ? clipped : viewport
       const size = { width: panel.offsetWidth, height: panel.offsetHeight }
       const placement = resolvePlacement(
         `bottom-${align()}`,
@@ -138,7 +158,11 @@ export const useDropUp = (
       setDropUp(next)
       const available = Math.max(0, next ? spaceAbove : spaceBelow)
       setMaxHeight(available)
-      rootEl.style.setProperty('--ew-dropup-max-height', `${available}px`)
+      // 根元素在缩放祖先内时，CSS px 与视口 px 不是同一单位，写回前换算回局部单位
+      // Inside a scaled ancestor, CSS px and viewport px differ, so convert back to local units
+      const scaleY = rootEl.offsetHeight ? anchor.height / rootEl.offsetHeight : 1
+      const local = scaleY > 0 ? Math.round(available / scaleY) : available
+      rootEl.style.setProperty('--ew-dropup-max-height', `${local}px`)
     })
   })
 

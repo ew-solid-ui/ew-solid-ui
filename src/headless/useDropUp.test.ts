@@ -151,14 +151,25 @@ describe('useDropUp', () => {
   })
 
   it('可用高度被裁剪祖先收紧，而不是按视口算', () => {
-    // 视口很高，但裁剪祖先只到 200px，下方实际只剩 200 - 42 - 6 = 152px
-    // The viewport is tall, but the clipping ancestor ends at 200px, leaving only 152px below
-    const harness = createHarness(10, 32, 300, { top: 0, height: 200 })
+    // 视口很高，但裁剪祖先只到 260px，下方实际只剩 260 - 42 - 6 = 212px
+    // The viewport is tall, but the clipping ancestor ends at 260px, leaving only 212px below
+    const harness = createHarness(10, 32, 300, { top: 0, height: 260 })
     harness.setOpen(true)
     harness.frames.forEach(callback => callback(0))
 
-    expect(harness.maxHeight()).toBe(200 - 42 - 6)
-    expect(harness.root.style.getPropertyValue('--ew-dropup-max-height')).toBe('152px')
+    expect(harness.maxHeight()).toBe(260 - 42 - 6)
+    expect(harness.root.style.getPropertyValue('--ew-dropup-max-height')).toBe('212px')
+    harness.dispose()
+  })
+
+  it('硬裁剪后空间过小时退回按视口算，不压成不可操作的高度', () => {
+    // Modal 里只放一个 DatePicker：容器上下各 18px，硬裁剪后只剩 14px，此时应退回视口
+    // A DatePicker alone inside a Modal leaves 14px after hard clipping, so the viewport wins
+    const harness = createHarness(10, 32, 300, { top: 0, height: 62 })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(viewportHeight() - 42 - 6)
     harness.dispose()
   })
 
