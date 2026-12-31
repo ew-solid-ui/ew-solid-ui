@@ -157,6 +157,27 @@
   bottom: calc(100% + 6px);
 }
 
+/*
+ * 挂到 body 后面板改用 fixed 定位，坐标由 useDropUp 写成内联 style；
+ * 这里清掉就地定位遗留的 top / bottom / right / left。
+ * 带 --top 的双类选择器优先级更高：单类版本会被后面的 .ew-time-picker__panel--top 覆盖，
+ * 上翻时内联 top 与 bottom: calc(100% + 6px) 会同时生效，把面板高度压扁。
+ * A panel mounted on body switches to fixed positioning with inline coordinates from useDropUp,
+ * so the in-place offsets are cleared here. The doubled-class selectors outrank the later
+ * .ew-time-picker__panel--top rule; otherwise a flipped portalled panel would combine an inline
+ * top with bottom: calc(100% + 6px) and end up squashed.
+ */
+.ew-date-picker__panel--teleported.ew-date-picker__panel--top,
+.ew-time-picker__panel--teleported.ew-time-picker__panel--top,
+.ew-date-picker__panel--teleported,
+.ew-time-picker__panel--teleported {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+}
+
 .ew-date-picker__header {
   display: flex;
   align-items: center;

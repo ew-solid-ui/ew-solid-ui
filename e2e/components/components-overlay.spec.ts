@@ -41,7 +41,10 @@ test.describe('浮层定位 E2E', () => {
     await placeNearBottom(trigger)
     await trigger.click()
 
-    const panel = root.locator('.ew-date-picker__panel')
+    // 面板默认挂到 body，不能用 root 查；翻转后仍带上 --top 类，坐标由内联 style 给出
+    // The panel mounts on body by default, so it is not inside root; it keeps the --top class
+    // while the coordinates come from inline styles
+    const panel = page.locator('.ew-date-picker__panel')
     await expect(panel).toHaveClass(/ew-date-picker__panel--top/)
     await expectInsideViewport(page, panel)
 

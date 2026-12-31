@@ -1,4 +1,5 @@
 import { For, Show, createEffect, createSignal, splitProps } from 'solid-js'
+import { isServer } from 'solid-js/web'
 import { Button } from '../button'
 import { Icon } from '../icon'
 import { useDatePicker } from '../../headless/useDatePicker'
@@ -27,6 +28,15 @@ export interface DatePickerProps {
   clearable?: boolean
   /** 面板对齐方式 / Panel alignment */
   placement?: 'bottom-left' | 'bottom-right'
+  /**
+   * 面板挂载节点：默认 `document.body`，避免被 Card / Table 这类 `overflow: hidden` 的祖先裁掉；
+   * 传 `false` 回到就地定位（需要面板跟着触发器所在滚动容器一起滚时用）。
+   * 注意：放在 Popover / Dropdown 这类点击外部即关闭的浮层里时，挂到 body 的面板会被父浮层当成
+   * 外部点击，这种嵌套场景请传 `false`。
+   * Where the panel mounts: defaults to `document.body` so ancestors such as Card / Table with
+   * `overflow: hidden` do not clip it. Pass `false` to keep it in place.
+   */
+  appendTo?: HTMLElement | string | false
   class?: string
 }
 
@@ -44,6 +54,7 @@ export function DatePicker(props: DatePickerProps) {
     'maxDate',
     'clearable',
     'placement',
+    'appendTo',
     'class',
   ])
   const formItem = useFormItemContext()
@@ -62,11 +73,19 @@ export function DatePicker(props: DatePickerProps) {
     disabled: () => local.disabled,
   })
 
-  // 面板靠近视口底部时向上翻转 / Flips up when the panel would run past the viewport bottom
-  const { setRootEl, dropUp } = useDropUp(
+  // 面板靠近视口底部时向上翻转；appendTo 决定就地定位还是挂到 body
+  // Flips up when the panel would run past the viewport bottom; appendTo picks in-place or body
+  let panelEl: HTMLDivElement | undefined
+  const { setRootEl, dropUp, teleported, panelStyle } = useDropUp(
     picker.open,
     '.ew-date-picker__panel',
     () => (local.placement === 'bottom-right' ? 'end' : 'start'),
+    undefined,
+    {
+      appendTo: () =>
+        local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
+      panel: () => panelEl,
+    },
   )
 
   return (
@@ -111,11 +130,14 @@ export function DatePicker(props: DatePickerProps) {
 
       <Show when={picker.open()}>
         <div
+          ref={el => (panelEl = el)}
           class="ew-date-picker__panel"
           classList={{
             'ew-date-picker__panel--right': local.placement === 'bottom-right',
             'ew-date-picker__panel--top': dropUp(),
+            'ew-date-picker__panel--teleported': teleported(),
           }}
+          style={teleported() ? panelStyle() : undefined}
           data-ew-popover
         >
           <div class="ew-date-picker__header">
@@ -277,6 +299,8 @@ export interface TimePickerProps {
   id?: string
   disabled?: boolean
   placeholder?: string
+  /** 面板挂载节点，默认 `document.body`；传 `false` 就地定位 / Where the panel mounts, defaults to document.body; pass false to keep it in place */
+  appendTo?: HTMLElement | string | false
   class?: string
 }
 
@@ -293,6 +317,7 @@ export function TimePicker(props: TimePickerProps) {
     'id',
     'disabled',
     'placeholder',
+    'appendTo',
     'class',
   ])
   const formItem = useFormItemContext()
@@ -308,8 +333,20 @@ export function TimePicker(props: TimePickerProps) {
     ignoreSelector: '[data-ew-popover]',
   })
 
-  // 面板靠近视口底部时向上翻转 / Flips up when the panel would run past the viewport bottom
-  const { setRootEl, dropUp } = useDropUp(open, '.ew-time-picker__panel', () => 'start')
+  // 面板靠近视口底部时向上翻转；appendTo 决定就地定位还是挂到 body
+  // Flips up when the panel would run past the viewport bottom; appendTo picks in-place or body
+  let panelEl: HTMLDivElement | undefined
+  const { setRootEl, dropUp, teleported, panelStyle } = useDropUp(
+    open,
+    '.ew-time-picker__panel',
+    () => 'start',
+    undefined,
+    {
+      appendTo: () =>
+        local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
+      panel: () => panelEl,
+    },
+  )
 
   // 外部禁用时自动收起，避免停在不可用状态 / Close automatically when disabled from outside so it never stays open in an unusable state
   createEffect(() => {
@@ -360,8 +397,13 @@ export function TimePicker(props: TimePickerProps) {
 
       <Show when={open()}>
         <div
+          ref={el => (panelEl = el)}
           class="ew-time-picker__panel"
-          classList={{ 'ew-time-picker__panel--top': dropUp() }}
+          classList={{
+            'ew-time-picker__panel--top': dropUp(),
+            'ew-time-picker__panel--teleported': teleported(),
+          }}
+          style={teleported() ? panelStyle() : undefined}
           data-ew-popover
         >
           <div class="ew-time-picker__col">
@@ -439,6 +481,8 @@ export interface DateTimePickerProps {
   requireTime?: boolean
   minDate?: string
   maxDate?: string
+  /** 面板挂载节点，透传给内部的日期与时间面板 / Where the panels mount, forwarded to the inner date and time panels */
+  appendTo?: HTMLElement | string | false
   class?: string
 }
 
@@ -486,6 +530,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         placeholder={t.datePicker.placeholder}
         minDate={props.minDate}
         maxDate={props.maxDate}
+        appendTo={props.appendTo}
       />
       <span class="ew-datetime-picker__sep">·</span>
       <TimePicker
@@ -494,6 +539,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         onSelect={onTime}
         disabled={props.disabled || !dateValue()}
         placeholder="HH:mm"
+        appendTo={props.appendTo}
       />
     </div>
   )

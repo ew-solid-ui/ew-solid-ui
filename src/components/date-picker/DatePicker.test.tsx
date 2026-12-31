@@ -1,7 +1,19 @@
-import { describe, expect, it, vi } from 'vitest'
+import type { ComponentProps } from 'solid-js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@solidjs/testing-library'
-import { DatePicker, TimePicker } from './DatePicker'
+import { DatePicker as RawDatePicker, TimePicker as RawTimePicker } from './DatePicker'
 import { formatDate } from '../../utils/date'
+
+// 既有用例都在验证面板内容与交互，统一关掉 portal 让面板留在渲染容器内，
+// 否则每个断言都要跑到 document 里查；portal 行为由文件末尾的专项用例覆盖。
+// Existing cases assert panel content and interactions, so portal is off to keep the panel inside
+// the render container; portal behaviour has dedicated cases at the end of this file.
+const DatePicker = (props: ComponentProps<typeof RawDatePicker>) => (
+  <RawDatePicker {...props} appendTo={false} />
+)
+const TimePicker = (props: ComponentProps<typeof RawTimePicker>) => (
+  <RawTimePicker {...props} appendTo={false} />
+)
 
 const today = () => formatDate(new Date())
 
@@ -79,5 +91,44 @@ describe('DatePicker', () => {
       <TimePicker id="publish-time" value="08:30" onSelect={() => {}} />
     ))
     expect((getByRole('button', { name: /08:30/ }) as HTMLButtonElement).id).toBe('publish-time')
+  })
+})
+
+describe('面板挂载', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('默认挂到 body，撑出 overflow: hidden 的祖先也不会被裁', () => {
+    render(() => (
+      <div style={{ overflow: 'hidden' }}>
+        <RawDatePicker value="" onSelect={() => {}} />
+      </div>
+    ))
+    fireEvent.click(document.querySelector('[aria-haspopup="dialog"]') as HTMLElement)
+
+    const panel = document.querySelector('.ew-date-picker__panel') as HTMLElement
+    expect(panel.parentElement).toBe(document.body)
+    expect(panel.classList.contains('ew-date-picker__panel--teleported')).toBe(true)
+  })
+
+  it('appendTo={false} 时保持就地定位', () => {
+    const { container } = render(() => (
+      <RawDatePicker value="" onSelect={() => {}} appendTo={false} />
+    ))
+    fireEvent.click(document.querySelector('[aria-haspopup="dialog"]') as HTMLElement)
+
+    const panel = container.querySelector('.ew-date-picker__panel') as HTMLElement
+    expect(panel).toBeTruthy()
+    expect(panel.classList.contains('ew-date-picker__panel--teleported')).toBe(false)
+  })
+
+  it('TimePicker 默认也挂到 body', () => {
+    render(() => <RawTimePicker value="" onSelect={() => {}} />)
+    fireEvent.click(document.querySelector('[aria-haspopup="dialog"]') as HTMLElement)
+
+    const panel = document.querySelector('.ew-time-picker__panel') as HTMLElement
+    expect(panel.parentElement).toBe(document.body)
+    expect(panel.classList.contains('ew-time-picker__panel--teleported')).toBe(true)
   })
 })

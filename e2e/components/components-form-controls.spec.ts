@@ -362,7 +362,7 @@ test.describe('表单控件行为 E2E', () => {
     await expect(picker.locator('.ew-date-picker__value')).toHaveText('Start date ~ End date')
 
     await trigger.click()
-    const panel = picker.locator('.ew-date-range-picker__panel')
+    const panel = page.locator('.ew-date-range-picker__panel')
     await expect(panel).toBeVisible()
 
     // 只点当月日期格，上/下月的补位格带 --outside
@@ -390,10 +390,10 @@ test.describe('表单控件行为 E2E', () => {
       .first()
     await picker.locator('.ew-date-picker__trigger').click()
 
-    const days = picker
+    const days = page
       .locator('.ew-date-picker__panel')
       .locator('.ew-date-picker__cell:not(.ew-date-picker__cell--outside)')
-    await expect(picker.locator('.ew-date-picker__title')).toContainText('2026')
+    await expect(page.locator('.ew-date-picker__title')).toContainText('2026')
     await expect(days.filter({ hasText: /^5$/ })).toBeDisabled()
     await expect(days.filter({ hasText: /^15$/ })).toBeEnabled()
   })
@@ -407,14 +407,17 @@ test.describe('表单控件行为 E2E', () => {
 
     await trigger.click()
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    await picker
+    await page
       .locator('.ew-time-range-picker__section')
       .first()
       .locator('.ew-time-picker__col')
       .first()
       .getByRole('button', { name: '10', exact: true })
       .click()
-    await picker.getByRole('button', { name: 'Confirm' }).click()
+    await page
+      .locator('.ew-time-picker__panel')
+      .getByRole('button', { name: 'Confirm' })
+      .click()
 
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await expect(picker.locator('.ew-date-picker__value')).toHaveText('10:00 ~ 18:00')
@@ -441,14 +444,17 @@ test.describe('表单控件行为 E2E', () => {
     )
 
     await timeTrigger.click()
-    await picker
+    await page
       .locator('.ew-time-range-picker__section')
       .first()
       .locator('.ew-time-picker__col')
       .first()
       .getByRole('button', { name: '11', exact: true })
       .click()
-    await picker.getByRole('button', { name: 'Confirm' }).click()
+    await page
+      .locator('.ew-time-picker__panel')
+      .getByRole('button', { name: 'Confirm' })
+      .click()
 
     await expect(preview.locator('.doc-note')).toContainText(
       'Current range: 2026-11-01T11:00 ~ 2026-11-30T18:00',
@@ -461,7 +467,7 @@ test.describe('表单控件行为 E2E', () => {
     const picker = preview.locator('.ew-datetime-range-picker').first()
 
     await picker.locator('.ew-date-picker__trigger').click()
-    const days = picker
+    const days = page
       .locator('.ew-date-range-picker__panel')
       .locator('.ew-date-picker__cell:not(.ew-date-picker__cell--outside)')
     await days.filter({ hasText: /^15$/ }).click()

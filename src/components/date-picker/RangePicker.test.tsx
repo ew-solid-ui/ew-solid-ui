@@ -1,15 +1,29 @@
-import { createSignal } from 'solid-js'
+import { createSignal, type ComponentProps } from 'solid-js'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@solidjs/testing-library'
 import {
-  DateRangePicker,
-  DateTimeRangePicker,
-  TimeRangePicker,
+  DateRangePicker as RawDateRangePicker,
+  DateTimeRangePicker as RawDateTimeRangePicker,
+  TimeRangePicker as RawTimeRangePicker,
   type DateRangeValue,
   type DateTimeRangeValue,
   type TimeRangeValue,
 } from './RangePicker'
 import { formatDate } from '../../utils/date'
+
+// 既有用例都在验证面板内容与交互，统一关掉 portal 让面板留在渲染容器内，
+// 否则每个断言都要跑到 document 里查；portal 行为由文件末尾的专项用例覆盖。
+// Existing cases assert panel content and interactions, so portal is off to keep the panel inside
+// the render container; portal behaviour has dedicated cases at the end of this file.
+const DateRangePicker = (props: ComponentProps<typeof RawDateRangePicker>) => (
+  <RawDateRangePicker {...props} appendTo={false} />
+)
+const DateTimeRangePicker = (props: ComponentProps<typeof RawDateTimeRangePicker>) => (
+  <RawDateTimeRangePicker {...props} appendTo={false} />
+)
+const TimeRangePicker = (props: ComponentProps<typeof RawTimeRangePicker>) => (
+  <RawTimeRangePicker {...props} appendTo={false} />
+)
 
 /* ------------------------------------------------------------------ *
  * 测试夹具：组件是受控的，用 signal 包一层才能走完「先选开始再选结束」

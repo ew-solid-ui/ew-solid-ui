@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.18] - 2026-12-31
+
+### Added
+
+- `DatePicker`, `TimePicker`, `DateRangePicker`, `TimeRangePicker`, `DateTimePicker` and
+  `DateTimeRangePicker` gain `appendTo`: the panel now mounts on `document.body` so ancestors such
+  as Card and Table with `overflow: hidden` no longer clip it. Pass `false` to keep it in place,
+  for panels that should follow their scroll container or sit inside a Popover / Dropdown that
+  treats outside clicks as dismissal
+
+### Changed
+
+- `useDropUp` supports portalling: new `appendTo` / `panel` / `anchor` options plus `teleported`
+  and `panelStyle` returns. A portalled panel switches to `fixed` positioning that follows the
+  trigger and re-anchors on scroll and resize
+
 ## [0.0.14-beta.17] - 2026-12-31
 
 ### Fixed
