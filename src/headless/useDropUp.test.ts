@@ -222,4 +222,72 @@ describe('useDropUp', () => {
     expect(harness.maxHeight()).toBe(280 + 400 - 332 - 6)
     harness.dispose()
   })
+
+  it('组件卸载时摘掉传送到外部的面板', () => {
+    // 面板被 appendChild 搬到 body 后不会随组件根节点卸载，必须显式移除，否则留在 DOM 上
+    // A panel moved to body does not unmount with the component root, so it must be detached
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback)
+      return frames.length
+    })
+
+    const root = document.createElement('div')
+    const panel = document.createElement('div')
+    panel.className = 'test-panel'
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 100 })
+    root.appendChild(panel)
+    root.getBoundingClientRect = () => createRect(10, 32)
+    document.body.appendChild(root)
+
+    const dispose = createRoot(disposeRoot => {
+      const hook = useDropUp(() => true, '.test-panel', () => 'start', undefined, {
+        appendTo: () => document.body,
+        panel: () => panel,
+      })
+      hook.setRootEl(root)
+      return disposeRoot
+    })
+    frames.forEach(callback => callback(0))
+    expect(panel.parentElement).toBe(document.body)
+
+    dispose()
+    expect(panel.isConnected).toBe(false)
+  })
+
+  it('appendTo 切回 false 时面板插回原位置', () => {
+    // 只搬不还的话，取消传送后面板会留在 body 上，回不到触发器旁边
+    // Portalling without restoring would leave the panel on body and lose the anchor
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback)
+      return frames.length
+    })
+
+    const root = document.createElement('div')
+    const panel = document.createElement('div')
+    panel.className = 'test-panel'
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 100 })
+    root.appendChild(panel)
+    root.getBoundingClientRect = () => createRect(10, 32)
+    document.body.appendChild(root)
+
+    const [target, setTarget] = createSignal<HTMLElement | false>(document.body)
+    const dispose = createRoot(disposeRoot => {
+      const hook = useDropUp(() => true, '.test-panel', () => 'start', undefined, {
+        appendTo: () => target(),
+        panel: () => panel,
+      })
+      hook.setRootEl(root)
+      return disposeRoot
+    })
+    frames.forEach(callback => callback(0))
+    expect(panel.parentElement).toBe(document.body)
+
+    setTarget(false)
+    frames.forEach(callback => callback(0))
+    expect(panel.parentElement).toBe(root)
+
+    dispose()
+  })
 })

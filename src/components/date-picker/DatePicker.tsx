@@ -481,6 +481,8 @@ export interface DateTimePickerProps {
   requireTime?: boolean
   minDate?: string
   maxDate?: string
+  /** 面板挂载节点，透传给内部的日期与时间面板 / Where the panels mount, forwarded to the inner date and time panels */
+  appendTo?: HTMLElement | string | false
   class?: string
 }
 
@@ -528,6 +530,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         placeholder={t.datePicker.placeholder}
         minDate={props.minDate}
         maxDate={props.maxDate}
+        appendTo={props.appendTo}
       />
       <span class="ew-datetime-picker__sep">·</span>
       <TimePicker
@@ -536,6 +539,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         onSelect={onTime}
         disabled={props.disabled || !dateValue()}
         placeholder="HH:mm"
+        appendTo={props.appendTo}
       />
     </div>
   )

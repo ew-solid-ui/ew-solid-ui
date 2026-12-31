@@ -5,6 +5,7 @@ import {
   resolvePlacement,
   type PopperBounds,
 } from '@ew-color-picker/utils'
+import { resolveElement } from '../utils/dom'
 
 /** 面板与触发器的间距，与 CSS 的偏移保持一致 / Panel gap, kept in sync with the CSS offset */
 const PANEL_GAP = 6
@@ -149,9 +150,30 @@ export const useDropUp = (
 
   const resolveMount = (): HTMLElement | undefined => {
     const value = options.appendTo?.()
-    if (!value) return undefined
-    if (typeof value === 'string') return document.querySelector<HTMLElement>(value) ?? undefined
-    return value
+    // 复用 src/utils/dom 的解析：元素 / 选择器 / 访问器，SSR、非法选择器与未命中都已在那边兜底
+    // Reuse src/utils/dom: element / selector / accessor, with SSR, invalid selectors and misses
+    // already handled there
+    return value ? resolveElement(value) : undefined
+  }
+
+  // 传送前记下原插入位置，appendTo 改回 false 时按原位插回去
+  // Remember where the panel sat before portalling so switching appendTo back to false restores it
+  let home: { parent: Node; next: ChildNode | null } | undefined
+
+  const movePanel = (panel: HTMLElement, target: HTMLElement | undefined) => {
+    if (target) {
+      if (panel.parentElement === target) return
+      home ??= { parent: panel.parentElement ?? document.body, next: panel.nextSibling }
+      target.appendChild(panel)
+      return
+    }
+    if (!home) return
+    // 原父节点可能已经卸载，插不回去就放弃
+    // The original parent may already be detached; skip restoring in that case
+    if (home.parent.isConnected && panel.parentElement !== home.parent) {
+      home.parent.insertBefore(panel, home.next)
+    }
+    home = undefined
   }
 
   const measure = () => {
@@ -243,13 +265,10 @@ export const useDropUp = (
     const target = resolveMount()
     setTeleported(!!target)
     setMountTarget(target)
-    // 直接搬节点：Solid 的 <Portal> 是 effect 驱动的，首帧查不到面板；同步 appendChild 既不
-    // 依赖渲染时机，滚动重贴时也能保持幂等
-    // Move the node directly: Solid's <Portal> is effect-driven and leaves the first paint without
-    // the panel, while a synchronous appendChild does not depend on render timing and stays
-    // idempotent when re-measuring on scroll
+    // 传送与归位都走 movePanel，避免只搬不还
+    // Portalling and restoring both go through movePanel so a panel is never left behind
     const panel = options.panel?.() ?? rootEl?.querySelector<HTMLElement>(panelSelector)
-    if (panel && target && panel.parentElement !== target) target.appendChild(panel)
+    if (panel) movePanel(panel, target)
     // 滚动或视口变化后重新测量：portal 后是 fixed 定位，必须跟着触发器走
     // Re-measure on scroll and resize; a portalled panel is fixed, so it has to follow the trigger
     window.addEventListener('scroll', measure, true)
@@ -259,6 +278,15 @@ export const useDropUp = (
       window.removeEventListener('scroll', measure, true)
       window.removeEventListener('resize', measure)
     })
+  })
+
+  // 在 hook 顶层注册：只在组件销毁时执行，不会被 effect 重跑触发
+  // Registered at hook scope so it only runs on disposal, never on an effect re-run
+  onCleanup(() => {
+    const panel = options.panel?.() ?? rootEl?.querySelector<HTMLElement>(panelSelector)
+    // 传送到外部的面板不会随组件根节点一起卸载，需要显式摘掉，否则会留在 body 上
+    // A portalled panel does not unmount with the component root, so detach it explicitly
+    if (panel?.parentElement && panel.parentElement !== rootEl) panel.remove()
   })
 
   return {
