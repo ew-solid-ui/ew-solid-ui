@@ -9,10 +9,11 @@ All notable changes to this project are documented in this file. Versions follow
 ### Fixed
 
 - Popup flip and height were measured against the viewport only, so a panel inside an
-  `overflow: hidden` ancestor (Card, Modal, table scroll areas) flipped the wrong way or lost its
-  bottom edge. `useDropUp` now measures against the viewport intersected with every clipping
-  ancestor, which also fixes `DatePicker`, `TimePicker`, `DateRangePicker`, `TimeRangePicker`,
-  `TreeSelect`, `Cascader`, `Mentions` and `AutoComplete`
+  `overflow: hidden` ancestor flipped the wrong way or lost its bottom edge. `useDropUp` now
+  measures against the viewport intersected with hard-clipping ancestors (`hidden` / `clip`);
+  `auto` and `scroll` are skipped so the panel is never squeezed into an unusable sliver.
+  This also fixes `DatePicker`, `TimePicker`, `DateRangePicker`, `TimeRangePicker`, `TreeSelect`,
+  `Cascader`, `Mentions` and `AutoComplete`
 
 ### Added
 

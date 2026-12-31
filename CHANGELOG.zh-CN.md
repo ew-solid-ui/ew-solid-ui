@@ -7,10 +7,10 @@
 
 ### 修复
 
-- 浮层翻转与高度只看视口，放进 `Card`、`Modal`、表格滚动区这类 `overflow: hidden` 祖先里会翻错方向，
-  底部还会被裁掉一截：`useDropUp` 的可用区域改为视口与所有裁剪祖先的交集，
-  `DatePicker`、`TimePicker`、`DateRangePicker`、`TimeRangePicker`、`TreeSelect`、`Cascader`、
-  `Mentions`、`AutoComplete` 一并生效
+- 浮层翻转与高度只看视口，放进 `overflow: hidden` 的祖先里会翻错方向、底部被裁：`useDropUp`
+  的可用区域改为视口与硬裁剪祖先（`hidden` / `clip`）的交集；`auto` / `scroll` 不参与，
+  避免把面板压成不可操作的极小高度。`DatePicker`、`TimePicker`、`DateRangePicker`、
+  `TimeRangePicker`、`TreeSelect`、`Cascader`、`Mentions`、`AutoComplete` 一并生效
 
 ### 新增
 

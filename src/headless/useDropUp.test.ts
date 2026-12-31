@@ -23,7 +23,7 @@ const createHarness = (
   top: number,
   height: number,
   panelHeight: number,
-  clip?: { top: number; height: number },
+  clip?: { top: number; height: number; overflow?: string; fixed?: boolean },
   mountToBody = false,
 ) => {
   const frames: FrameRequestCallback[] = []
@@ -43,11 +43,23 @@ const createHarness = (
   if (clip) {
     // 模拟 Card / Modal / 滚动容器这类裁剪祖先 / Emulates a clipping ancestor such as Card, Modal or a scroll container
     const wrapper = document.createElement('div')
-    wrapper.style.overflowX = 'hidden'
-    wrapper.style.overflowY = 'hidden'
+    wrapper.style.overflowX = clip.overflow ?? 'hidden'
+    wrapper.style.overflowY = clip.overflow ?? 'hidden'
     wrapper.getBoundingClientRect = () => createRect(clip.top, clip.height)
     wrapper.appendChild(root)
-    document.body.appendChild(wrapper)
+    if (clip.fixed) {
+      // 外层再套一个极矮的 hidden 容器：fixed 应中断上溯，不能被它收紧
+      // Wrap it in a very short hidden box; the fixed ancestor must stop the walk so it is ignored
+      const outer = document.createElement('div')
+      outer.style.overflowX = 'hidden'
+      outer.style.overflowY = 'hidden'
+      outer.getBoundingClientRect = () => createRect(0, 10)
+      outer.appendChild(wrapper)
+      wrapper.style.position = 'fixed'
+      document.body.appendChild(outer)
+    } else {
+      document.body.appendChild(wrapper)
+    }
   } else if (mountToBody) {
     document.body.appendChild(root)
   }
@@ -173,6 +185,30 @@ describe('useDropUp', () => {
     harness.frames.forEach(callback => callback(0))
 
     expect(harness.maxHeight()).toBe(viewportHeight() - 42 - 6)
+    harness.dispose()
+  })
+
+  it('overflow: auto 的滚动容器不压缩面板高度', () => {
+    // 滚动容器里的溢出内容能滚到，收紧到剩余高度反而会让面板小到没法操作
+    // Overflow inside a scroll container stays reachable, so squeezing the panel into the
+    // leftover height would make it unusable
+    const harness = createHarness(10, 32, 300, { top: 0, height: 60, overflow: 'auto' })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(viewportHeight() - 42 - 6)
+    harness.dispose()
+  })
+
+  it('遇到 fixed 祖先时不再应用它外层的 overflow', () => {
+    // fixed 元素脱离普通流，外层 overflow: hidden 裁不到它，继续上溯只会误收紧到 10px
+    // A fixed ancestor leaves the normal flow, so the outer overflow cannot clip it; walking past
+    // it would wrongly shrink the bounds to 10px
+    const harness = createHarness(300, 32, 100, { top: 280, height: 400, fixed: true })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(280 + 400 - 332 - 6)
     harness.dispose()
   })
 })

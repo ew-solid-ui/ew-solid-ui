@@ -4,16 +4,24 @@ import { getViewportBounds, resolvePlacement, type PopperBounds } from '@ew-colo
 /** 面板与触发器的间距，与 CSS 的偏移保持一致 / Panel gap, kept in sync with the CSS offset */
 const PANEL_GAP = 6
 
-/** 会裁掉后代绘制的 overflow 取值 / Overflow values that clip descendant painting */
-const CLIPPING_OVERFLOW = new Set(['hidden', 'clip', 'scroll', 'auto'])
+/**
+ * 会永久裁掉后代、且无法滚动访问的 overflow 取值。
+ * `auto` / `scroll` 不在此列：溢出内容可以滚动看到，把面板压进容器剩余高度反而更不可用
+ * （`.ew-modal__body` 上下各 18px 内边距里放一个 DatePicker，收紧后只剩 12px）。
+ * Overflow values that clip descendants for good, with no way to scroll to the hidden part.
+ * `auto` and `scroll` are excluded on purpose: their overflow stays reachable by scrolling, and
+ * squeezing the panel into the leftover height makes it far less usable — a DatePicker inside
+ * `.ew-modal__body` (18px padding above and below) would shrink to 12px.
+ */
+const HARD_CLIP_OVERFLOW = new Set(['hidden', 'clip'])
 
 /**
- * 视口与所有裁剪祖先的交集。
- * 祖先 overflow 不是 visible 时会裁掉绝对定位的后代，只看视口会把面板算到看不见的区域，
- * 表现为「放进 Card / Modal / 表格滚动区后翻错方向或高度超出被截断」。
- * The intersection of the viewport and every clipping ancestor. A non-visible overflow clips
- * absolutely positioned descendants, so the viewport alone places the panel where it cannot be
- * seen — the "wrong direction or clipped panel inside a Card / Modal / scroll container" symptom.
+ * 视口与所有硬裁剪祖先的交集。
+ * `overflow: hidden / clip` 会永久裁掉绝对定位的后代，只看视口会把面板算到看不见的区域，
+ * 表现为「放进 Card 后翻错方向或高度超出被截断」。
+ * The intersection of the viewport and every hard-clipping ancestor. `overflow: hidden / clip`
+ * cuts absolutely positioned descendants for good, so the viewport alone places the panel where
+ * it cannot be seen — the "wrong direction or clipped panel inside a Card" symptom.
  */
 const getClipBounds = (origin: HTMLElement | undefined): PopperBounds => {
   const bounds = getViewportBounds()
@@ -29,31 +37,43 @@ const getClipBounds = (origin: HTMLElement | undefined): PopperBounds => {
   // down to the body content height.
   const htmlStyle = getComputedStyle(document.documentElement)
   const bodyPropagates =
-    !CLIPPING_OVERFLOW.has(htmlStyle.overflowX) && !CLIPPING_OVERFLOW.has(htmlStyle.overflowY)
+    !HARD_CLIP_OVERFLOW.has(htmlStyle.overflowX) && !HARD_CLIP_OVERFLOW.has(htmlStyle.overflowY)
 
   let node: HTMLElement | null = start
   while (node && node !== document.documentElement) {
+    const style = getComputedStyle(node)
     if (node !== document.body || !bodyPropagates) {
-      const style = getComputedStyle(node)
-      const clipsX = CLIPPING_OVERFLOW.has(style.overflowX)
-      const clipsY = CLIPPING_OVERFLOW.has(style.overflowY)
+      const clipsX = HARD_CLIP_OVERFLOW.has(style.overflowX)
+      const clipsY = HARD_CLIP_OVERFLOW.has(style.overflowY)
       if (clipsX || clipsY) {
         const rect = node.getBoundingClientRect()
-        // 裁剪区不含边框、滚动条也占内部空间，优先用 client box，没有布局信息时退回外框
-        // The clip area excludes borders and scrollbars, so prefer the client box and fall back
-        // to the border box when no layout is available
-        const left = rect.left + node.clientLeft
-        const top = rect.top + node.clientTop
+        // rect 含 transform，client* 是布局尺寸；按 offset* 的比例把内边界映射回视口坐标，
+        // 没有布局信息（如测环境）时直接用外框
+        // rect carries transforms while client* is the layout size, so map the inner box back to
+        // viewport coords through the offset* ratio and fall back to the border box without layout
+        const scaleX = node.offsetWidth ? rect.width / node.offsetWidth : 1
+        const scaleY = node.offsetHeight ? rect.height / node.offsetHeight : 1
+        const left = rect.left + node.clientLeft * scaleX
+        const top = rect.top + node.clientTop * scaleY
         if (clipsX) {
           bounds.left = Math.max(bounds.left, left)
-          bounds.right = Math.min(bounds.right, left + (node.clientWidth || rect.width))
+          bounds.right = Math.min(
+            bounds.right,
+            left + (node.clientWidth ? node.clientWidth * scaleX : rect.width),
+          )
         }
         if (clipsY) {
           bounds.top = Math.max(bounds.top, top)
-          bounds.bottom = Math.min(bounds.bottom, top + (node.clientHeight || rect.height))
+          bounds.bottom = Math.min(
+            bounds.bottom,
+            top + (node.clientHeight ? node.clientHeight * scaleY : rect.height),
+          )
         }
       }
     }
+    // fixed 祖先脱离普通流，它外层的 overflow 不再裁剪它，继续向上只会误收紧
+    // A fixed ancestor leaves the normal flow, so overflows outside it no longer clip it
+    if (style.position === 'fixed') break
     node = node.parentElement
   }
   return bounds
