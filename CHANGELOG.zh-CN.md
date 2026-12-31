@@ -3,6 +3,19 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.17] - 2026-12-31
+
+### 修复
+
+- 浮层翻转与高度只看视口，放进 `overflow: hidden` 的祖先里会翻错方向、底部被裁：`useDropUp`
+  的可用区域改为视口与硬裁剪祖先（`hidden` / `clip`）的交集；`auto` / `scroll` 不参与，
+  裁剪后不足 160px 时退回视口，避免把面板压成不可操作的高度。`DatePicker`、`TimePicker`、`DateRangePicker`、
+  `TimeRangePicker`、`TreeSelect`、`Cascader`、`Mentions`、`AutoComplete` 一并生效
+
+### 新增
+
+- `useDropUp` 从 `ew-solid-ui/headless` 导出，业务自定义浮层可以复用同一套翻转与高度上限，不必自己重算
+
 ## [0.0.14-beta.16] - 2026-12-31
 
 ### 变更

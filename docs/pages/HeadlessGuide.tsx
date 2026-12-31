@@ -11,6 +11,7 @@ import {
   useModal,
   useSelect,
   useDatePicker,
+  useDropUp,
   useStorage,
   createChat,
   createMemoryStore,
@@ -826,6 +827,15 @@ const HOOKS: Array<{ name: string; use: Desc; api: string; since: string }> = [
       en: 'Date picker: calendar grid, view switching, picking and clearing',
     },
     api: 'weeks、displayValue、pick、prevMonth、nextMonth',
+  },
+  {
+    name: 'useDropUp',
+    since: '0.0.14',
+    use: {
+      zh: '浮层翻转与高度上限：下方空间不足时向上展开，可用区域取视口与 overflow 为 hidden / clip 的祖先的交集（auto / scroll 可滚动访问，不参与），裁剪后不足 160px 退回视口，结果写成 --ew-dropup-max-height 让面板内部滚动',
+      en: 'Popup flip and height cap: opens upward when the space below is short, measures against the viewport intersected with ancestors whose overflow is hidden / clip (auto and scroll stay scrollable and are skipped), falls back to the viewport under 160px, and writes --ew-dropup-max-height so the panel scrolls inside',
+    },
+    api: 'setRootEl、dropUp、maxHeight',
   },
   {
     name: 'createChat',

@@ -19,7 +19,13 @@ const createRect = (top: number, height: number) =>
 /** 与 getViewportBounds 的回退保持一致：clientHeight 为 0 时用 innerHeight / Mirrors the fallback in getViewportBounds */
 const viewportHeight = () => document.documentElement.clientHeight || window.innerHeight
 
-const createHarness = (top: number, height: number, panelHeight: number) => {
+const createHarness = (
+  top: number,
+  height: number,
+  panelHeight: number,
+  clip?: { top: number; height: number; overflow?: string; fixed?: boolean },
+  mountToBody = false,
+) => {
   const frames: FrameRequestCallback[] = []
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     frames.push(callback)
@@ -33,6 +39,30 @@ const createHarness = (top: number, height: number, panelHeight: number) => {
   Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: panelHeight })
   root.appendChild(panel)
   root.getBoundingClientRect = () => createRect(top, height)
+
+  if (clip) {
+    // 模拟 Card / Modal / 滚动容器这类裁剪祖先 / Emulates a clipping ancestor such as Card, Modal or a scroll container
+    const wrapper = document.createElement('div')
+    wrapper.style.overflowX = clip.overflow ?? 'hidden'
+    wrapper.style.overflowY = clip.overflow ?? 'hidden'
+    wrapper.getBoundingClientRect = () => createRect(clip.top, clip.height)
+    wrapper.appendChild(root)
+    if (clip.fixed) {
+      // 外层再套一个极矮的 hidden 容器：fixed 应中断上溯，不能被它收紧
+      // Wrap it in a very short hidden box; the fixed ancestor must stop the walk so it is ignored
+      const outer = document.createElement('div')
+      outer.style.overflowX = 'hidden'
+      outer.style.overflowY = 'hidden'
+      outer.getBoundingClientRect = () => createRect(0, 10)
+      outer.appendChild(wrapper)
+      wrapper.style.position = 'fixed'
+      document.body.appendChild(outer)
+    } else {
+      document.body.appendChild(wrapper)
+    }
+  } else if (mountToBody) {
+    document.body.appendChild(root)
+  }
 
   const [open, setOpen] = createSignal(false)
   let hook!: ReturnType<typeof useDropUp>
@@ -55,6 +85,8 @@ const createHarness = (top: number, height: number, panelHeight: number) => {
 describe('useDropUp', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+    document.body.removeAttribute('style')
   })
 
   it('下方放不下且上方足够时向上翻转', () => {
@@ -115,6 +147,79 @@ describe('useDropUp', () => {
 
     harness.setOpen(false)
     expect(harness.dropUp()).toBe(false)
+    harness.dispose()
+  })
+
+  it('可用高度被裁剪祖先收紧，而不是按视口算', () => {
+    // 视口很高，但裁剪祖先只到 260px，下方实际只剩 260 - 42 - 6 = 212px
+    // The viewport is tall, but the clipping ancestor ends at 260px, leaving only 212px below
+    const harness = createHarness(10, 32, 300, { top: 0, height: 260 })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(260 - 42 - 6)
+    expect(harness.root.style.getPropertyValue('--ew-dropup-max-height')).toBe('212px')
+    harness.dispose()
+  })
+
+  it('硬裁剪后空间过小时退回按视口算，不压成不可操作的高度', () => {
+    // Modal 里只放一个 DatePicker：容器上下各 18px，硬裁剪后只剩 14px，此时应退回视口
+    // A DatePicker alone inside a Modal leaves 14px after hard clipping, so the viewport wins
+    const harness = createHarness(10, 32, 300, { top: 0, height: 62 })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(viewportHeight() - 42 - 6)
+    harness.dispose()
+  })
+
+  it('裁剪祖先导致下方不足时向上翻转', () => {
+    // 裁剪区 300~700，触发器在 650，下方 12px、上方 344px，应翻到上方
+    // Clipping area 300-700 with the trigger at 650: 12px below and 344px above, so it flips up
+    const harness = createHarness(650, 32, 300, { top: 300, height: 400 })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.dropUp()).toBe(true)
+    expect(harness.maxHeight()).toBe(650 - 300 - 6)
+    harness.dispose()
+  })
+
+  it('body 锁滚动时不把 body 当成裁剪祖先', () => {
+    // Modal 打开时 useModal 会给 body 写 overflow: hidden，此时 body 的 overflow 传播到视口，
+    // body 自身不裁剪后代，可用高度仍应按视口算
+    // useModal writes overflow: hidden on body while a Modal is open. That overflow propagates to
+    // the viewport instead of clipping descendants, so the height must still follow the viewport
+    document.body.style.overflow = 'hidden'
+    const harness = createHarness(10, 32, 300, undefined, true)
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(viewportHeight() - 42 - 6)
+    harness.dispose()
+  })
+
+  it('overflow: auto 的滚动容器不压缩面板高度', () => {
+    // 滚动容器里的溢出内容能滚到，收紧到剩余高度反而会让面板小到没法操作
+    // Overflow inside a scroll container stays reachable, so squeezing the panel into the
+    // leftover height would make it unusable
+    const harness = createHarness(10, 32, 300, { top: 0, height: 60, overflow: 'auto' })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(viewportHeight() - 42 - 6)
+    harness.dispose()
+  })
+
+  it('遇到 fixed 祖先时不再应用它外层的 overflow', () => {
+    // fixed 元素脱离普通流，外层 overflow: hidden 裁不到它，继续上溯只会误收紧到 10px
+    // A fixed ancestor leaves the normal flow, so the outer overflow cannot clip it; walking past
+    // it would wrongly shrink the bounds to 10px
+    const harness = createHarness(300, 32, 100, { top: 280, height: 400, fixed: true })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(280 + 400 - 332 - 6)
     harness.dispose()
   })
 })
