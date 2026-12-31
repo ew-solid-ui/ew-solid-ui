@@ -24,6 +24,7 @@ const createHarness = (
   height: number,
   panelHeight: number,
   clip?: { top: number; height: number },
+  mountToBody = false,
 ) => {
   const frames: FrameRequestCallback[] = []
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -47,6 +48,8 @@ const createHarness = (
     wrapper.getBoundingClientRect = () => createRect(clip.top, clip.height)
     wrapper.appendChild(root)
     document.body.appendChild(wrapper)
+  } else if (mountToBody) {
+    document.body.appendChild(root)
   }
 
   const [open, setOpen] = createSignal(false)
@@ -71,6 +74,7 @@ describe('useDropUp', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     document.body.innerHTML = ''
+    document.body.removeAttribute('style')
   })
 
   it('下方放不下且上方足够时向上翻转', () => {
@@ -155,6 +159,20 @@ describe('useDropUp', () => {
 
     expect(harness.dropUp()).toBe(true)
     expect(harness.maxHeight()).toBe(650 - 300 - 6)
+    harness.dispose()
+  })
+
+  it('body 锁滚动时不把 body 当成裁剪祖先', () => {
+    // Modal 打开时 useModal 会给 body 写 overflow: hidden，此时 body 的 overflow 传播到视口，
+    // body 自身不裁剪后代，可用高度仍应按视口算
+    // useModal writes overflow: hidden on body while a Modal is open. That overflow propagates to
+    // the viewport instead of clipping descendants, so the height must still follow the viewport
+    document.body.style.overflow = 'hidden'
+    const harness = createHarness(10, 32, 300, undefined, true)
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(viewportHeight() - 42 - 6)
     harness.dispose()
   })
 })

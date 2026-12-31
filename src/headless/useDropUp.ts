@@ -17,18 +17,42 @@ const CLIPPING_OVERFLOW = new Set(['hidden', 'clip', 'scroll', 'auto'])
  */
 const getClipBounds = (origin: HTMLElement | undefined): PopperBounds => {
   const bounds = getViewportBounds()
-  let node = origin?.parentElement
+  const start = origin?.parentElement
+  if (!start) return bounds
+
+  // html 两轴都不是裁剪值时，body 的 overflow 会传播到视口，body 自身不再裁剪后代。
+  // 视口边界已经由 getViewportBounds 处理，这里必须跳过 body：否则 Modal 锁滚动
+  // （body.style.overflow = 'hidden'）会让可用区域塌成 body 的内容高度。
+  // When neither html axis clips, body's overflow propagates to the viewport and body stops
+  // clipping its descendants. The viewport bounds already cover that, so body must be skipped;
+  // otherwise Modal's scroll lock (body.style.overflow = 'hidden') would shrink the usable area
+  // down to the body content height.
+  const htmlStyle = getComputedStyle(document.documentElement)
+  const bodyPropagates =
+    !CLIPPING_OVERFLOW.has(htmlStyle.overflowX) && !CLIPPING_OVERFLOW.has(htmlStyle.overflowY)
+
+  let node: HTMLElement | null = start
   while (node && node !== document.documentElement) {
-    const style = getComputedStyle(node)
-    const rect = node.getBoundingClientRect()
-    // 两个方向分别判断：只有单轴裁剪时仅收紧那个轴 / Check each axis so a single-axis clip only tightens that axis
-    if (CLIPPING_OVERFLOW.has(style.overflowX)) {
-      bounds.left = Math.max(bounds.left, rect.left)
-      bounds.right = Math.min(bounds.right, rect.right)
-    }
-    if (CLIPPING_OVERFLOW.has(style.overflowY)) {
-      bounds.top = Math.max(bounds.top, rect.top)
-      bounds.bottom = Math.min(bounds.bottom, rect.bottom)
+    if (node !== document.body || !bodyPropagates) {
+      const style = getComputedStyle(node)
+      const clipsX = CLIPPING_OVERFLOW.has(style.overflowX)
+      const clipsY = CLIPPING_OVERFLOW.has(style.overflowY)
+      if (clipsX || clipsY) {
+        const rect = node.getBoundingClientRect()
+        // 裁剪区不含边框、滚动条也占内部空间，优先用 client box，没有布局信息时退回外框
+        // The clip area excludes borders and scrollbars, so prefer the client box and fall back
+        // to the border box when no layout is available
+        const left = rect.left + node.clientLeft
+        const top = rect.top + node.clientTop
+        if (clipsX) {
+          bounds.left = Math.max(bounds.left, left)
+          bounds.right = Math.min(bounds.right, left + (node.clientWidth || rect.width))
+        }
+        if (clipsY) {
+          bounds.top = Math.max(bounds.top, top)
+          bounds.bottom = Math.min(bounds.bottom, top + (node.clientHeight || rect.height))
+        }
+      }
     }
     node = node.parentElement
   }
