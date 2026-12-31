@@ -1,13 +1,24 @@
 import { Show, splitProps, type JSX } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { isNumber, isShallowObject, isString } from '@ew-color-picker/utils'
+import { isNumber, isString } from '@ew-color-picker/utils'
 import { Button } from '../button'
 import { Icon } from '../icon'
 import { toast } from '../toast'
+import { Tooltip } from '../tooltip'
 import { useCopy } from '../../headless/useCopy'
+import { useTextOverflow } from '../../headless/useTextOverflow'
 import { useLocale } from '../../locale'
 import { cn } from '../../utils/cn'
 import { mergeStyle } from '../../utils/style'
+import {
+  ellipsisRows,
+  ellipsisTooltip,
+  isRangedEllipsis,
+  type EllipsisConfig,
+  type EllipsisTooltipConfig,
+} from './ellipsis'
+
+export type { EllipsisConfig, EllipsisTooltipConfig }
 
 export type TypographyType = 'default' | 'secondary' | 'success' | 'warning' | 'danger'
 
@@ -16,10 +27,6 @@ export type TitleTag = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'div' | 'span'
 /** Text 字号：与 Title 的 level 对称，全部走 --ew-font-size-* 令牌 / Text sizes, symmetric with Title's level, all taken from the --ew-font-size-* tokens */
 export type TextSize = 'xs' | 'sm' | 'md' | 'lg'
 
-export interface EllipsisConfig {
-  /** 最多显示几行，默认 1 / Maximum number of visible rows, defaults to 1 */
-  rows?: number
-}
 
 /**
  * 基础属性：原生属性（style / aria-* / onClick / ref 等）全部透传，
@@ -136,14 +143,12 @@ const typeClass = (type?: TypographyType) =>
 
 const ellipsisClass = (ellipsis?: boolean | EllipsisConfig) => {
   if (!ellipsis) return undefined
-  return isShallowObject(ellipsis) && (ellipsis.rows ?? 1) > 1
-    ? 'ew-typography--ellipsis-multi'
-    : 'ew-typography--ellipsis'
+  return isRangedEllipsis(ellipsis) ? 'ew-typography--ellipsis-multi' : 'ew-typography--ellipsis'
 }
 
 const ellipsisStyle = (ellipsis?: boolean | EllipsisConfig): JSX.CSSProperties | undefined => {
-  if (!isShallowObject(ellipsis) || !ellipsis.rows || ellipsis.rows <= 1) return undefined
-  return { '--ew-typography-rows': String(ellipsis.rows) } as JSX.CSSProperties
+  if (!isRangedEllipsis(ellipsis)) return undefined
+  return { '--ew-typography-rows': String(ellipsisRows(ellipsis)) } as JSX.CSSProperties
 }
 
 /**
@@ -152,13 +157,50 @@ const ellipsisStyle = (ellipsis?: boolean | EllipsisConfig): JSX.CSSProperties |
  * Icon plus label: the icon is decorative and aria-hidden, and the label gets its own wrapper
  * so single-line / multi-line truncation applies to the text instead of the flex container.
  */
-function TypographyBody(props: { icon?: JSX.Element; children?: JSX.Element }) {
+function TypographyBody(props: {
+  icon?: JSX.Element
+  children?: JSX.Element
+  labelRef?: (element: HTMLSpanElement) => void
+}) {
   return (
     <Show when={props.icon} fallback={props.children}>
       <span class="ew-typography__icon" aria-hidden="true">
         {props.icon}
       </span>
-      <span class="ew-typography__label">{props.children}</span>
+      <span class="ew-typography__label" ref={props.labelRef}>
+        {props.children}
+      </span>
+    </Show>
+  )
+}
+
+/**
+ * 省略后的 Tooltip 包裹：只在真的溢出时显示。多行省略把宿主改成块级，
+ * 否则 inline-flex 宿主会把 line-clamp 的宽度压成适合内容，段落就永远量不到溢出。
+ * Tooltip layer for the ellipsis: shows only when the text really overflows. Multi-line switches
+ * the host to block; an inline-flex host shrinks the clamped box to its content, so a paragraph
+ * would never measure as overflowing.
+ */
+function EllipsisTooltipLayer(props: {
+  ellipsis?: boolean | EllipsisConfig
+  text: () => string
+  truncated: () => boolean
+  children: JSX.Element
+}) {
+  const config = () => ellipsisTooltip(props.ellipsis)
+  return (
+    <Show when={config()} fallback={props.children}>
+      {tip => (
+        <Tooltip
+          content={() => tip().content ?? props.text()}
+          placement={tip().placement}
+          showAfter={tip().showAfter}
+          disabled={!props.truncated()}
+          hostStyle={isRangedEllipsis(props.ellipsis) ? { display: 'block' } : undefined}
+        >
+          {props.children}
+        </Tooltip>
+      )}
     </Show>
   )
 }
@@ -205,6 +247,7 @@ export function Text(props: TextProps) {
     'class',
     'style',
     'children',
+    'ref',
   ])
 
   const text = () =>
@@ -224,9 +267,20 @@ export function Text(props: TextProps) {
       local.style,
     )
 
-  return (
+  let rootEl: HTMLElement | undefined
+  let labelEl: HTMLSpanElement | undefined
+  const truncated = useTextOverflow(
+    () => (local.icon ? labelEl : rootEl),
+    { multiline: () => isRangedEllipsis(local.ellipsis) },
+  )
+
+  const body = () => (
     <Dynamic
       {...rest}
+      ref={(el: HTMLElement) => {
+        rootEl = el
+        if (typeof local.ref === 'function') local.ref(el)
+      }}
       component={local.as ?? 'span'}
       class={cn(
         'ew-typography',
@@ -244,11 +298,19 @@ export function Text(props: TextProps) {
       classList={local.classList}
       style={style()}
     >
-      <TypographyBody icon={local.icon}>{content()}</TypographyBody>
+      <TypographyBody icon={local.icon} labelRef={el => (labelEl = el)}>
+        {content()}
+      </TypographyBody>
       <Show when={local.copyable && text()}>
         <CopyButton text={text()} />
       </Show>
     </Dynamic>
+  )
+
+  return (
+    <EllipsisTooltipLayer ellipsis={local.ellipsis} text={text} truncated={truncated}>
+      {body()}
+    </EllipsisTooltipLayer>
   )
 }
 
@@ -265,8 +327,12 @@ export function Title(props: TitleProps) {
     'class',
     'style',
     'children',
+    'ref',
   ])
   const tag = () => local.as ?? (`h${local.level ?? 1}` as 'h1')
+
+  const text = () =>
+    isString(local.children) || isNumber(local.children) ? String(local.children) : ''
 
   const style = () =>
     mergeStyle(
@@ -274,9 +340,20 @@ export function Title(props: TitleProps) {
       local.style,
     )
 
-  return (
+  let rootEl: HTMLElement | undefined
+  let labelEl: HTMLSpanElement | undefined
+  const truncated = useTextOverflow(
+    () => (local.icon ? labelEl : rootEl),
+    { multiline: () => isRangedEllipsis(local.ellipsis) },
+  )
+
+  const body = () => (
     <Dynamic
       {...rest}
+      ref={(el: HTMLElement) => {
+        rootEl = el
+        if (typeof local.ref === 'function') local.ref(el)
+      }}
       component={tag()}
       class={cn(
         'ew-typography',
@@ -289,8 +366,16 @@ export function Title(props: TitleProps) {
       classList={local.classList}
       style={style()}
     >
-      <TypographyBody icon={local.icon}>{local.children}</TypographyBody>
+      <TypographyBody icon={local.icon} labelRef={el => (labelEl = el)}>
+        {local.children}
+      </TypographyBody>
     </Dynamic>
+  )
+
+  return (
+    <EllipsisTooltipLayer ellipsis={local.ellipsis} text={text} truncated={truncated}>
+      {body()}
+    </EllipsisTooltipLayer>
   )
 }
 
@@ -314,6 +399,7 @@ export function Paragraph(props: ParagraphProps) {
     'class',
     'style',
     'children',
+    'ref',
   ])
 
   const text = () =>
@@ -327,9 +413,20 @@ export function Paragraph(props: ParagraphProps) {
       local.style,
     )
 
-  return (
+  let rootEl: HTMLElement | undefined
+  let labelEl: HTMLSpanElement | undefined
+  const truncated = useTextOverflow(
+    () => (local.icon ? labelEl : rootEl),
+    { multiline: () => isRangedEllipsis(local.ellipsis) },
+  )
+
+  const body = () => (
     <Dynamic
       {...rest}
+      ref={(el: HTMLElement) => {
+        rootEl = el
+        if (typeof local.ref === 'function') local.ref(el)
+      }}
       component={local.as ?? 'p'}
       class={cn(
         'ew-typography',
@@ -347,11 +444,19 @@ export function Paragraph(props: ParagraphProps) {
       classList={local.classList}
       style={style()}
     >
-      <TypographyBody icon={local.icon}>{local.children}</TypographyBody>
+      <TypographyBody icon={local.icon} labelRef={el => (labelEl = el)}>
+        {local.children}
+      </TypographyBody>
       <Show when={local.copyable && text()}>
         <CopyButton text={text()} />
       </Show>
     </Dynamic>
+  )
+
+  return (
+    <EllipsisTooltipLayer ellipsis={local.ellipsis} text={text} truncated={truncated}>
+      {body()}
+    </EllipsisTooltipLayer>
   )
 }
 

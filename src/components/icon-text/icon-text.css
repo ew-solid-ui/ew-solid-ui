@@ -27,6 +27,67 @@
   min-width: 0;
 }
 
+/* 尾部图标与状态点不参与收缩 / Trailing icon and status dot never shrink */
+.ew-icon-text__trailing,
+.ew-icon-text__dot {
+  flex-shrink: 0;
+}
+
+.ew-icon-text__dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ew-muted);
+}
+
+.ew-icon-text__dot--ok {
+  background: var(--ew-ok);
+}
+
+.ew-icon-text__dot--warn {
+  background: var(--ew-warn);
+}
+
+.ew-icon-text__dot--danger {
+  background: var(--ew-danger);
+}
+
+/* 主行 + 副标题：给出 description 时改为纵向两行 / Two-row layout once a description is given */
+.ew-icon-text--stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.ew-icon-text__row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ew-icon-text-gap);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ew-icon-text__desc {
+  max-width: 100%;
+  color: var(--ew-muted);
+  font-size: var(--ew-font-size-xs);
+}
+
+/* 省略落在文案上，图标不参与收缩 / Truncation applies to the label; the icon never shrinks */
+.ew-icon-text--ellipsis .ew-icon-text__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ew-icon-text--ellipsis-multi .ew-icon-text__label {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--ew-icon-text-rows, 2);
+}
+
 .ew-icon-text--xs {
   --ew-icon-text-font-size: var(--ew-font-size-xs);
 }

@@ -3,6 +3,18 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.15] - 2026-12-31
+
+### 新增
+
+- `Text` / `Title` / `Paragraph` 被截断后可用 `Tooltip` 展示完整内容：`ellipsis={{ tooltip: true }}`，
+  或传 `{ content, placement, showAfter }`。单行用 `@ew-color-picker/utils` 的 `isTextTruncated`
+  测量；`-webkit-line-clamp` 不会让 `scrollWidth` 溢出，多行改为比较 `scrollHeight`。文案没被截断时
+  不显示提示，且只在开启该选项时才包一层 Tooltip，未开启的既有布局完全不变
+- `IconText` 新增 `ellipsis`（语义与 Text 一致，含 `tooltip` 配置），并强化为标签类场景的复合标签部件：
+  新增 `trailing`（尾部图标，不收缩）、`description`（副标题，给出后变成「主行 + 说明」两行结构）与
+  `dot`（状态点，ok / warn / danger / muted）。截断落在文案上、图标不收缩，与 Text 的 `icon` 行为一致
+
 ## [0.0.14-beta.13] - 2026-12-29
 
 ### 修复

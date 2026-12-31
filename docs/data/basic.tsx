@@ -1299,6 +1299,12 @@ function TypographyEllipsisDemo() {
           '再多写一些内容，确保高度超过三行，这样才能看到省略号出现在第三行末尾而不是被完整展示。',
         )}
       </Paragraph>
+      <Text ellipsis={{ tooltip: true }} type="secondary">
+        {t(
+          'Hover to see the full text: with tooltip enabled the truncated label reveals itself in a Tooltip.',
+          '悬停可看全文：开启 tooltip 后，被截断的文案会用 Tooltip 展示完整内容。',
+        )}
+      </Text>
       <div class="doc-row">
         <Text copyable>{t('Copyable text', '可复制的文本')}</Text>
         <Link href="#/zh/button">{t('Available link', '可用链接')}</Link>
@@ -1441,6 +1447,30 @@ function IconTextDemo() {
       <div class="doc-row">
         <IconText as="p" gap={10} icon={<Icon name="bulb" size="sm" />}>
           {t('as changes the tag; gap controls the icon spacing', 'as 换渲染标签，gap 控制图标间距')}
+        </IconText>
+      </div>
+      <div class="doc-row" style={{ 'max-width': '220px' }}>
+        <IconText icon={<Icon name="folder" size="sm" />} ellipsis={{ tooltip: true }}>
+          {t(
+            'A very long folder name that truncates with a Tooltip',
+            '一个很长会被截断、悬停看全文的目录名',
+          )}
+        </IconText>
+      </div>
+      <div class="doc-row">
+        <IconText
+          dot="ok"
+          icon={<Icon name="check" size="sm" />}
+          description={t('Synced 2 minutes ago', '2 分钟前同步')}
+        >
+          {t('Deployment', '部署状态')}
+        </IconText>
+        <IconText
+          icon={<Icon name="folder" size="sm" />}
+          trailing={<span>›</span>}
+          description={t('12 files, updated today', '12 个文件，今天更新')}
+        >
+          {t('Design assets', '设计素材')}
         </IconText>
       </div>
       <div class="doc-note">
@@ -1676,7 +1706,7 @@ const types = ['default', 'secondary', 'success', 'warning', 'danger'] as const
       { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", desc: { zh: 'Text / Paragraph 字号，走 --ew-font-size-* 令牌（0.0.13 新增）', en: 'Font size for Text / Paragraph from the --ew-font-size-* tokens (added in 0.0.13)' } },
       { name: 'strong / italic / underline / delete', type: 'boolean', desc: { zh: '文字强调样式', en: 'Emphasis styles' } },
       { name: 'code / mark', type: 'boolean', desc: { zh: '行内代码 / 高亮', en: 'Inline code / mark' } },
-      { name: 'ellipsis', type: 'boolean | { rows?: number }', desc: { zh: '单行或多行省略', en: 'Single or multi-line ellipsis' } },
+      { name: 'ellipsis', type: 'boolean | { rows?: number; tooltip?: boolean | { content?: string; placement?: string; showAfter?: number } }', desc: { zh: '单行或多行省略；tooltip 开启后只在真的截断时用 Tooltip 展示全文（0.0.14-beta.15 新增）', en: 'Single or multi-line ellipsis; tooltip reveals the full text only once it is really truncated (added in 0.0.14-beta.15)' } },
       { name: 'icon', type: 'JSX.Element', desc: { zh: '前置图标：装饰性（自动 aria-hidden）、垂直居中、固定间距；与 ellipsis 同用时优先截断文案（0.0.14-beta.10 新增）', en: 'Leading icon: decorative (auto aria-hidden), vertically centred with a fixed gap; with ellipsis the label truncates first (added in 0.0.14-beta.10)' } },
       { name: 'copyable', type: 'boolean', desc: { zh: '追加复制按钮（纯文本生效）', en: 'Append copy button (text only)' } },
       { name: 'level', type: '1 | 2 | 3 | 4 | 5', default: '1', desc: { zh: 'Title 级别', en: 'Title level' } },
@@ -1691,8 +1721,8 @@ const types = ['default', 'secondary', 'success', 'warning', 'danger'] as const
     group: 'basic',
     name: { zh: 'IconText 图标文字', en: 'IconText' },
     desc: {
-      zh: '图标 + 文字的对齐原语：一行内垂直居中、固定间距，图标对读屏隐藏；size 走 --ew-font-size-* 令牌，as 可换语义标签。正文与标题需要图标时优先用 Text / Title 的 icon 属性；IconText 适合放进 Button / Tag / Tab 的标签等不属于 Typography 的场景。',
-      en: 'Icon + text alignment atom: one line, vertically centred, fixed gap, with the icon hidden from screen readers; size uses the --ew-font-size-* tokens and as swaps the semantic tag. For body text and headings prefer the icon prop on Text / Title; IconText suits labels inside Button / Tag / Tab.',
+      zh: '图标 + 文字的对齐原语，也是标签类场景的复合标签部件：一行内垂直居中、固定间距，图标对读屏隐藏；可加尾部图标 trailing、副标题 description 与状态点 dot，给出 description 时变成「主行 + 说明」两行结构。正文与标题需要图标时优先用 Text / Title 的 icon 属性；IconText 适合放进 Button / Tag / Tab 的标签、列表项等不属于 Typography 的场景。',
+      en: 'Icon + text alignment atom that doubles as a compound label for tags: one line, vertically centred, fixed gap, with the icon hidden from screen readers; add a trailing icon, a description or a status dot, and the description switches it to a main-row plus secondary-line layout. For body text and headings prefer the icon prop on Text / Title; IconText suits labels inside Button / Tag / Tab and list items.',
     },
     badge: { zh: '0.0.13 新增', en: 'Added in 0.0.13' },
     demo: () => <IconTextDemo />,
@@ -1700,12 +1730,18 @@ const types = ['default', 'secondary', 'success', 'warning', 'danger'] as const
 
 <IconText icon={<Icon name="check" size="sm" />}>Passed</IconText>
 <IconText size="sm" gap={10} icon={<Icon name="clock" size="sm" />}>Updated 2 minutes ago</IconText>
-<IconText as="p" icon={<Icon name="bulb" size="sm" />}>as changes the tag</IconText>`,
+<IconText as="p" icon={<Icon name="bulb" size="sm" />}>as changes the tag</IconText>
+<IconText dot="ok" icon={<Icon name="check" size="sm" />} description="Synced 2 minutes ago">Deployment</IconText>
+<IconText icon={<Icon name="folder" size="sm" />} trailing={<span>›</span>} ellipsis={{ tooltip: true }}>Design assets</IconText>`,
     props: [
       { name: 'icon', type: 'JSX.Element', desc: { zh: '前置图标，直接传 <Icon /> 节点', en: 'Leading icon; pass an <Icon /> node' } },
       { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", default: "'md'", desc: { zh: '字号，走 --ew-font-size-* 令牌', en: 'Font size from the --ew-font-size-* tokens' } },
       { name: 'gap', type: 'number | string', default: '6', desc: { zh: '图标与文字间距，数字按 px', en: 'Gap between icon and text; number = px' } },
       { name: 'as', type: "'span' | 'div' | 'p' | 'label'", default: "'span'", desc: { zh: '渲染标签', en: 'Rendered tag' } },
+      { name: 'trailing', type: 'JSX.Element', desc: { zh: '尾部图标或徽标，不参与收缩（0.0.14-beta.15 新增）', en: 'Trailing icon or badge that never shrinks (added in 0.0.14-beta.15)' } },
+      { name: 'description', type: 'JSX.Element', desc: { zh: '副标题：给出后变成「主行 + 说明」两行结构（0.0.14-beta.15 新增）', en: 'Secondary line: switches to a main-row plus description layout (added in 0.0.14-beta.15)' } },
+      { name: 'dot', type: "boolean | 'ok' | 'warn' | 'danger' | 'muted'", desc: { zh: '前置状态点，true 为 muted（0.0.14-beta.15 新增）', en: 'Leading status dot; true uses muted (added in 0.0.14-beta.15)' } },
+      { name: 'ellipsis', type: 'boolean | { rows?: number; tooltip?: boolean | { content?: string; placement?: string } }', desc: { zh: '单行或多行省略，语义与 Text 一致；tooltip 开启后只在真的截断时展示全文（0.0.14-beta.15 新增）', en: 'Single or multi-line ellipsis with the same semantics as Text; tooltip reveals the full label only once it is really truncated (added in 0.0.14-beta.15)' } },
     ],
   },
   {

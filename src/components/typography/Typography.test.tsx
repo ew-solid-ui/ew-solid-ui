@@ -202,4 +202,26 @@ describe('Typography', () => {
       ),
     ).toBe(true)
   })
+
+  it('ellipsis 开启 tooltip 才包 Tooltip 宿主', () => {
+    const withTip = render(() => <Text ellipsis={{ tooltip: true }}>很长很长的文案</Text>)
+    const host = withTip.container.firstElementChild as HTMLElement
+    expect(host.classList.contains('ew-tooltip')).toBe(true)
+    expect(host.querySelector('.ew-typography')?.textContent).toBe('很长很长的文案')
+
+    const withoutTip = render(() => <Text ellipsis>很长很长的文案</Text>)
+    expect(
+      (withoutTip.container.firstElementChild as HTMLElement).classList.contains('ew-tooltip'),
+    ).toBe(false)
+  })
+
+  it('多行省略的 Tooltip 宿主改成块级，避免 line-clamp 宽度被压扁', () => {
+    const { container } = render(() => (
+      <Text ellipsis={{ rows: 2, tooltip: true }}>多行文案</Text>
+    ))
+    const host = container.firstElementChild as HTMLElement
+
+    expect(host.classList.contains('ew-tooltip')).toBe(true)
+    expect(host.style.display).toBe('block')
+  })
 })

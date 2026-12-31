@@ -550,7 +550,7 @@ test.describe('数据展示行为 E2E', () => {
   test('IconText：图标与文字对齐、尺寸与 gap', async ({ page }) => {
     await openDoc(page, 'icon-text')
     const texts = firstPreview(page).locator('.ew-icon-text')
-    await expect(texts).toHaveCount(4)
+    await expect(texts).toHaveCount(7)
 
     const passed = texts.nth(0)
     await expect(passed.locator('.ew-icon-text__label')).toHaveText('Passed')
@@ -567,5 +567,23 @@ test.describe('数据展示行为 E2E', () => {
     const block = texts.nth(3)
     await expect(block).toHaveJSProperty('tagName', 'P')
     await expect(block).toHaveCSS('gap', '10px')
+  })
+
+  test('IconText：长文案截断后悬停看全文，图标不收缩', async ({ page }) => {
+    await openDoc(page, 'icon-text')
+    const truncating = firstPreview(page).locator('.ew-icon-text--ellipsis')
+    await expect(truncating).toHaveCount(1)
+
+    const label = truncating.locator('.ew-icon-text__label')
+    await expect(label).toHaveCSS('text-overflow', 'ellipsis')
+    expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+
+    // 图标固定宽度，不参与收缩
+    await expect(truncating.locator('.ew-icon-text__icon')).toHaveCSS('flex-shrink', '0')
+
+    await truncating.hover()
+    const popup = page.locator('.ew-tooltip-popper')
+    await expect(popup).toBeVisible()
+    await expect(popup).toContainText('A very long folder name')
   })
 })

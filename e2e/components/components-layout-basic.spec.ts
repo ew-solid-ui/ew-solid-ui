@@ -345,6 +345,25 @@ test.describe('布局与基础组件行为 E2E', () => {
     await expect(copy).toHaveAttribute('aria-label', 'Copy text')
   })
 
+  test('Typography：省略只在真的截断时弹 Tooltip', async ({ page }) => {
+    await openDoc(page, 'typography')
+
+    // 只有开启 tooltip 的那一行包了 Tooltip 宿主，布尔 ellipsis 不包
+    const hosts = page.locator('.doc-preview .ew-tooltip')
+    await expect(hosts).toHaveCount(1)
+
+    const host = hosts.first()
+    const label = host.locator('.ew-typography')
+    await expect(label).toHaveCSS('text-overflow', 'ellipsis')
+    // 确实被截断：内容宽度超过可见宽度
+    expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+
+    await host.hover()
+    const popup = page.locator('.ew-tooltip-popper')
+    await expect(popup).toBeVisible()
+    await expect(popup).toContainText('Hover to see the full text')
+  })
+
   test('Image：点击图片打开预览浮层并可关闭', async ({ page }) => {
     await openDoc(page, 'image')
     const trigger = firstPreview(page).locator('.ew-image__trigger').first()
