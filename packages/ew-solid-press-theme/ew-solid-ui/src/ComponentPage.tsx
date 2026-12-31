@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createMemo, createSignal, on, type Component } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { Badge, Button, CodeBlock } from 'ew-solid-ui'
+import { Badge, Button, CodeBlock, Container, Flex, Text } from 'ew-solid-ui'
 import {
   PageMeta,
   isZh,
@@ -74,7 +74,7 @@ export const ComponentPage = (props: DocsPageProps) => {
   })
 
   return (
-    <article class="ew-doc-page">
+    <Container as="article" size="none" class="ew-doc-page">
       <PageMeta
         title={entry() ? `${pick(entry()!.name, zh())} · ${docs.config.title}` : docs.config.title}
         description={pick(entry()?.desc, zh()) || docs.config.description}
@@ -82,22 +82,24 @@ export const ComponentPage = (props: DocsPageProps) => {
       <Show
         when={entry()}
         fallback={
-          <div class="ew-doc-missing">
-            <p>
+          <Container size="none" class="ew-doc-missing">
+            <Text as="p">
               Component "{props.route.id}" is not exported from {props.route.file}.
-            </p>
-          </div>
+            </Text>
+          </Container>
         }
       >
         {current => (
           <>
-            <header class="ew-doc-page__headline">
+            <Flex as="header" align="center" gap={12} wrap class="ew-doc-page__headline">
+              {/* 页面级字号由主题控制，Title 的令牌字号会顶掉它，保留原生 h1 */}
+              {/* Page headings are sized by the theme, so h1 stays native instead of Title */}
               <h1 class="ew-doc-page__title">{pick(current().name, zh())}</h1>
               <Show when={pick(current().badge, zh())}>
                 <Badge tone="primary">{pick(current().badge, zh())}</Badge>
               </Show>
               <Show when={demos().some(demo => demo.code)}>
-                <div class="ew-doc-page__actions">
+                <Flex align="center" gap={8} class="ew-doc-page__actions">
                   <Button
                     size="sm"
                     variant="ghost"
@@ -107,30 +109,36 @@ export const ComponentPage = (props: DocsPageProps) => {
                       ? docs.t('collapseCode')
                       : docs.t('expandCode')}
                   </Button>
-                </div>
+                </Flex>
               </Show>
-            </header>
+            </Flex>
             <Show when={pick(current().desc, zh())}>
-              <p class="ew-doc-lead">{pick(current().desc, zh())}</p>
+              <Text as="p" class="ew-doc-lead">
+                {pick(current().desc, zh())}
+              </Text>
             </Show>
 
             <For each={demos()}>
               {demo => (
-                <section class="ew-doc-demo">
-                  <header class="ew-doc-demo__head">
+                <Container as="section" size="none" class="ew-doc-demo">
+                  <Flex as="header" align="center" gap={10} class="ew-doc-demo__head">
+                    {/* 示例标题字号由主题按卡片密度控制，保留原生 h3 */}
+                    {/* Demo headings are sized by the theme for card density, so h3 stays native */}
                     <h3>{demo.title}</h3>
                     <Show when={docs.config.componentDocs.versionBadge && demo.since}>
                       <Badge tone="primary">
                         {docs.t('version')} {demo.since}
                       </Badge>
                     </Show>
-                  </header>
+                  </Flex>
                   <Show when={demo.desc}>
-                    <p class="ew-doc-demo__desc">{demo.desc}</p>
+                    <Text as="p" class="ew-doc-demo__desc">
+                      {demo.desc}
+                    </Text>
                   </Show>
-                  <div class="ew-doc-demo__preview">
+                  <Flex wrap gap={12} align="center" class="ew-doc-demo__preview">
                     <Dynamic component={demo.demo} />
-                  </div>
+                  </Flex>
                   <Show when={demo.code}>
                     <CodeBlock
                       class="ew-doc-demo__source"
@@ -141,15 +149,19 @@ export const ComponentPage = (props: DocsPageProps) => {
                       open={allOpen()}
                     />
                   </Show>
-                </section>
+                </Container>
               )}
             </For>
 
             <Show when={docs.config.componentDocs.propsTable && current().props?.length}>
               {/* props 有独立锚点，搜索命中属性后可以直接跳到这里 */}
               {/* Props get their own anchor so a prop hit can jump straight here */}
-              <section class="ew-doc-props" id="props">
+              <Container as="section" size="none" class="ew-doc-props" id="props">
+                {/* 分区标题字号由主题控制，Title 的令牌字号会顶掉它，保留原生 h2 */}
+                {/* Section headings are sized by the theme, so h2 stays native */}
                 <h2>{label('API', 'API')}</h2>
+                {/* 表格的横向滚动由原生 wrapper 提供，组件库没有对应的滚动容器 */}
+                {/* The native wrapper owns horizontal scrolling; the library ships no scroll container */}
                 <div class="ew-doc-table-wrap">
                   <table>
                     <thead>
@@ -178,21 +190,21 @@ export const ComponentPage = (props: DocsPageProps) => {
                     </tbody>
                   </table>
                 </div>
-              </section>
+              </Container>
             </Show>
 
             <Show when={current().more}>
               {more => (
-                <p class="ew-doc-page__edit">
+                <Text as="p" class="ew-doc-page__edit">
                   <a href={more().href} target="_blank" rel="noreferrer">
                     {pick(more().label, zh()) || more().href}
                   </a>
-                </p>
+                </Text>
               )}
             </Show>
           </>
         )}
       </Show>
-    </article>
+    </Container>
   )
 }

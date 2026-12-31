@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js'
 import type MiniSearch from 'minisearch'
-import { Button, InputField, Modal } from 'ew-solid-ui'
+import { Button, Container, Flex, InputField, Modal, Text } from 'ew-solid-ui'
 import { normalizePath, useDocs, withBase, type SearchDoc } from 'ew-solid-press/runtime'
 import { createSearchEngine, createSnippet } from 'ew-solid-press/runtime/search'
 
@@ -86,7 +86,7 @@ export const Search = (props: { open: boolean; onClose: () => void }) => {
       class="ew-doc-search-modal"
       showClose={false}
     >
-      <div class="ew-doc-search">
+      <Flex direction="column" class="ew-doc-search">
         <InputField
           class="ew-doc-search__field"
           type="search"
@@ -99,15 +99,21 @@ export const Search = (props: { open: boolean; onClose: () => void }) => {
             setQuery(value)
           }}
         />
-        <div class="ew-doc-search__results">
+        <Container size="none" class="ew-doc-search__results">
           <Show
             when={query().trim()}
-            fallback={<p class="ew-doc-search__hint">{docs.t('searchPlaceholder')}</p>}
+            fallback={
+              <Text as="p" class="ew-doc-search__hint">
+                {docs.t('searchPlaceholder')}
+              </Text>
+            }
           >
             <Show
               when={results().length}
               fallback={
-                <p class="ew-doc-search__hint">{loading() ? docs.t('searchPlaceholder') : docs.t('searchEmpty')}</p>
+                <Text as="p" class="ew-doc-search__hint">
+                  {loading() ? docs.t('searchPlaceholder') : docs.t('searchEmpty')}
+                </Text>
               }
             >
               <For each={results()}>
@@ -117,18 +123,26 @@ export const Search = (props: { open: boolean; onClose: () => void }) => {
                     class="ew-doc-search__item"
                     onClick={() => go(doc)}
                   >
-                    <span class="ew-doc-search__title">{doc.titles ?? doc.title}</span>
+                    <Text as="span" class="ew-doc-search__title">
+                      {doc.titles ?? doc.title}
+                    </Text>
                     <Show when={createSnippet(doc.text, query())}>
-                      {snippet => <span class="ew-doc-search__snippet">{snippet()}</span>}
+                      {snippet => (
+                        <Text as="span" class="ew-doc-search__snippet">
+                          {snippet()}
+                        </Text>
+                      )}
                     </Show>
-                    <span class="ew-doc-search__path">{doc.path}</span>
+                    <Text as="span" class="ew-doc-search__path">
+                      {doc.path}
+                    </Text>
                   </Button>
                 )}
               </For>
             </Show>
           </Show>
-        </div>
-      </div>
+        </Container>
+      </Flex>
     </Modal>
   )
 }

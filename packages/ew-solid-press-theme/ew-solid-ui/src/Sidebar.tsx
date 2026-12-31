@@ -1,4 +1,5 @@
 import { For, Show, createMemo } from 'solid-js'
+import { Container, LayoutSider, Text } from 'ew-solid-ui'
 import {
   useDocs,
   buildAutoSidebar,
@@ -36,8 +37,17 @@ export const Sidebar = () => {
         const link = () =>
           item.link ? localeLink(item.link, docs.localeBase, docs.config.locales) : ''
         return (
+          // 列表项是语义结构，组件库没有列表组件，保留原生 li
+          // List items are semantic structure and the library ships no list component, so li stays native
           <li class="ew-doc-navitem" classList={{ [`ew-doc-navitem--depth-${depth}`]: depth > 0 }}>
-            <Show when={item.link} fallback={<span class="ew-doc-navitem__group">{item.text}</span>}>
+            <Show
+              when={item.link}
+              fallback={
+                <Text as="span" class="ew-doc-navitem__group">
+                  {item.text}
+                </Text>
+              }
+            >
               <a
                 class="ew-doc-navitem__link"
                 classList={{ 'is-active': isActivePath(docs.currentPath, link()) }}
@@ -58,10 +68,10 @@ export const Sidebar = () => {
   )
 
   return (
-    <aside class="ew-doc-sidebar">
-      <nav aria-label="Sidebar">
+    <LayoutSider bare class="ew-doc-sidebar">
+      <Container as="nav" size="none" aria-label="Sidebar">
         <ul class="ew-doc-navlist">{renderItems(items())}</ul>
-      </nav>
-    </aside>
+      </Container>
+    </LayoutSider>
   )
 }

@@ -1,5 +1,5 @@
 import { Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js'
-import { BackTop, ThemeProvider } from 'ew-solid-ui'
+import { BackTop, Flex, LayoutContent, ThemeProvider } from 'ew-solid-ui'
 import type { DocsLayoutProps } from 'ew-solid-press/runtime'
 import { MobileMenu } from 'ew-solid-press/theme-default'
 import { useDocs } from 'ew-solid-press/runtime'
@@ -59,8 +59,12 @@ export const Layout = (props: DocsLayoutProps) => {
     // 整站套一层主题上下文：主题切换器、依赖 useTheme 的演示都要用它
     // The whole site shares one theme context: the switcher and any useTheme demo rely on it
     <ThemeProvider storageKey={THEME_STORAGE_KEY} defaultTheme={initialTheme()}>
-      <div class="ew-doc-shell">
+      <Flex direction="column" class="ew-doc-shell">
         <Nav menuOpen={menuOpen()} onMenu={() => setMenuOpen(value => !value)} />
+        {/* 三栏骨架必须留在原生 div：grid + align-items: start，Flex 的 display 走内联样式，
+            表达不了 align-items: start，还会把断点里的列定义压掉 */}
+        {/* The three-column frame stays a native div: grid with align-items: start cannot be
+            expressed through Flex, whose inline display would also beat the breakpoint columns */}
         <div
           class="ew-doc-body"
           classList={{
@@ -72,7 +76,7 @@ export const Layout = (props: DocsLayoutProps) => {
           <Show when={hasSidebar()}>
             <Sidebar />
           </Show>
-          <main class="ew-doc-main">{props.children}</main>
+          <LayoutContent bare class="ew-doc-main">{props.children}</LayoutContent>
           <Show when={hasAside()}>
             <Aside items={props.toc ?? []} />
           </Show>
@@ -88,7 +92,7 @@ export const Layout = (props: DocsLayoutProps) => {
         <Show when={docs.themeConfig.starPrompt?.repo} keyed>
           <StarPrompt />
         </Show>
-      </div>
+      </Flex>
     </ThemeProvider>
   )
 }

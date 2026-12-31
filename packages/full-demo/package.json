@@ -15,7 +15,7 @@
     "ew-solid-pro": "workspace:*",
     "ew-solid-ui": "workspace:*",
     "solid-js": "^1.9.5",
-    "vite": "^6.3.1",
+    "vite": "^6.4.6",
     "vite-plugin-solid": "^2.11.6"
   }
 }

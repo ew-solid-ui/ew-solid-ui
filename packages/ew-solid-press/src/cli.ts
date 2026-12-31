@@ -224,7 +224,7 @@ const initSite = async (options: CliOptions): Promise<void> => {
       'ew-solid-press': `^${version}`,
       'solid-js': '^1.9.5',
       typescript: '~5.7.2',
-      vite: '^6.3.1',
+      vite: '^6.4.6',
       ...themeDeps,
     },
   }

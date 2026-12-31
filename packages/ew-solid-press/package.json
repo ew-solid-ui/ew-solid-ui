@@ -1,6 +1,6 @@
 {
   "name": "ew-solid-press",
-  "version": "0.0.7-beta.2",
+  "version": "0.0.7-beta.3",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ew-solid-ui/ew-solid-ui.git",
@@ -73,7 +73,7 @@
   "peerDependencies": {
     "katex": "^0.16.0",
     "solid-js": "^1.9.0",
-    "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
+    "vite": "^6.4.6 || ^7.3.8 || ^8.1.7"
   },
   "peerDependenciesMeta": {
     "katex": {
@@ -88,6 +88,6 @@
     "solid-js": "^1.9.5",
     "tsup": "^8.3.5",
     "typescript": "~5.7.2",
-    "vite": "^6.3.1"
+    "vite": "^6.4.6"
   }
 }

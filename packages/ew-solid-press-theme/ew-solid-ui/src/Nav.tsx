@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import { Button, Icon, ThemeSwitcher, useTheme } from 'ew-solid-ui'
+import { Button, Container, Flex, Icon, Text, ThemeSwitcher, useTheme } from 'ew-solid-ui'
 import { alternateLocalePath, localeLink, normalizePath, useDocs, withBase } from 'ew-solid-press/runtime'
 
 /**
@@ -38,8 +38,12 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
   }
 
   return (
-    <header class="ew-doc-nav">
-      <div class="ew-doc-nav__inner">
+    <Container as="header" size="none" class="ew-doc-nav">
+      {/* 导航内层的间距在 820px 断点会改，Flex 通过内联样式写 display / direction，
+          但 gap 与 padding 仍由主题 CSS 按断点控制，因此这里不传 gap */}
+      {/* The inner row changes its gap at the 820px breakpoint; Flex only writes display and
+          direction inline, leaving gap and padding to the theme's breakpoint rules */}
+      <Flex class="ew-doc-nav__inner">
         <Button
           variant="ghost"
           size="sm"
@@ -55,8 +59,13 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
           <Show when={logo()}>
             <img src={withBase(docs.config.base, logo() as string)} alt="" />
           </Show>
-          <span>{docs.config.title}</span>
+          <Text as="span" inherit>
+            {docs.config.title}
+          </Text>
         </a>
+        {/* 站内导航在 820px 断点整块隐藏，Flex 会用内联 display 压过这条媒体查询，保留原生 nav */}
+        {/* The links block is hidden at the 820px breakpoint, and Flex's inline display would beat
+            that media query, so this nav stays native */}
         <nav class="ew-doc-nav__links">
           <For each={nav()}>
             {item => (
@@ -66,7 +75,7 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
             )}
           </For>
         </nav>
-        <div class="ew-doc-nav__actions">
+        <Flex class="ew-doc-nav__actions">
           <For each={docs.config.locales}>
             {locale => (
               // 404 等没有路由的页面按 localeBase 判断当前语言，链接回退到目标语言首页
@@ -89,10 +98,12 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
                   )}
                 >
                   {/* 窄屏只显示「中 / EN」，避免语言按钮被挤成两行 */}
-                  <span class="ew-doc-nav__locale-full">{locale.label}</span>
-                  <span class="ew-doc-nav__locale-short" aria-hidden="true">
+                  <Text as="span" inherit class="ew-doc-nav__locale-full">
+                    {locale.label}
+                  </Text>
+                  <Text as="span" inherit class="ew-doc-nav__locale-short" aria-hidden="true">
                     {locale.key === 'zh' ? '中' : (locale.lang.split('-')[0] || locale.key).toUpperCase()}
-                  </span>
+                  </Text>
                 </Button>
               </Show>
             )}
@@ -101,9 +112,10 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
             <Icon name="search" size="sm" />
           </Button>
           <Show when={socials().length}>
-            <ul class="ew-doc-nav__social">
+            <Flex as="ul" align="center" gap={2} class="ew-doc-nav__social">
               <For each={socials()}>
                 {item => (
+                  // 列表项保留原生 li / List items stay native
                   <li>
                     <Button
                       variant="ghost"
@@ -118,9 +130,11 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
                   </li>
                 )}
               </For>
-            </ul>
+            </Flex>
           </Show>
-          {/* 宽屏：预设主题 + 品牌色自定义面板，与手写站保持同一套交互 */}
+          {/* 主题切换器在 820px 断点整块隐藏，Flex 的内联 display 会压过媒体查询，保留原生 div */}
+          {/* The switcher is hidden at the 820px breakpoint; Flex's inline display would beat the
+              media query, so this wrapper stays native */}
           <div class="ew-doc-nav__themes">
             <ThemeSwitcher size="sm" aria-label={docs.t('theme')} />
           </div>
@@ -134,9 +148,9 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
           >
             <Icon name={dark() ? 'moon' : 'sun'} size="sm" />
           </Button>
-        </div>
-      </div>
-    </header>
+        </Flex>
+      </Flex>
+    </Container>
   )
 }
 

@@ -59,10 +59,10 @@ pre {
 
 /* ---------- 壳层 ---------- */
 
+/* 骨架的纵向排布由 Layout 里的 Flex 提供，这里只管满屏高度 */
+/* The vertical stack comes from Flex in Layout; this rule only owns full-height */
 .ew-doc-shell {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
 }
 
 .ew-doc-nav {
@@ -154,12 +154,10 @@ pre {
   display: none;
 }
 
-/* 社交链接固定在导航右侧（VitePress 位置），不再占用页脚空间 */
+/* 社交链接固定在导航右侧（VitePress 位置），不再占用页脚空间；flex 排布来自 Flex */
+/* Social links sit on the right of the nav; the flex layout comes from Flex */
 .ew-doc-nav__social {
   list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 2px;
   margin: 0;
   padding: 0;
 }
@@ -280,19 +278,12 @@ pre {
 
 /* ---------- 文档内容 ---------- */
 
-.ew-doc-page__headline {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
+/* .ew-doc-page__headline 的 flex 排布（方向、间距、对齐、换行）由 ComponentPage 里的 Flex 提供 */
+/* The headline's flex layout (direction, gap, alignment, wrapping) comes from Flex in ComponentPage */
 
 /* 标题右侧的操作区：全部展开 / 收起 */
 /* Actions on the right of the title: expand / collapse all code blocks */
 .ew-doc-page__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-left: auto;
   margin-bottom: 20px;
 }
@@ -483,9 +474,6 @@ pre {
 }
 
 .ew-doc-demo__head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   padding: 14px 18px 0;
 }
 
@@ -503,10 +491,6 @@ pre {
 
 .ew-doc-demo__preview {
   padding: 22px 18px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
   background: var(--ew-doc-surface);
 }
 
@@ -642,17 +626,13 @@ pre {
   font-size: 17px;
 }
 
-.ew-doc-hero__actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
+/* .ew-doc-hero__actions 的 flex 排布由 Home 里的 Flex 提供 */
+/* The hero actions' flex layout comes from Flex in Home */
 
+/* 二维卡片流：列定义留在 CSS，display / gap 由 Flex 提供 */
+/* Two-dimensional card flow: the column definition stays here, display / gap come from Flex */
 .ew-doc-features {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
   padding: 8px 0 32px;
 }
 
@@ -676,11 +656,8 @@ pre {
   padding: 0;
 }
 
-.ew-doc-search {
-  display: flex;
-  flex-direction: column;
-}
-
+/* .ew-doc-search 的纵向排布由 Search 里的 Flex 提供 */
+/* The search column layout comes from Flex in Search */
 .ew-doc-search__field {
   padding: 12px 14px;
 }
@@ -741,13 +718,11 @@ pre {
   font-size: var(--ew-font-size-sm);
 }
 
+/* 页脚的两行 flex 排布由 Aside 里的 Flex 提供，这里只管宽度上限与居中 */
+/* The footer's two flex rows come from Flex in Aside; this rule owns max width and centring */
 .ew-doc-footer__inner {
   max-width: 1440px;
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
 }
 
 .ew-doc-footer p {
@@ -755,10 +730,6 @@ pre {
 }
 
 .ew-doc-footer__links {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
   margin-left: auto;
   /* 给右下角的回到顶部按钮留出空间，避免遮挡最后一个友情链接 */
   /* Reserve room for the bottom-right back-to-top button so it never covers footer links. */
@@ -1058,11 +1029,9 @@ html.ew-doc-menu-locked {
   line-height: 1.65;
 }
 
+/* Star 数一行与底部按钮的 flex 排布由 StarPrompt 里的 Flex 提供 */
+/* The star-count row and the footer actions take their flex layout from Flex in StarPrompt */
 .ew-doc-star-prompt__stats {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   margin-bottom: 8px;
   font-size: 13px;
   font-weight: 600;
@@ -1097,11 +1066,4 @@ html.ew-doc-menu-locked {
   border-radius: inherit;
   background: #f5b301;
   transition: width 0.4s ease;
-}
-
-.ew-doc-star-prompt__actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
 }

@@ -32,7 +32,13 @@ export default defineDocsConfig({
   srcDir: 'content',
   outDir: 'dist-theme',
   siteUrl: 'https://example.com/',
-  theme: { entry: `${themeSrc}index.ts`, css: `${themeSrc}styles.css` },
+  // 只给 entry：主题入口自己先 import 组件库样式、再 import 主题样式。
+  // 同时再传 css 会让框架把它排在 entry 之前，组件库样式反而落到主题之后，
+  // 主题里同特异性的规则（如 .ew-doc-aside__title 的字号）就会被组件库覆盖。
+  // Entry only: the theme entry imports the library styles first and the theme styles after.
+  // Passing css as well makes the framework inject it before the entry, which reverses that
+  // order and lets library rules win over same-specificity theme rules.
+  theme: { entry: `${themeSrc}index.ts` },
   // 案例页的卡片样式只属于演示站，走 public 静态资源引入；公式需要开启 math
   head: ['<link rel="stylesheet" href="/demo.css">', KATEX_CSS],
   markdown: { math: true },

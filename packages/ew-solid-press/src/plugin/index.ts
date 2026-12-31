@@ -31,6 +31,22 @@ const builtInTheme = (): DocsThemeRef => ({
 const clientEntry = (): string => fileURLToPath(new URL('../src/runtime/entry-client.tsx', import.meta.url))
 
 /**
+ * 主题虚拟模块的源码：先求值主题入口、再注入 theme.css。
+ * 入口自己会 import 组件库样式，主题样式必须排在它之后，否则同特异性的主题规则会被组件库
+ * 规则覆盖（字号、间距会悄悄回退到库默认值）。
+ * Theme virtual module source: evaluate the entry first, then inject `theme.css`. The entry imports
+ * the library styles itself, and the theme sheet has to come last or same-specificity library rules
+ * win over the theme.
+ */
+export const themeModuleSource = (theme: { entry: string; css?: string }): string =>
+  [
+    `export * from ${JSON.stringify(toImportPath(theme.entry))}`,
+    theme.css ? `import ${JSON.stringify(toImportPath(theme.css))}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+/**
  * 开发期 HTML 外壳：站点根目录没有物理 index.html，导航请求由插件补一份。
  * 与构建产物保持同样的首屏脚本（主题、旧链接跳转、自定义 head）。
  * Dev HTML shell: sites have no index.html on disk, so navigation requests get one from the plugin.
@@ -265,12 +281,7 @@ export const createDocsPlugin = (config: ResolvedDocsConfig, options: DocsPlugin
         return [renderDemosModule(config), await renderDemoHighlights(config)].join('\n')
       }
       if (id === `${RESOLVED_PREFIX}theme`) {
-        return [
-          theme.css ? `import ${JSON.stringify(toImportPath(theme.css))}` : '',
-          `export * from ${JSON.stringify(toImportPath(theme.entry))}`,
-        ]
-          .filter(Boolean)
-          .join('\n')
+        return themeModuleSource(theme)
       }
       return null
     },

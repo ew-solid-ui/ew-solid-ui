@@ -4,6 +4,8 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.0.7-beta.3] - 2026-12-30
+
 ### Added
 
 - Component props take part in the local search index: every component page gets an extra entry whose
@@ -12,8 +14,20 @@ All notable changes to `ew-solid-press` are documented in this file. The format 
 - Component page titles now use the entry's localized `name` (falling back to the humanized id), which
   also improves the generated sidebar labels.
 
+### Changed
+
+- The `vite` peer range is now `^6.4.6 || ^7.3.8 || ^8.1.7` after the Vite dev-server RCE
+  (AVD-2026-1968828): the previous `^6.0.0 || ^7.0.0 || ^8.0.0` still admitted affected builds. The
+  workspace packages and CLI templates pin `^6.4.6` for the same reason.
+
 ### Fixed
 
+- The virtual theme module now evaluates the theme entry before injecting `theme.css`. The reversed
+  order made the library styles land after the theme styles, so same-specificity theme rules lost the
+  cascade and text silently fell back to the library's font sizes — visible as a 14px outline title
+  instead of the theme's 12px.
+- `ew-solid-press init` scaffolds `vite: ^6.4.6`; the generated range used to admit builds affected by
+  AVD-2026-1968828 and could even conflict with the narrowed peer range.
 - The package `exports` also declare a `default` condition and a legacy `main` entry, so a config file
   that does `import { defineDocsConfig } from 'ew-solid-press'` loads under jiti and older pnpm
   setups; it previously failed with `No "exports" main defined` because only `import` was present.
