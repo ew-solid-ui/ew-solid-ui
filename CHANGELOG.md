@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.17] - 2026-12-31
+
+### Fixed
+
+- Popup flip and height were measured against the viewport only, so a panel inside an
+  `overflow: hidden` ancestor (Card, Modal, table scroll areas) flipped the wrong way or lost its
+  bottom edge. `useDropUp` now measures against the viewport intersected with every clipping
+  ancestor, which also fixes `DatePicker`, `TimePicker`, `DateRangePicker`, `TimeRangePicker`,
+  `TreeSelect`, `Cascader`, `Mentions` and `AutoComplete`
+
+### Added
+
+- `useDropUp` is exported from `ew-solid-ui/headless`, so custom popups can reuse the same flip and
+  height cap instead of recomputing it
+
 ## [0.0.14-beta.16] - 2026-12-31
 
 ### Changed

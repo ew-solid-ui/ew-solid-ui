@@ -19,7 +19,12 @@ const createRect = (top: number, height: number) =>
 /** 与 getViewportBounds 的回退保持一致：clientHeight 为 0 时用 innerHeight / Mirrors the fallback in getViewportBounds */
 const viewportHeight = () => document.documentElement.clientHeight || window.innerHeight
 
-const createHarness = (top: number, height: number, panelHeight: number) => {
+const createHarness = (
+  top: number,
+  height: number,
+  panelHeight: number,
+  clip?: { top: number; height: number },
+) => {
   const frames: FrameRequestCallback[] = []
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     frames.push(callback)
@@ -33,6 +38,16 @@ const createHarness = (top: number, height: number, panelHeight: number) => {
   Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: panelHeight })
   root.appendChild(panel)
   root.getBoundingClientRect = () => createRect(top, height)
+
+  if (clip) {
+    // 模拟 Card / Modal / 滚动容器这类裁剪祖先 / Emulates a clipping ancestor such as Card, Modal or a scroll container
+    const wrapper = document.createElement('div')
+    wrapper.style.overflowX = 'hidden'
+    wrapper.style.overflowY = 'hidden'
+    wrapper.getBoundingClientRect = () => createRect(clip.top, clip.height)
+    wrapper.appendChild(root)
+    document.body.appendChild(wrapper)
+  }
 
   const [open, setOpen] = createSignal(false)
   let hook!: ReturnType<typeof useDropUp>
@@ -55,6 +70,7 @@ const createHarness = (top: number, height: number, panelHeight: number) => {
 describe('useDropUp', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    document.body.innerHTML = ''
   })
 
   it('下方放不下且上方足够时向上翻转', () => {
@@ -115,6 +131,30 @@ describe('useDropUp', () => {
 
     harness.setOpen(false)
     expect(harness.dropUp()).toBe(false)
+    harness.dispose()
+  })
+
+  it('可用高度被裁剪祖先收紧，而不是按视口算', () => {
+    // 视口很高，但裁剪祖先只到 200px，下方实际只剩 200 - 42 - 6 = 152px
+    // The viewport is tall, but the clipping ancestor ends at 200px, leaving only 152px below
+    const harness = createHarness(10, 32, 300, { top: 0, height: 200 })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.maxHeight()).toBe(200 - 42 - 6)
+    expect(harness.root.style.getPropertyValue('--ew-dropup-max-height')).toBe('152px')
+    harness.dispose()
+  })
+
+  it('裁剪祖先导致下方不足时向上翻转', () => {
+    // 裁剪区 300~700，触发器在 650，下方 12px、上方 344px，应翻到上方
+    // Clipping area 300-700 with the trigger at 650: 12px below and 344px above, so it flips up
+    const harness = createHarness(650, 32, 300, { top: 300, height: 400 })
+    harness.setOpen(true)
+    harness.frames.forEach(callback => callback(0))
+
+    expect(harness.dropUp()).toBe(true)
+    expect(harness.maxHeight()).toBe(650 - 300 - 6)
     harness.dispose()
   })
 })
