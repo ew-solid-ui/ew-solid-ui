@@ -762,14 +762,14 @@ shadow.append(style, pageStyle, stage)`}
 
       <p class="doc-note">
         {props.lang === 'zh'
-          ? 'Select 的宿主 .ew-select-host 是 display: contents，不参与布局，给宿主写 width 不会生效；宽度写到内层 .ewcp-select。底层选项通过 vendorOptions 透传（appendTo、virtual 等），但 tooltip 与 clearable 目前在组件内固定为 false，需要时先自行包一层。'
-          : 'The Select host .ew-select-host is display: contents and takes no part in layout, so a width on the host has no effect; put it on the inner .ewcp-select. Vendor options are forwarded through vendorOptions (appendTo, virtual and so on), but tooltip and clearable are pinned to false inside the component for now — wrap it yourself if you need them.'}
+          ? 'Select 的宿主 .ew-select-host 是 display: contents，不参与布局，给宿主写 width 不会生效；宽度写到内层 .ewcp-select。底层选项通过 vendorOptions 透传（appendTo、virtual 等），tooltip 与 clearable 也可以从 vendorOptions 覆盖。'
+          : 'The Select host .ew-select-host is display: contents and takes no part in layout, so a width on the host has no effect; put it on the inner .ewcp-select. Vendor options are forwarded through vendorOptions (appendTo, virtual and so on), and tooltip / clearable can be overridden there as well.'}
       </p>
 
       <p class="doc-note">
         {props.lang === 'zh'
-          ? '主包导出的组件都能被 tree-shake；对包体敏感时也可以直接走子路径，例如 import { Container } from "ew-solid-ui/components/container"。另外 Card / Modal 的 overflow: hidden 会裁剪就地定位的下拉与日期面板，这两类面板当前还没有 appendTo，可以先把容器 overflow 放开，或把浮层移出裁剪容器。'
-          : 'Everything exported from the main entry is tree-shakable; for bundle-sensitive cases import by subpath instead, e.g. import { Container } from "ew-solid-ui/components/container". Also note Card / Modal clip inline-positioned dropdowns and date panels through overflow: hidden, and those panels have no appendTo yet — relax the container overflow or move the popup outside the clipping container for now.'}
+          ? '主包导出的组件都能被 tree-shake；对包体敏感时也可以直接走子路径，例如 import { Container } from "ew-solid-ui/components/container"。另外 Card / Modal 的 overflow: hidden 会裁剪就地定位的浮层：Select、DatePicker、TimePicker 及其范围版本默认把面板挂到 document.body，需要面板跟随滚动容器、或嵌在 Popover / Dropdown 里避免被父浮层当成外部点击时，传 appendTo={false} 回到就地定位。'
+          : 'Everything exported from the main entry is tree-shakable; for bundle-sensitive cases import by subpath instead, e.g. import { Container } from "ew-solid-ui/components/container". Also note Card / Modal clip inline-positioned popups through overflow: hidden: Select, DatePicker, TimePicker and their range variants mount the panel on document.body by default; pass appendTo={false} when the panel should follow its scroll container, or when nesting inside a Popover / Dropdown that treats outside clicks as dismissal.'}
       </p>
     </div>
   )

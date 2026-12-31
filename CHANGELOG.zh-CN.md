@@ -3,6 +3,20 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.18] - 2026-12-31
+
+### 新增
+
+- `DatePicker`、`TimePicker`、`DateRangePicker`、`TimeRangePicker`、`DateTimePicker`、
+  `DateTimeRangePicker` 新增 `appendTo`：面板默认挂到 `document.body`，不再被 `Card`、`Table`
+  这类 `overflow: hidden` 祖先裁掉；传 `false` 回到就地定位，用于需要面板跟随滚动容器的场景，
+  或嵌在 `Popover` / `Dropdown` 里避免被父浮层当成外部点击
+
+### 变更
+
+- `useDropUp` 支持 portal：新增 `appendTo` / `panel` / `anchor` 选项，返回 `teleported` 与
+  `panelStyle`；挂到外部容器后改用 `fixed` 定位跟随触发器，滚动与窗口尺寸变化时重新贴合
+
 ## [0.0.14-beta.17] - 2026-12-31
 
 ### 修复

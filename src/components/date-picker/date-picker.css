@@ -157,6 +157,21 @@
   bottom: calc(100% + 6px);
 }
 
+/*
+ * 挂到 body 后面板改用 fixed 定位，坐标由 useDropUp 写成内联 style；
+ * 这里清掉就地定位遗留的 top / bottom / right / left。
+ * A panel mounted on body switches to fixed positioning with inline coordinates from useDropUp,
+ * so the in-place offsets are cleared here.
+ */
+.ew-date-picker__panel--teleported,
+.ew-time-picker__panel--teleported {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+}
+
 .ew-date-picker__header {
   display: flex;
   align-items: center;
