@@ -1,5 +1,6 @@
 export { useDismiss, type UseDismissOptions, type UseDismissReturn } from './useDismiss'
 export { useCopy, type UseCopyOptions, type UseCopyReturn } from './useCopy'
+export { useTextOverflow, type TextOverflowOptions } from './useTextOverflow'
 export {
   useModal,
   type UseModalOptions,

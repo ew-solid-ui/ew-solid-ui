@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.15] - 2026-12-31
+
+### Added
+
+- `Text` / `Title` / `Paragraph` reveal the full label in a `Tooltip` once it is really truncated:
+  `ellipsis={{ tooltip: true }}`, or an object with `content` / `placement` / `showAfter`. A single
+  line is measured with `isTextTruncated` from `@ew-color-picker/utils`; `-webkit-line-clamp` keeps
+  `scrollWidth` inside, so multi-line compares `scrollHeight`. Nothing shows while the text fits, and
+  the Tooltip layer only wraps the text when the option is on, so existing layouts are untouched.
+- `IconText` gained `ellipsis` with the same semantics, including the `tooltip` config, and now doubles
+  as a compound label for tags: `trailing` (an icon or badge that never shrinks), `description` (a
+  secondary line that switches it to a main-row plus description layout) and `dot` (a status dot in
+  ok / warn / danger / muted). Truncation applies to the label and the icon never shrinks, matching
+  the behaviour of the `icon` prop on Text.
+
 ## [0.0.14-beta.13] - 2026-12-29
 
 ### Fixed
