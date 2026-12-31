@@ -161,6 +161,20 @@ describe('Select', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('disabled 由 true 切回 false 后触发器恢复可用', async () => {
+    const [disabled, setDisabled] = createSignal(true)
+    render(() => <Select value="public" options={OPTIONS} disabled={disabled()} onSelect={() => {}} />)
+    const trigger = screen.getByRole('combobox') as HTMLButtonElement
+    expect(trigger.disabled).toBe(true)
+
+    // 2.0.32 起 setDisabled(false) 用 removeAttr，不再残留 disabled="false"
+    // Since 2.0.32 setDisabled(false) removes the attribute instead of leaving disabled="false"
+    setDisabled(false)
+    await vi.waitFor(() => expect(trigger.hasAttribute('disabled')).toBe(false))
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+  })
+
   it('filterable 时按关键词过滤，无匹配展示 locale 文案', () => {
     render(() => <Select value="" options={OPTIONS} filterable onSelect={() => {}} />)
     const input = screen.getByRole('combobox') as HTMLInputElement

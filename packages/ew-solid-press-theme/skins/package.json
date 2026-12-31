@@ -30,8 +30,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ew-color-picker/ew-color-picker": "^2.0.30",
-    "@ew-color-picker/style": "^2.0.30"
+    "@ew-color-picker/ew-color-picker": "^2.0.32",
+    "@ew-color-picker/style": "^2.0.32"
   },
   "peerDependencies": {
     "ew-solid-press": ">=0.0.6 <0.1.0",

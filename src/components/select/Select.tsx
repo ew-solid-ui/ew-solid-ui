@@ -139,7 +139,7 @@ export function Select(props: SelectProps) {
   let itemDisposers: Array<() => void> = []
   // 尺寸 / class 变化没有对应 setter，需要重建 / Size and class changes have no setters, so the instance must be rebuilt
   let signature = ''
-  // vendor 的 setDisabled(false) 会写成 disabled="false"（仍被浏览器视为禁用），需要手动清理 / The vendor's setDisabled(false) writes disabled="false" (still treated as disabled by the browser), so it must be cleaned up manually
+  // 记住上次的禁用态，避免重复写入 DOM / Remember the last disabled state to skip redundant writes
   let lastDisabled: boolean | undefined
   /**
    * setPlaceholder / setLoading 没有等值判断，而 setLoading 内部会 renderOptions() 重建全部选项节点。
@@ -205,16 +205,6 @@ export function Select(props: SelectProps) {
     return Object.keys(attrs).length > 0 ? attrs : undefined
   }
 
-  /**
-   * 浮层挂到 body 后由 vendor 用 fixed 定位，只在打开时算一次，
-   * 页面滚动或视口变化就需要按触发器重新贴一次；方法在 vendor 里是私有的，这里只做类型收窄。
-   * A portalled dropdown is placed with fixed coordinates once on open, so scrolling or resizing
-   * needs it re-anchored to the trigger; the vendor keeps the method private, so narrow the type.
-   */
-  const repositionDropdown = () => {
-    ;(instance as unknown as { positionDropdown?: () => void } | undefined)?.positionDropdown?.()
-  }
-
   /** 浮层打开时比较上下空间，写下展开方向与可用高度，空间不足时内部滚动 / When open, compare the space above and below and write the direction and available height so a short viewport scrolls inside */
   const measureDropdown = () => {
     const root = instance?.getElement()
@@ -228,7 +218,8 @@ export function Select(props: SelectProps) {
     if (dropdown?.classList.contains('ewcp-select__dropdown--teleported')) {
       root.classList.remove('ewcp-select--dropup')
       root.style.removeProperty('--ew-dropup-max-height')
-      repositionDropdown()
+      // 贴回触发器与滚动重定位由 vendor 负责（2.0.32 起 appendTo 场景自动接管）
+      // Re-anchoring and scroll repositioning are handled by the vendor since 2.0.32
       const computed = getComputedStyle(root)
       for (const name of ['--ew-select-bg', '--ew-select-border']) {
         const value = computed.getPropertyValue(name).trim()
@@ -295,10 +286,9 @@ export function Select(props: SelectProps) {
   const applyDisabled = (disabled: boolean) => {
     if (!instance || lastDisabled === disabled) return
     lastDisabled = disabled
+    // 2.0.32 起 setDisabled(false) 用 removeAttr 清属性，不再写出 disabled="false"
+    // Since 2.0.32 setDisabled(false) removes the attribute instead of writing disabled="false"
     instance.setDisabled(disabled)
-    if (!disabled) {
-      instance.getElement()?.querySelector<HTMLElement>('[disabled]')?.removeAttribute('disabled')
-    }
   }
 
   const optionsSignature = () =>

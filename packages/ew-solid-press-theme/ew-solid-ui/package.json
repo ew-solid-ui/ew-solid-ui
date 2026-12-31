@@ -28,7 +28,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ew-color-picker/utils": "^2.0.31",
+    "@ew-color-picker/utils": "^2.0.32",
     "ew-viewer": "workspace:*",
     "minisearch": "^7.1.2"
   },
