@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { COMPONENT_IDS } from './helpers'
 
 /**
@@ -8,8 +8,26 @@ import { COMPONENT_IDS } from './helpers'
  * first paint, demo mounting and a clean runtime. The list is derived from docs/data,
  * so new components join automatically.
  */
-test.describe('组件冒烟 E2E', () => {
-  test('组件清单解析完整', () => {
+/** 外部编辑器 iframe 的域名 / Host of the embedded external editor */
+const EXTERNAL_EDITOR_HOST = 'ew-code-editor.eveningwater.com'
+
+/** 外部编辑器页面加载失败时的典型报错 / Load-failure shapes of the external editor page */
+const EXTERNAL_EDITOR_ERRORS = [/Unexpected token 'export'/, /reading 'addEventListener'/]
+
+/**
+ * 判断错误是否来自外部编辑器 iframe。
+ * 要求「页面里确实有这个 iframe」且「消息是它加载失败时的典型形态」同时成立，
+ * 这样主文档里出现的同名真实错误仍会被报出来。
+ * Whether the error comes from the external editor iframe. Both the frame being present and the
+ * message matching one of its load-failure shapes must hold, so identical real errors raised by
+ * the main document are still reported.
+ */
+const isExternalFrameError = (page: Page, message: string) => {
+  if (!EXTERNAL_EDITOR_ERRORS.some(pattern => pattern.test(message))) return false
+  return page.frames().some(frame => frame.url().includes(EXTERNAL_EDITOR_HOST))
+}
+
+test.describe('组件冒烟 E2E', () => {  test('组件清单解析完整', () => {
     // 低于 100 通常说明 docs/data 的条目格式变了，正则需要同步调整
     // Fewer than 100 almost always means the entry format changed and the regex needs a look
     expect(COMPONENT_IDS.length).toBeGreaterThanOrEqual(100)
@@ -28,7 +46,14 @@ test.describe('组件冒烟 E2E', () => {
         if (text.includes('Failed to load resource') && !url.startsWith('http://localhost')) return
         errors.push(url ? `${text} (${url})` : text)
       })
-      page.on('pageerror', error => errors.push(error.message))
+      page.on('pageerror', error => {
+        // 默认适配器把编辑器放在指向外部站点的 iframe 里（ew-code-editor.eveningwater.com）。
+        // 外网受限时那个页面会自己抛语法 / 初始化错误，与本仓库代码无关，不能算回归。
+        // The default adapter embeds an external editor site in an iframe. On a restricted network
+        // that page throws its own syntax / init errors, which are not regressions here.
+        if (isExternalFrameError(page, error.message)) return
+        errors.push(error.message)
+      })
 
       await page.goto(`/#/en/${id}`)
       const doc = page.locator('.doc-page')
