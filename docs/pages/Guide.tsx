@@ -768,8 +768,8 @@ shadow.append(style, pageStyle, stage)`}
 
       <p class="doc-note">
         {props.lang === 'zh'
-          ? '主包导出的组件都能被 tree-shake；对包体敏感时也可以直接走子路径，例如 import { Container } from "ew-solid-ui/components/container"。另外 Card / Modal 的 overflow: hidden 会裁剪就地定位的浮层：Select、DatePicker、TimePicker 及其范围版本默认把面板挂到 document.body，需要面板跟随滚动容器、或嵌在 Popover / Dropdown 里避免被父浮层当成外部点击时，传 appendTo={false} 回到就地定位。'
-          : 'Everything exported from the main entry is tree-shakable; for bundle-sensitive cases import by subpath instead, e.g. import { Container } from "ew-solid-ui/components/container". Also note Card / Modal clip inline-positioned popups through overflow: hidden: Select, DatePicker, TimePicker and their range variants mount the panel on document.body by default; pass appendTo={false} when the panel should follow its scroll container, or when nesting inside a Popover / Dropdown that treats outside clicks as dismissal.'}
+          ? '主包导出的组件都能被 tree-shake；对包体敏感时也可以直接走子路径，例如 import { Container } from "ew-solid-ui/components/container"。另外 Card / Modal 的 overflow: hidden 会裁剪就地定位的浮层：Select、DatePicker、TimePicker 及其范围版本默认把面板挂到 document.body，需要面板跟随滚动容器、或嵌在 Popover / Dropdown 里避免被父浮层当成外部点击时，传 appendTo={false} 回到就地定位；放进 Modal / Drawer 时会自动并入该弹层的层级与焦点环，层级盖过遮罩、Tab 顺序也不会断开。'
+          : 'Everything exported from the main entry is tree-shakable; for bundle-sensitive cases import by subpath instead, e.g. import { Container } from "ew-solid-ui/components/container". Also note Card / Modal clip inline-positioned popups through overflow: hidden: Select, DatePicker, TimePicker and their range variants mount the panel on document.body by default; pass appendTo={false} when the panel should follow its scroll container, or when nesting inside a Popover / Dropdown that treats outside clicks as dismissal. Inside a Modal / Drawer the portalled panel joins that layer\'s own stacking level and focus loop, so it stays above the mask and the Tab order stays unbroken.'}
       </p>
     </div>
   )

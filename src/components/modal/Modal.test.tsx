@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createSignal } from 'solid-js'
 import { fireEvent, render, screen } from '@solidjs/testing-library'
 import { Modal } from './Modal'
+import { DatePicker } from '../date-picker'
 
 describe('Modal', () => {
   it('open 时渲染标题、内容与页脚', () => {
@@ -222,6 +223,44 @@ describe('Modal', () => {
     first.focus()
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
     expect(document.activeElement).toBe(last)
+  })
+
+  it('传送到 body 的日期面板仍在焦点环内', async () => {
+    render(() => (
+      <Modal open title="选日期" onClose={() => {}}>
+        <DatePicker value="" onSelect={() => {}} />
+      </Modal>
+    ))
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    const dialog = screen.getByRole('dialog')
+    fireEvent.click(dialog.querySelector('.ew-date-picker__trigger') as HTMLElement)
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    // 面板默认挂到 body，已经不在弹窗 DOM 里 / The panel is portalled to body by default
+    const panel = document.body.querySelector('.ew-date-picker__panel') as HTMLElement
+    expect(panel.parentElement).toBe(document.body)
+
+    // 面板接在弹窗控件之后：Tab 走到最后一格会回到弹窗开头，Shift+Tab 从开头会落到面板末尾
+    // The panel follows the dialog's controls, so Tab at its last cell wraps to the dialog start
+    // and Shift+Tab from the start lands on the panel's last cell
+    const panelButtons = panel.querySelectorAll('button')
+    const lastPanelButton = panelButtons[panelButtons.length - 1] as HTMLElement
+    const closeButton = dialog.querySelector('.ew-modal__close') as HTMLElement
+
+    lastPanelButton.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(closeButton)
+
+    closeButton.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(lastPanelButton)
+
+    // 焦点在面板里时 Shift+Tab 不能被当成「跑到弹窗外面」而弹回弹窗控件
+    // Shift+Tab inside the panel must not count as focus escaping the dialog
+    lastPanelButton.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(lastPanelButton)
   })
 
   it('title 支持节点：图标与富文本一起渲染，并作为对话框名称', () => {

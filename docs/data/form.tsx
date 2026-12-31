@@ -17,6 +17,7 @@ import {
   InputField,
   InputOTP,
   Mentions,
+  Modal,
   NumberInput,
   PasswordField,
   Radio,
@@ -882,8 +883,70 @@ function DateDemo() {
   )
 }
 
-/* ---------------- ColorPicker ---------------- */
+/**
+ * 弹窗里的日期选择：面板挂到 body 后仍要盖过遮罩，Tab 也要能走进日历。
+ * A date picker inside a dialog: the body-mounted panel still has to sit above the mask, and Tab
+ * has to reach the calendar.
+ */
+function DateInModalDemo() {
+  const t = useDocT()
+  const [open, setOpen] = createSignal(false)
+  const [date, setDate] = createSignal('')
+  return (
+    <div class="doc-col">
+      <div class="doc-row">
+        <Button size="sm" onClick={() => setOpen(true)}>
+          {t('Open dialog', '打开弹窗')}
+        </Button>
+        <span class="doc-note">{t(`Picked: ${date() || '—'}`, `已选：${date() || '—'}`)}</span>
+      </div>
+      <Modal
+        open={open()}
+        title={t('Schedule a slot', '安排时间')}
+        onClose={() => setOpen(false)}
+        footer={
+          <Button variant="primary" size="sm" onClick={() => setOpen(false)}>
+            {t('Done', '完成')}
+          </Button>
+        }
+      >
+        <DatePicker value={date()} onSelect={setDate} />
+      </Modal>
+    </div>
+  )
+}
 
+/**
+ * 面板挂到带 transform 的容器里：该容器是 fixed 后代的包含块，坐标必须换算到它的坐标系，
+ * 否则面板会整体偏出一个容器原点（默认的 document.body 不受影响）。
+ * The panel mounts inside a transformed container: that element is the containing block of fixed
+ * descendants, so the coordinates have to be converted into its space, otherwise the panel shifts
+ * by the container origin (the default document.body is unaffected).
+ */
+function TransformedAncestorDemo() {
+  const t = useDocT()
+  const [date, setDate] = createSignal('2026-12-10')
+  const [box, setBox] = createSignal<HTMLElement>()
+  return (
+    <div class="doc-col">
+      <div
+        ref={el => setBox(el)}
+        style={{
+          transform: 'translate(24px, 12px)',
+          width: '280px',
+          padding: '12px',
+          border: '1px dashed var(--ew-line)',
+          'border-radius': '8px',
+        }}
+      >
+        <DatePicker value={date()} onSelect={setDate} appendTo={box()} />
+      </div>
+      <div class="doc-note">{t(`Picked: ${date() || '—'}`, `已选：${date() || '—'}`)}</div>
+    </div>
+  )
+}
+
+/* ---------------- ColorPicker ---------------- */
 function ColorOptionsDemo() {
   const t = useDocT()
   const [color, setColor] = createSignal('#2e6fb4')
@@ -4827,6 +4890,41 @@ const [value, setValue] = createSignal('2026-12-01T09:30')
 <TimePicker value={time()} onSelect={setTime} />
 <DateTimePicker value={value()} onSelect={setValue} requireTime={false} />
 <TimePicker value="" onSelect={() => {}} disabled />`,
+      },
+      {
+        title: { zh: '弹窗里的日期选择', en: 'Inside a dialog' },
+        desc: {
+          zh: '面板默认挂到 document.body：放进 Modal / Drawer 时会自动并入该弹层的层级（盖过遮罩）与焦点环，Tab 从触发器直接走进日历。',
+          en: 'The panel mounts on document.body by default: inside a Modal / Drawer it joins that layer’s stacking level (above the mask) and focus loop, so Tab goes straight from the trigger into the calendar.',
+        },
+        demo: () => <DateInModalDemo />,
+        code: `import { createSignal } from 'solid-js'
+import { Button, DatePicker, Modal } from 'ew-solid-ui'
+
+const [open, setOpen] = createSignal(false)
+const [date, setDate] = createSignal('')
+
+<Button onClick={() => setOpen(true)}>Open dialog</Button>
+<Modal open={open()} title="Schedule a slot" onClose={() => setOpen(false)}>
+  <DatePicker value={date()} onSelect={setDate} />
+</Modal>`,
+      },
+      {
+        title: { zh: '挂到 transform 容器里', en: 'Mounted inside a transformed container' },
+        desc: {
+          zh: 'appendTo 指向带 transform / filter / contain 的容器时，该容器会成为 fixed 后代的包含块；面板会把视口坐标换算到它的坐标系，仍然贴着触发器。',
+          en: 'When appendTo points at a container with transform / filter / contain, that element becomes the containing block of fixed descendants; the panel converts its viewport coordinates into that space and still sticks to the trigger.',
+        },
+        demo: () => <TransformedAncestorDemo />,
+        code: `import { createSignal } from 'solid-js'
+import { DatePicker } from 'ew-solid-ui'
+
+const [date, setDate] = createSignal('2026-12-10')
+const [box, setBox] = createSignal<HTMLElement>()
+
+<div ref={el => setBox(el)} style={{ transform: 'translate(24px, 12px)' }}>
+  <DatePicker value={date()} onSelect={setDate} appendTo={box()} />
+</div>`,
       },
     ],
     props: [

@@ -143,4 +143,67 @@ test.describe('浮层定位 E2E', () => {
     await panel.getByRole('button', { name: 'Next', exact: true }).click()
     await expectInsideViewport(page, panel)
   })
+
+  test('DatePicker：Modal 里的面板盖过遮罩，Tab 能走进日历', async ({ page }) => {
+    await openDoc(page, 'date-picker')
+    const demo = page.locator('.doc-preview').nth(3)
+    await demo.getByRole('button', { name: 'Open dialog' }).click()
+
+    const dialog = page.locator('.ew-modal')
+    const trigger = dialog.locator('.ew-date-picker__trigger')
+    await trigger.click()
+
+    // 面板挂到 body，不在弹窗 DOM 里 / The panel mounts on body, outside the dialog DOM
+    const panel = page.locator('.ew-date-picker__panel')
+    await expect(panel).toBeVisible()
+    await expect(panel).toHaveAttribute('data-ew-portal-of', /.+/)
+
+    // 层级必须高于遮罩，否则面板被盖住看不见 / The panel has to outrank the overlay or it hides behind the mask
+    const [overlayZ, panelZ] = await Promise.all([
+      page.locator('.ew-modal-overlay').evaluate(el => Number(getComputedStyle(el).zIndex)),
+      panel.evaluate(el => Number(getComputedStyle(el).zIndex)),
+    ])
+    expect(panelZ).toBeGreaterThan(overlayZ)
+
+    // 面板中心的最上层元素必须落在面板里，直接验证没有被遮罩挡住
+    // The topmost element at the panel centre has to be inside it, which proves the mask is behind
+    const box = (await panel.boundingBox())!
+    const topmost = await page.evaluate(
+      ([x, y]) =>
+        Boolean(document.elementFromPoint(x, y)?.closest('.ew-date-picker__panel')),
+      [box.x + box.width / 2, box.y + box.height / 2],
+    )
+    expect(topmost).toBe(true)
+
+    // 焦点环接上了：Tab 走完弹窗自己的控件后进入日历，不会停在弹窗末尾出不去
+    // The focus loop is spliced: after the dialog's own controls Tab lands in the calendar
+    await trigger.focus()
+    await page.keyboard.press('Tab')
+    await expect(dialog.getByRole('button', { name: 'Done' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    const inPanel = await page.evaluate(() =>
+      Boolean(document.activeElement?.closest('.ew-date-picker__panel')),
+    )
+    expect(inPanel).toBe(true)
+  })
+
+  test('DatePicker：面板挂到 transform 容器里仍贴着触发器', async ({ page }) => {
+    await openDoc(page, 'date-picker')
+    const demo = page.locator('.doc-preview').nth(4)
+    const trigger = demo.locator('.ew-date-picker__trigger')
+    await trigger.click()
+
+    const panel = page.locator('.ew-date-picker__panel')
+    await expect(panel).toBeVisible()
+
+    const triggerBox = (await trigger.boundingBox())!
+    const panelBox = (await panel.boundingBox())!
+    // 容器带 transform 且面板就挂在它里面，坐标要换算成容器坐标系：左边缘对齐，纵向留 6px 间距（翻上翻下都算）
+    // The container is transformed and the panel is mounted inside it, so the coordinates convert
+    // into its space: left edges align and the gap stays 6px whether it opens down or flips up
+    expect(Math.abs(panelBox.x - triggerBox.x)).toBeLessThanOrEqual(1)
+    const below = Math.abs(panelBox.y - (triggerBox.y + triggerBox.height) - 6)
+    const above = Math.abs(panelBox.y + panelBox.height - triggerBox.y + 6)
+    expect(Math.min(below, above)).toBeLessThanOrEqual(1)
+  })
 })

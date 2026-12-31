@@ -3,9 +3,11 @@ import {
   POPPER_PADDING,
   getViewportBounds,
   resolvePlacement,
+  type PopperAnchorRect,
   type PopperBounds,
 } from '@ew-color-picker/utils'
 import { resolveElement } from '../utils/dom'
+import { LAYER_ATTRIBUTE, PORTAL_LAYER_ATTRIBUTE } from './useModal'
 
 /** 面板与触发器的间距，与 CSS 的偏移保持一致 / Panel gap, kept in sync with the CSS offset */
 const PANEL_GAP = 6
@@ -31,6 +33,90 @@ const SCROLLABLE_OVERFLOW = new Set(['hidden', 'clip', 'auto', 'scroll'])
 
 /** 面板低于这个高度就没法操作（日历头 + 一周 + 底部动作条大约 100px） / Below this the panel is unusable (header + one week + footer is about 100px) */
 const MIN_PANEL_SPACE = 160
+
+/** 会重置 fixed 后代定位的 contain 取值 / `contain` values that make the element a fixed containing block */
+const CONTAINING_CONTAIN = /paint|layout|strict|content/
+
+/** 提前声明就会重置 fixed 后代定位的 will-change 取值 / `will-change` hints that already make a fixed containing block */
+const CONTAINING_WILL_CHANGE = /transform|filter|perspective/
+
+/** 视口坐标换算到 fixed 包含块局部坐标的系数 / Viewport-to-local conversion for a fixed containing block */
+interface LocalFrame {
+  x: number
+  y: number
+  scaleX: number
+  scaleY: number
+}
+
+const IDENTITY_FRAME: LocalFrame = { x: 0, y: 0, scaleX: 1, scaleY: 1 }
+
+/**
+ * 该元素是否会把 fixed 后代重新定位到自己身上。
+ * transform / filter / perspective / contain 都会建立包含块，`will-change` 提前声明时同样生效。
+ * Whether the element repositions fixed descendants against itself. transform / filter /
+ * perspective / contain all create a containing block, and so does an early `will-change` hint.
+ */
+const createsFixedContaining = (style: CSSStyleDeclaration) => {
+  const set = (value: string | undefined) => Boolean(value) && value !== 'none'
+  return (
+    set(style.transform) ||
+    set(style.filter) ||
+    set(style.perspective) ||
+    set(style.backdropFilter) ||
+    CONTAINING_CONTAIN.test(style.contain ?? '') ||
+    CONTAINING_WILL_CHANGE.test(style.willChange ?? '')
+  )
+}
+
+/**
+ * 最近的 fixed 包含块。视口坐标写进这类容器里会整体偏移（面板固定偏出触发器一个容器原点），
+ * 默认的 document.body 不带这些属性，不会触发。
+ * The nearest fixed containing block. Writing viewport coords inside such a container shifts the
+ * panel by the container's own origin; the default document.body has none of these properties, so
+ * the default mounting path is unaffected.
+ */
+const findFixedContainer = (target: HTMLElement | undefined): HTMLElement | undefined => {
+  let node: HTMLElement | null = target ?? null
+  while (node && node !== document.documentElement) {
+    if (createsFixedContaining(getComputedStyle(node))) return node
+    node = node.parentElement
+  }
+  return undefined
+}
+
+const getLocalFrame = (container: HTMLElement | undefined): LocalFrame => {
+  if (!container) return IDENTITY_FRAME
+  const box = container.getBoundingClientRect()
+  return {
+    // fixed 后代的包含块是这个容器的内边距框，原点要跳过边框，否则有 border 时会偏一个边框宽
+    // The containing block of a fixed descendant is this element's padding box, so the origin has
+    // to skip the border or a bordered container shifts the panel by one border width
+    x: box.left + container.clientLeft,
+    y: box.top + container.clientTop,
+    // 缩放祖先里 rect 与 offset* 的比例就是缩放倍数；没有布局信息时按 1 处理
+    // With a scaled ancestor the rect / offset* ratio is the scale factor; assume 1 without layout
+    scaleX: container.offsetWidth ? box.width / container.offsetWidth : 1,
+    scaleY: container.offsetHeight ? box.height / container.offsetHeight : 1,
+  }
+}
+
+/** 把视口矩形换算到包含块坐标系 / Convert a viewport rect into the containing block space */
+const toLocalRect = (rect: PopperAnchorRect, frame: LocalFrame): PopperAnchorRect => ({
+  top: (rect.top - frame.y) / frame.scaleY,
+  bottom: (rect.bottom - frame.y) / frame.scaleY,
+  left: (rect.left - frame.x) / frame.scaleX,
+  right: (rect.right - frame.x) / frame.scaleX,
+  width: rect.width / frame.scaleX,
+  height: rect.height / frame.scaleY,
+})
+
+/** 边界跟着换算，否则换算后的锚点会被视口边界夹错位置 / Bounds need the same conversion, or the converted anchor gets clamped wrongly */
+const toLocalBounds = (bounds: PopperBounds, frame: LocalFrame): PopperBounds => ({
+  top: (bounds.top - frame.y) / frame.scaleY,
+  bottom: (bounds.bottom - frame.y) / frame.scaleY,
+  left: (bounds.left - frame.x) / frame.scaleX,
+  right: (bounds.right - frame.x) / frame.scaleX,
+})
 
 /**
  * 视口与所有硬裁剪祖先的交集。
@@ -176,6 +262,23 @@ export const useDropUp = (
     home = undefined
   }
 
+  /**
+   * 把面板登记到所属弹层，或搬回弹层内时解绑，并把该层元素返回给层级计算。
+   * 面板挂到弹层外面后就脱离了弹层 DOM，useModal 的焦点环只能靠这个属性找回来。
+   * Registers the panel against its owning layer, or detaches it once it is back inside, and
+   * returns that layer for the stacking level. A portalled panel leaves the layer DOM, and this
+   * attribute is the only way useModal's focus loop can find it again.
+   */
+  const bindLayer = (panel: HTMLElement, portalled: boolean) => {
+    const layer = portalled
+      ? (options.anchor?.() ?? rootEl)?.closest<HTMLElement>(`[${LAYER_ATTRIBUTE}]`)
+      : undefined
+    const token = layer?.getAttribute(LAYER_ATTRIBUTE)
+    if (token) panel.setAttribute(PORTAL_LAYER_ATTRIBUTE, token)
+    else panel.removeAttribute(PORTAL_LAYER_ATTRIBUTE)
+    return layer
+  }
+
   const measure = () => {
     const anchorEl = options.anchor?.() ?? rootEl
     const panel = options.panel?.() ?? rootEl?.querySelector<HTMLElement>(panelSelector)
@@ -186,11 +289,17 @@ export const useDropUp = (
     setTeleported(portalled)
     setMountTarget(target)
 
-    const anchor = anchorEl.getBoundingClientRect()
+    const anchorRect = anchorEl.getBoundingClientRect()
     const viewport = getViewportBounds()
+    // 挂到带 transform / filter / contain 的容器时，fixed 坐标相对该容器，几何先换算到它的坐标系
+    // Inside a container with transform / filter / contain, fixed coords are relative to it, so
+    // the geometry is converted into that element's space first
+    const frame = portalled ? getLocalFrame(findFixedContainer(target)) : IDENTITY_FRAME
+    const anchor = toLocalRect(anchorRect, frame)
+    const view = toLocalBounds(viewport, frame)
     // portal 后浮层脱离裁剪祖先，直接用视口；就地定位仍按硬裁剪祖先收紧
     // A portalled panel leaves its clipping ancestors behind, so only the viewport applies
-    const clipped = portalled ? viewport : getClipBounds(anchorEl, viewport)
+    const clipped = portalled ? view : getClipBounds(anchorEl, viewport)
     // 硬裁剪后两侧都只剩一点点时（Modal 里只放一个 DatePicker 就只剩 12px），收紧反而让
     // 面板小到点不动：退回按视口算，允许面板溢出容器，内容仍然可见可滚。
     // When hard clipping leaves a sliver on both sides — a DatePicker alone inside a Modal gets
@@ -198,7 +307,7 @@ export const useDropUp = (
     // may overflow its container but stays visible and scrollable.
     const roomAbove = anchor.top - clipped.top - gap
     const roomBelow = clipped.bottom - anchor.bottom - gap
-    const bounds = Math.max(roomAbove, roomBelow) >= MIN_PANEL_SPACE ? clipped : viewport
+    const bounds = Math.max(roomAbove, roomBelow) >= MIN_PANEL_SPACE ? clipped : view
     const size = { width: panel.offsetWidth, height: panel.offsetHeight }
     const placement = resolvePlacement(
       `bottom-${align()}`,
@@ -220,27 +329,38 @@ export const useDropUp = (
     setMaxHeight(available)
 
     if (portalled) {
-      // 挂到挂载点后用 fixed 贴触发器，左右按 align 对齐并夹进视口
-      // Portalled panels are fixed to the trigger, aligned by `align` and clamped into the viewport
+      // 挂到挂载点后用 fixed 贴触发器，左右按 align 对齐并夹进可用区域
+      // Portalled panels are fixed to the trigger, aligned by `align` and clamped into the bounds
       const height = Math.min(size.height, available)
       const rawTop = next ? anchor.top - gap - height : anchor.bottom + gap
       const rawLeft = align() === 'end' ? anchor.right - size.width : anchor.left
       const left = Math.max(
-        POPPER_PADDING,
-        Math.min(rawLeft, viewport.right - POPPER_PADDING - size.width),
+        view.left + POPPER_PADDING,
+        Math.min(rawLeft, view.right - POPPER_PADDING - size.width),
       )
       const top = Math.max(
-        POPPER_PADDING,
-        Math.min(rawTop, viewport.bottom - POPPER_PADDING - height),
+        view.top + POPPER_PADDING,
+        Math.min(rawTop, view.bottom - POPPER_PADDING - height),
       )
+      // 面板已经搬到弹层 DOM 外面：层级取所在弹层的 z-index + 1，
+      // 否则 popover 级（900）会被遮罩（1000）盖住。
+      // The panel now lives outside the layer DOM: lift it one level above that layer's z-index,
+      // otherwise the popover level (900) is buried behind the mask (1000).
+      const layer = bindLayer(panel, true)
+      const layerZ = layer ? Number.parseInt(getComputedStyle(layer).zIndex, 10) : Number.NaN
       setPanelStyle({
         position: 'fixed',
         top: `${Math.round(top)}px`,
         left: `${Math.round(left)}px`,
         'max-height': `${available}px`,
+        ...(Number.isNaN(layerZ) ? {} : { 'z-index': `${layerZ + 1}` }),
       })
       return
     }
+
+    // 回到就地定位后，面板重新属于弹层 DOM，不能再让 useModal 重复收集一遍
+    // Back in place the panel is part of the layer DOM again, so useModal must not collect it twice
+    bindLayer(panel, false)
 
     setPanelStyle({})
     // 根元素在缩放祖先内时，CSS px 与视口 px 不是同一单位，写回前换算回局部单位
@@ -268,7 +388,13 @@ export const useDropUp = (
     // 传送与归位都走 movePanel，避免只搬不还
     // Portalling and restoring both go through movePanel so a panel is never left behind
     const panel = options.panel?.() ?? rootEl?.querySelector<HTMLElement>(panelSelector)
-    if (panel) movePanel(panel, target)
+    if (panel) {
+      movePanel(panel, target)
+      // 登记要跟着搬运同步做：焦点环在 keydown 里按属性查找，等到下一帧会有几帧找不到面板
+      // Bind together with the move: the focus loop looks the attribute up on keydown, so waiting
+      // for the next frame would miss the panel for a few frames
+      bindLayer(panel, !!target)
+    }
     // 滚动或视口变化后重新测量：portal 后是 fixed 定位，必须跟着触发器走
     // Re-measure on scroll and resize; a portalled panel is fixed, so it has to follow the trigger
     window.addEventListener('scroll', measure, true)

@@ -3,6 +3,17 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.19] - 2026-12-31
+
+### 修复
+
+- `Modal` / `Drawer` 里的 `DatePicker` / `TimePicker` 面板挂到 `document.body` 后不再被遮罩盖住：
+  面板层级取所在弹层的 `z-index` 加一，不再回落到 popover 级
+- 同一块面板重新并入弹层的焦点环：`useModal` 把传送出去的面板接在弹窗控件之后，Tab 能走到日历，
+  面板里的 Shift+Tab 也不会再被当成焦点跑到弹窗外面
+- 挂到带 `transform`、`filter`、`perspective` 或 `contain` 的容器时，面板不再整体偏移一个容器原点：
+  `useDropUp` 先把视口几何换算到该包含块的坐标系，再写 `top` / `left`
+
 ## [0.0.14-beta.18] - 2026-12-31
 
 ### 新增

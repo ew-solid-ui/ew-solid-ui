@@ -15,7 +15,28 @@ export interface UseModalOptions {
 export interface ModalOverlayProps {
   onPointerDown: (event: PointerEvent) => void
   onClick: (event: MouseEvent) => void
+  /** 弹层 token：传送到外部的浮层据此找回所属层的层级与焦点环 / Layer token, so popovers portalled out of the layer can rejoin its stacking level and focus loop */
+  'data-ew-layer': string
 }
+
+/**
+ * 弹层容器上的 token 属性。浮层挂到 body 后已不在弹层 DOM 里，只能靠 token 找回所属层；
+ * 层级取该 token 所在元素的 z-index，焦点环由 useModal 负责拼接。
+ * Token attribute on the layer container. A panel portalled to body is no longer inside the layer
+ * DOM, so the token is how it finds its layer again; the stacking level comes from that element's
+ * z-index and useModal splices the panel back into the focus loop.
+ */
+export const LAYER_ATTRIBUTE = 'data-ew-layer'
+
+/** 传送到外部的浮层登记所属弹层用的属性 / Attribute a portalled popover uses to register its owning layer */
+export const PORTAL_LAYER_ATTRIBUTE = 'data-ew-portal-of'
+
+/** 弹层 token 的自增序号：Symbol 版 id 只服务内部层级栈，写进 DOM 属性要字符串 / Sequence for layer tokens; the Symbol id only serves the internal stack, DOM attributes need a string */
+let layerSequence = 0
+
+/** 属于某个弹层、但已传送到外部的浮层 / Popovers portalled out of a layer while still owned by it */
+const portalledPanels = (token: string) =>
+  Array.from(document.querySelectorAll<HTMLElement>(`[${PORTAL_LAYER_ATTRIBUTE}="${token}"]`))
 
 export interface ModalDialogProps {
   ref: (el: HTMLElement) => void
@@ -78,6 +99,7 @@ export interface UseModalReturn {
 export function useModal(options: UseModalOptions): UseModalReturn {
   let dialogEl: HTMLElement | undefined
   const layerId = Symbol('ew-modal-layer')
+  const layerToken = `ew-layer-${++layerSequence}`
 
   /**
    * 遮罩关闭要求「按下起点也在遮罩上」：在弹窗里按下、拖到遮罩上松开时，
@@ -102,7 +124,13 @@ export function useModal(options: UseModalOptions): UseModalReturn {
         return
       }
       if (event.key !== 'Tab' || !dialogEl) return
+      const panels = portalledPanels(layerToken)
       const nodes = focusableIn(dialogEl)
+      // 传送到 body 的面板不在弹窗 DOM 里，按打开顺序接在弹窗控件之后：否则 Tab 走到面板时
+      // 会被判定成焦点跑到外面，直接被弹回弹窗开头。
+      // Portalled panels are not part of the dialog DOM, so they are appended after the dialog's
+      // own controls; otherwise tabbing into a panel counts as focus escaping and snaps back.
+      panels.forEach(panel => nodes.push(...focusableIn(panel)))
       if (nodes.length === 0) {
         event.preventDefault()
         dialogEl.focus()
@@ -111,7 +139,8 @@ export function useModal(options: UseModalOptions): UseModalReturn {
       const first = nodes[0]
       const last = nodes[nodes.length - 1]
       const active = document.activeElement
-      const outside = !dialogEl.contains(active)
+      const inside = dialogEl.contains(active) || panels.some(panel => panel.contains(active))
+      const outside = !inside
       if (event.shiftKey && (active === first || outside)) {
         event.preventDefault()
         last.focus()
@@ -146,6 +175,7 @@ export function useModal(options: UseModalOptions): UseModalReturn {
   })
 
   const getOverlayProps = (): ModalOverlayProps => ({
+    'data-ew-layer': layerToken,
     onPointerDown: (event: PointerEvent) => {
       maskPointerDown = event.target === event.currentTarget
     },
