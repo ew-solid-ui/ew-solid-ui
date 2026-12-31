@@ -133,3 +133,9 @@ a.ewcp-button--disabled {
   background: #a0cfff;
   color: var(--ewcp-color-bg, #fff);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ewcp-button {
+    transition: none;
+  }
+}

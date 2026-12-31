@@ -71,8 +71,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ewcp-animation {
-    animation: none !important;
+  .ewcp-animation,
+  .ewcp-animation.ewcp-animation-in,
+  .ewcp-animation.ewcp-animation-out {
+    animation: none;
   }
 }
 .ewcp-scope {
@@ -200,6 +202,8 @@
   --gradient-btn-height: 24px;
   --gradient-btn-font-size: 12px;
   --gradient-label-margin-top: 8px;
+  --gradient-angle-dial-size: 32px;
+  --gradient-angle-thumb-size: 6px;
   --gradient-stop-number-width: 60px;
   --inputs-group-gap: 4px;
   --inputs-label-font-size: 12px;
@@ -538,7 +542,7 @@
 }
 
 .ewcp-color-picker-input:focus {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
 }
 
 .ewcp-color-picker-drop-btn {
@@ -559,7 +563,7 @@
 }
 
 .ewcp-color-picker-clear-btn {
-  color: var(--ewcp-color-primary, #4096ef);
+  color: var(--ewcp-color-primary);
   border-color: transparent;
   background-color: transparent;
   padding-left: 0;
@@ -573,8 +577,8 @@
 
 .ewcp-color-picker-sure-btn:active,
 .ewcp-color-picker-sure-btn:hover {
-  border-color: var(--ewcp-color-primary, #4096ef);
-  color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
+  color: var(--ewcp-color-primary);
 }
 
 .ewcp-color-picker-predefine-container {
@@ -643,8 +647,8 @@
 }
 
 .ewcp-color-picker-predefine-trigger:hover {
-  border-color: var(--ewcp-color-primary, #4096ef);
-  color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
+  color: var(--ewcp-color-primary);
 }
 
 .ewcp-color-picker-predefine-popover {
@@ -689,7 +693,7 @@
 }
 
 .ewcp-color-picker-predefine-search-input:focus {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
 }
 
 .ewcp-color-picker-predefine-content {
@@ -730,7 +734,7 @@
   padding: 0 2px;
   border: none;
   background: none;
-  color: var(--ewcp-color-primary, #4096ef);
+  color: var(--ewcp-color-primary);
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
@@ -813,7 +817,7 @@
 }
 
 .ewcp-color-picker-box:hover {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
   box-shadow: 0 0 0 2px rgba(64, 150, 239, 0.12);
 }
 
@@ -824,11 +828,11 @@
 }
 
 .ewcp-color-picker-box:hover {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
 }
 
 .ewcp-color-picker-box:active {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
   box-shadow: 0 0 0 2px rgba(64, 150, 239, 0.2);
 }
 
@@ -934,56 +938,20 @@
   pointer-events: none;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes fadeOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes slideDown {
-  from {
-    transform: translateY(-10px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-@keyframes slideUp {
-  from {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(-10px);
-    opacity: 0;
-  }
-}
 .ewcp-fade-in {
-  animation: fadeIn 0.2s ease-in-out;
+  animation: ewcpFadeIn 0.2s ease-in-out;
 }
 
 .ewcp-fade-out {
-  animation: fadeOut 0.2s ease-in-out;
+  animation: ewcpFadeOut 0.2s ease-in-out;
 }
 
 .ewcp-slide-down {
-  animation: slideDown 0.2s ease-in-out;
+  animation: ewcpSlideDown 0.2s ease-in-out;
 }
 
 .ewcp-slide-up {
-  animation: slideUp 0.2s ease-in-out;
+  animation: ewcpSlideUp 0.2s ease-in-out;
 }
 
 .ewcp-color-picker-panel-container * {
@@ -1212,9 +1180,9 @@
   box-sizing: border-box;
   font-size: var(--default-input-font-size);
   line-height: 1;
-  color: var(--ewcp-color-text-secondary, #606266);
-  background: var(--ewcp-color-bg, #fff);
-  border: 1px solid var(--ewcp-color-border, #dcdfe6);
+  color: var(--ewcp-color-text-secondary);
+  background: var(--ewcp-color-bg);
+  border: 1px solid var(--ewcp-color-border);
   border-radius: 3px;
   white-space: nowrap;
 }
@@ -1226,12 +1194,12 @@ button.ewcp-color-picker-compare-item {
 }
 
 button.ewcp-color-picker-compare-item:hover {
-  color: var(--ewcp-color-primary, #4096ef);
-  border-color: var(--ewcp-color-border-hover, #c0c4cc);
+  color: var(--ewcp-color-primary);
+  border-color: var(--ewcp-color-border-hover);
 }
 
 button.ewcp-color-picker-compare-item:focus-visible {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
 }
 
 .ewcp-color-picker-compare-swatch {
@@ -1252,18 +1220,18 @@ button.ewcp-color-picker-compare-item:focus-visible {
   box-sizing: border-box;
   font-size: var(--default-input-font-size);
   line-height: 1;
-  color: var(--ewcp-color-text, #303133);
+  color: var(--ewcp-color-text);
   border: 1px solid transparent;
   border-radius: 10px;
   white-space: nowrap;
 }
 
 .ewcp-color-picker-contrast-badge.is-pass {
-  border-color: var(--ewcp-color-success, #52c41a);
+  border-color: var(--ewcp-color-success);
 }
 
 .ewcp-color-picker-contrast-badge.is-fail {
-  border-color: var(--ewcp-color-danger, #f56c6c);
+  border-color: var(--ewcp-color-danger);
 }
 
 .ewcp-color-picker-panel-mini .ewcp-color-picker-compare-label {
@@ -1297,12 +1265,12 @@ button.ewcp-color-picker-compare-item:focus-visible {
 }
 
 .ewcp-color-picker-eyedropper-btn:hover {
-  color: var(--ewcp-color-primary, #4096ef);
+  color: var(--ewcp-color-primary);
   border-color: #dcdfe6;
 }
 
 .ewcp-color-picker-eyedropper-btn:focus-visible {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
 }
 
 .ewcp-color-picker-eyedropper-btn .ewcp-color-picker-icon {
@@ -1338,7 +1306,7 @@ button.ewcp-color-picker-compare-item:focus-visible {
 
 .ewcp-color-picker-copy-btn:hover,
 .ewcp-color-picker-copy-btn:focus-visible {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
   box-shadow: 0 0 0 2px rgba(64, 150, 239, 0.18);
 }
 
@@ -1472,7 +1440,7 @@ button.ewcp-color-picker-compare-item:focus-visible {
 }
 
 .ewcp-gradient-text:focus {
-  border-color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
   box-shadow: 0 0 0 2px rgba(64, 150, 239, 0.18);
 }
 
@@ -1491,8 +1459,8 @@ button.ewcp-color-picker-compare-item:focus-visible {
 }
 
 .ewcp-gradient-btn:hover {
-  border-color: var(--ewcp-color-primary, #4096ef);
-  color: var(--ewcp-color-primary, #4096ef);
+  border-color: var(--ewcp-color-primary);
+  color: var(--ewcp-color-primary);
 }
 
 .ewcp-gradient-btn:active {
@@ -1507,6 +1475,55 @@ button.ewcp-color-picker-compare-item:focus-visible {
 .ewcp-gradient-container .ewcp-input-number__buttons {
   width: 24px;
   min-width: 24px;
+}
+
+.ewcp-gradient-angle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ewcp-gradient-angle-dial {
+  position: relative;
+  flex: none;
+  width: var(--gradient-angle-dial-size);
+  height: var(--gradient-angle-dial-size);
+  border: 1px solid #d9d9d9;
+  border-radius: 50%;
+  background: #fff;
+  box-sizing: border-box;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.ewcp-gradient-angle-dial:focus-visible {
+  border-color: var(--ewcp-color-primary, #4096ef);
+  box-shadow: 0 0 0 2px rgba(64, 150, 239, 0.18);
+}
+
+.ewcp-gradient-angle-needle {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 2px;
+  height: 50%;
+  margin-left: -1px;
+  background: var(--ewcp-color-primary, #4096ef);
+  transform-origin: bottom center;
+  pointer-events: none;
+}
+
+.ewcp-gradient-angle-thumb {
+  position: absolute;
+  top: calc(var(--gradient-angle-thumb-size) / -2);
+  left: 50%;
+  width: var(--gradient-angle-thumb-size);
+  height: var(--gradient-angle-thumb-size);
+  margin-left: calc(var(--gradient-angle-thumb-size) / -2);
+  border-radius: 50%;
+  background: var(--ewcp-color-primary, #4096ef);
+  pointer-events: none;
 }
 
 .ewcp-color-picker-panel-mini {
@@ -1582,6 +1599,8 @@ button.ewcp-color-picker-compare-item:focus-visible {
   --gradient-btn-font-size: 11px;
   --gradient-label-margin-top: 5px;
   --gradient-stop-number-width: 44px;
+  --gradient-angle-dial-size: 20px;
+  --gradient-angle-thumb-size: 4px;
   --inputs-group-gap: 3px;
   --inputs-label-font-size: 11px;
   --inputs-label-height: 15px;
@@ -1896,6 +1915,14 @@ button.ewcp-color-picker-compare-item:focus-visible {
   grid-row: 2;
 }
 
+.ewcp-color-picker-panel-mini .ewcp-gradient-angle-group {
+  gap: 4px;
+}
+
+.ewcp-color-picker-panel-mini .ewcp-gradient-angle-group .ewcp-input-number {
+  width: 56px;
+}
+
 .ewcp-gradient-row-stop {
   flex-wrap: nowrap;
 }
@@ -1986,12 +2013,8 @@ button.ewcp-color-picker-compare-item:focus-visible {
   .ewcp-fade-out,
   .ewcp-slide-down,
   .ewcp-slide-up,
-  .ewcp-color-picker-copy-tip,
-  .ewcp-input,
-  .ewcp-select__dropdown,
-  .ewcp-checkbox__box,
-  .ewcp-button {
-    transition: none !important;
-    animation: none !important;
+  .ewcp-color-picker-copy-tip {
+    transition: none;
+    animation: none;
   }
 }

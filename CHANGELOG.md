@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.16] - 2026-12-31
+
+### Changed
+
+- `@ew-color-picker/*` dependencies move from `2.0.31` (a few packages were on `2.0.30`) to
+  `2.0.32`. Its `select` package fixes `setDisabled(false)` writing `disabled="false"`, a disabled
+  state left behind after `attrs` are cleared, the dropdown not repositioning on scroll and viewport
+  changes in `appendTo` mode, and trigger text losing literal angle brackets as if they were tags
+- `Select` is simplified accordingly: the manual `disabled` attribute cleanup after
+  `setDisabled(false)` and the private `repositionDropdown()` wrapper are gone, left to the vendor in
+  2.0.32. Theme variable bridging, the `maxHeight` cap and the in-place dropup check stay
+- New `Select` unit test: the trigger becomes usable again after `disabled` goes from `true` to `false`
+
 ## [0.0.14-beta.15] - 2026-12-31
 
 ### Added

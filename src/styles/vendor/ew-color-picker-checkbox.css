@@ -145,3 +145,9 @@
   width: 12px;
   height: 12px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ewcp-checkbox__box {
+    transition: none;
+  }
+}

@@ -3,6 +3,18 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.16] - 2026-12-31
+
+### 变更
+
+- `@ew-color-picker/*` 依赖从 `2.0.31`（部分包为 `2.0.30`）统一升到 `2.0.32`，其中 `select`
+  修复了 `setDisabled(false)` 写出 `disabled="false"`、`attrs` 撤掉后禁用态残留、`appendTo`
+  场景滚动与视口变化不重定位、触发器纯文本把节点文本里的尖括号当标签删掉等问题
+- `Select` 顺势精简：移除 `setDisabled(false)` 后手动清理 `disabled` 属性的补丁，以及手动调用
+  私有 `repositionDropdown()` 的收窄封装，改由 2.0.32 的 vendor 实现负责；主题变量桥接、
+  `maxHeight` 上限与就地定位的 dropup 判断仍保留
+- 新增 `Select` 单测：`disabled` 由 `true` 切回 `false` 后触发器恢复可用
+
 ## [0.0.14-beta.15] - 2026-12-31
 
 ### 新增
