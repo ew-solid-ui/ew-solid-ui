@@ -919,9 +919,13 @@ function DateInModalDemo() {
 /**
  * 面板挂到带 transform 的容器里：该容器是 fixed 后代的包含块，坐标必须换算到它的坐标系，
  * 否则面板会整体偏出一个容器原点（默认的 document.body 不受影响）。
+ * 同时 transform 也会建立层叠上下文，面板的 z-index 出不了这个容器，容器自己要有层级，
+ * 否则排在后面的内容会盖在面板上。
  * The panel mounts inside a transformed container: that element is the containing block of fixed
  * descendants, so the coordinates have to be converted into its space, otherwise the panel shifts
- * by the container origin (the default document.body is unaffected).
+ * by the container origin (the default document.body is unaffected). A transform also creates a
+ * stacking context, so the panel's z-index cannot escape it: the container itself needs a stacking
+ * level, otherwise content that comes later paints on top of the panel.
  */
 function TransformedAncestorDemo() {
   const t = useDocT()
@@ -933,6 +937,8 @@ function TransformedAncestorDemo() {
         ref={el => setBox(el)}
         style={{
           transform: 'translate(24px, 12px)',
+          position: 'relative',
+          'z-index': 1,
           width: '280px',
           padding: '12px',
           border: '1px dashed var(--ew-line)',
@@ -4912,8 +4918,8 @@ const [date, setDate] = createSignal('')
       {
         title: { zh: '挂到 transform 容器里', en: 'Mounted inside a transformed container' },
         desc: {
-          zh: 'appendTo 指向带 transform / filter / contain 的容器时，该容器会成为 fixed 后代的包含块；面板会把视口坐标换算到它的坐标系，仍然贴着触发器。',
-          en: 'When appendTo points at a container with transform / filter / contain, that element becomes the containing block of fixed descendants; the panel converts its viewport coordinates into that space and still sticks to the trigger.',
+          zh: 'appendTo 指向带 transform / filter / contain 的容器时，该容器会成为 fixed 后代的包含块；面板会把视口坐标换算到它的坐标系，仍然贴着触发器。这类容器同时是层叠边界，记得给它（或面板所在那层）一个 z-index，否则排在后面的内容会盖住面板。',
+          en: 'When appendTo points at a container with transform / filter / contain, that element becomes the containing block of fixed descendants; the panel converts its viewport coordinates into that space and still sticks to the trigger. Such a container is also a stacking boundary, so give it (or the layer holding the panel) a z-index, otherwise later content paints over the panel.',
         },
         demo: () => <TransformedAncestorDemo />,
         code: `import { createSignal } from 'solid-js'
@@ -4922,7 +4928,10 @@ import { DatePicker } from 'ew-solid-ui'
 const [date, setDate] = createSignal('2026-12-10')
 const [box, setBox] = createSignal<HTMLElement>()
 
-<div ref={el => setBox(el)} style={{ transform: 'translate(24px, 12px)' }}>
+<div
+  ref={el => setBox(el)}
+  style={{ transform: 'translate(24px, 12px)', position: 'relative', 'z-index': 1 }}
+>
   <DatePicker value={date()} onSelect={setDate} appendTo={box()} />
 </div>`,
       },

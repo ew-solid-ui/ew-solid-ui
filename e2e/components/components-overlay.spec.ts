@@ -195,6 +195,13 @@ test.describe('浮层定位 E2E', () => {
 
     const panel = page.locator('.ew-date-picker__panel')
     await expect(panel).toBeVisible()
+    // 面板有 0.14s 的 pop-in（translateY + scale 0.98），动画中途量到的 boundingBox 会缩水并偏移，
+    // 必须先等动画结束再比几何
+    // The panel runs a 0.14s pop-in (translateY + scale 0.98); boundingBox taken mid-flight is
+    // scaled and shifted, so the animation has to finish before comparing geometry
+    await panel.evaluate(el =>
+      Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => undefined))),
+    )
 
     const triggerBox = (await trigger.boundingBox())!
     const panelBox = (await panel.boundingBox())!
@@ -205,5 +212,14 @@ test.describe('浮层定位 E2E', () => {
     const below = Math.abs(panelBox.y - (triggerBox.y + triggerBox.height) - 6)
     const above = Math.abs(panelBox.y + panelBox.height - triggerBox.y + 6)
     expect(Math.min(below, above)).toBeLessThanOrEqual(1)
+
+    // transform 容器同时是层叠边界，容器没层级时后面的代码块会盖在面板上：中心点必须命中面板
+    // A transformed container is also a stacking boundary; without a level on it the code block
+    // below paints over the panel, so the panel centre has to hit the panel itself
+    const topmost = await page.evaluate(
+      ([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.ew-date-picker__panel')),
+      [panelBox.x + panelBox.width / 2, panelBox.y + panelBox.height / 2],
+    )
+    expect(topmost).toBe(true)
   })
 })
