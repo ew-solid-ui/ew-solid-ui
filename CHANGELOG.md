@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.19] - 2026-12-31
+
+### Fixed
+
+- A `DatePicker` / `TimePicker` panel portalled into `document.body` from inside a `Modal` or
+  `Drawer` no longer hides behind the mask: the panel takes the layer's own `z-index` plus one
+  instead of falling back to the popover level
+- That panel is back inside the layer's focus loop: `useModal` splices portalled panels after the
+  dialog's own controls, so Tab reaches the calendar and Shift+Tab inside the panel is no longer
+  mistaken for focus escaping the dialog
+- Portalling into a container with `transform`, `filter`, `perspective` or `contain` used to offset
+  the panel by the container's origin; `useDropUp` now converts the viewport geometry into that
+  containing block's space before writing `top` / `left`
+
 ## [0.0.14-beta.18] - 2026-12-31
 
 ### Added

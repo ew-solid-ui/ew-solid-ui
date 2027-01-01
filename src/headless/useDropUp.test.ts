@@ -290,4 +290,105 @@ describe('useDropUp', () => {
 
     dispose()
   })
+
+  it('挂到带 transform 的容器时把视口坐标换算成容器坐标', () => {
+    // 带 transform 的容器是 fixed 后代的包含块，直接把视口坐标写成 top / left 会整体偏移一个容器原点
+    // A transformed container is the containing block of fixed descendants, so writing viewport
+    // coords as-is shifts the panel by the container origin
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback)
+      return frames.length
+    })
+
+    const rectOf = (top: number, left: number, width: number, height: number) =>
+      ({
+        top,
+        bottom: top + height,
+        left,
+        right: left + width,
+        width,
+        height,
+        x: left,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect
+
+    const container = document.createElement('div')
+    container.style.transform = 'translate(10px, 20px)'
+    container.getBoundingClientRect = () => rectOf(20, 10, 240, 400)
+    // 容器有 1px 边框：fixed 后代的包含块是内边距框，原点要跳过边框
+    // The container has a 1px border: the containing block of fixed descendants is the padding
+    // box, so the origin has to skip the border
+    Object.defineProperty(container, 'clientLeft', { configurable: true, value: 1 })
+    Object.defineProperty(container, 'clientTop', { configurable: true, value: 1 })
+
+    const root = document.createElement('div')
+    const panel = document.createElement('div')
+    panel.className = 'test-panel'
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 300 })
+    root.appendChild(panel)
+    // 触发器与容器左边缘对齐：换算后局部 left 为 0，未换算时会是视口 left 10
+    // The trigger aligns with the container's left edge, so the local left is 0 after conversion
+    root.getBoundingClientRect = () => rectOf(30, 10, 240, 32)
+    container.appendChild(root)
+    document.body.appendChild(container)
+
+    let hook!: ReturnType<typeof useDropUp>
+    const dispose = createRoot(disposeRoot => {
+      hook = useDropUp(() => true, '.test-panel', () => 'start', undefined, {
+        appendTo: () => container,
+        panel: () => panel,
+      })
+      hook.setRootEl(root)
+      return disposeRoot
+    })
+    frames.forEach(callback => callback(0))
+
+    // 触发器局部 9~41（视口 30 减去容器原点 21），面板贴在其下：41 + 6 = 47；
+    // left 落在局部 -1，未跳过边框时会是 0
+    // The trigger is 9-41 in local space (viewport 30 minus the 21px container origin), so the
+    // panel starts at 41 + 6 = 47 with left -1; without skipping the border it would be 0
+    expect(hook.panelStyle().top).toBe('47px')
+    expect(hook.panelStyle().left).toBe('-1px')
+    dispose()
+  })
+
+  it('挂到弹层外时提高一层层级并登记所属弹层', () => {
+    // 面板挂到 body 后脱离弹层：popover 级（900）会被遮罩（1000）盖住，焦点环也找不到它
+    // Portalled out of the layer, the panel loses stacking (popover 900 sits behind the mask
+    // 1000) and the focus loop can no longer find it
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback)
+      return frames.length
+    })
+
+    const layer = document.createElement('div')
+    layer.setAttribute('data-ew-layer', 'ew-layer-test')
+    layer.style.zIndex = '1000'
+    const root = document.createElement('div')
+    const panel = document.createElement('div')
+    panel.className = 'test-panel'
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 100 })
+    root.appendChild(panel)
+    root.getBoundingClientRect = () => createRect(10, 32)
+    layer.appendChild(root)
+    document.body.appendChild(layer)
+
+    let hook!: ReturnType<typeof useDropUp>
+    const dispose = createRoot(disposeRoot => {
+      hook = useDropUp(() => true, '.test-panel', () => 'start', undefined, {
+        appendTo: () => document.body,
+        panel: () => panel,
+      })
+      hook.setRootEl(root)
+      return disposeRoot
+    })
+    frames.forEach(callback => callback(0))
+
+    expect(hook.panelStyle()['z-index']).toBe('1001')
+    expect(panel.getAttribute('data-ew-portal-of')).toBe('ew-layer-test')
+    dispose()
+  })
 })
