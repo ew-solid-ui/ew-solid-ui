@@ -169,33 +169,38 @@ export const ComponentPage = (props: { route: RouteRecord; mod: PageModule }) =>
                 </p>
               )}
             </Show>
-            {/* 组件页与文档页共用翻页：顺序由侧栏生成，样式沿用 .ew-doc-prevnext */}
+            {/* 组件页与文档页共用翻页：顺序由侧栏生成，样式沿用 .ew-doc-prevnext。
+                侧栏范围里只有当前页时没有邻居，整块不渲染，避免留下一条空的分隔线。 */}
             {/* Component pages share the pager with doc pages: the order comes from the sidebar
-                and the styling stays on .ew-doc-prevnext */}
-            <nav class="ew-doc-prevnext">
-              <Show when={links().prev}>
-                {item => (
-                  <a
-                    class="ew-doc-prevnext__link ew-doc-prevnext__link--prev"
-                    href={withBase(docs.config.base, item().path)}
-                  >
-                    <span class="ew-doc-prevnext__label">{docs.t('previous')}</span>
-                    <span class="ew-doc-prevnext__title">{item().title}</span>
-                  </a>
-                )}
-              </Show>
-              <Show when={links().next}>
-                {item => (
-                  <a
-                    class="ew-doc-prevnext__link ew-doc-prevnext__link--next"
-                    href={withBase(docs.config.base, item().path)}
-                  >
-                    <span class="ew-doc-prevnext__label">{docs.t('next')}</span>
-                    <span class="ew-doc-prevnext__title">{item().title}</span>
-                  </a>
-                )}
-              </Show>
-            </nav>
+                and the styling stays on .ew-doc-prevnext. When the sidebar scope holds only this
+                page there is no neighbour, so the whole block is skipped instead of leaving an
+                empty separator behind. */}
+            <Show when={links().prev || links().next}>
+              <nav class="ew-doc-prevnext">
+                <Show when={links().prev}>
+                  {item => (
+                    <a
+                      class="ew-doc-prevnext__link ew-doc-prevnext__link--prev"
+                      href={withBase(docs.config.base, item().path)}
+                    >
+                      <span class="ew-doc-prevnext__label">{docs.t('previous')}</span>
+                      <span class="ew-doc-prevnext__title">{item().title}</span>
+                    </a>
+                  )}
+                </Show>
+                <Show when={links().next}>
+                  {item => (
+                    <a
+                      class="ew-doc-prevnext__link ew-doc-prevnext__link--next"
+                      href={withBase(docs.config.base, item().path)}
+                    >
+                      <span class="ew-doc-prevnext__label">{docs.t('next')}</span>
+                      <span class="ew-doc-prevnext__title">{item().title}</span>
+                    </a>
+                  )}
+                </Show>
+              </nav>
+            </Show>
           </>
         )}
       </Show>

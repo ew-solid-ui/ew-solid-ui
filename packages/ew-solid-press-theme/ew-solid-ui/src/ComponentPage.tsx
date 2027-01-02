@@ -242,11 +242,13 @@ export const ComponentPage = (props: DocsPageProps) => {
               )}
             </Show>
             {/* 组件页与文档页共用翻页：顺序由侧栏生成，样式沿用 .ew-doc-prevnext。
-                Container 只输出 nav 地标，display / gap 与断点切换留给主题样式。 */}
-            {/* Component pages share the pager with doc pages: the order comes from the sidebar
-                and the styling stays on .ew-doc-prevnext. Container only renders the nav landmark,
-                leaving display, gap and the breakpoint switch to the theme stylesheet. */}
-            <Container as="nav" size="none" class="ew-doc-prevnext">
+                侧栏范围里只有当前页时没有邻居，整块不渲染，避免留下一条空的分隔线。
+                Component pages share the pager with doc pages: the order comes from the sidebar
+                and the styling stays on .ew-doc-prevnext. When the sidebar scope holds only this
+                page there is no neighbour, so the whole block is skipped instead of leaving an
+                empty separator behind. */}
+            <Show when={links().prev || links().next}>
+              <Container as="nav" size="none" class="ew-doc-prevnext">
               <Show when={links().prev}>
                 {item => (
                   <Button
@@ -280,6 +282,7 @@ export const ComponentPage = (props: DocsPageProps) => {
                 )}
               </Show>
             </Container>
+            </Show>
           </>
         )}
       </Show>

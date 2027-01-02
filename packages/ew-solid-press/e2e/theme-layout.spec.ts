@@ -133,8 +133,11 @@ test.describe('文档页骨架', () => {
     await expect(page.locator('.ew-doc-aside .ew-doc-toc a[href="#props"]')).toHaveCount(1)
     await expect(page.locator('.ew-doc-demo#demo-0')).toHaveCount(1)
     await expect(page.locator('.ew-doc-props#props')).toHaveCount(1)
-    // 组件页也有翻页：即使只有一个组件条目，容器也照样渲染
-    await expect(page.locator('.ew-doc-prevnext')).toHaveCount(1)
+    // fixture 的 /components/ 侧栏只有一个条目：没有邻居时整块翻页不渲染，
+    // 否则会留下一条空的分隔线（有邻居时的翻页顺序由 nav 单测覆盖）
+    // The fixture's /components/ sidebar holds a single entry, so the pager is skipped entirely
+    // instead of leaving an empty separator; ordering with siblings is covered by the nav tests
+    await expect(page.locator('.ew-doc-prevnext')).toHaveCount(0)
   })
 
   test('桌面端没有横向溢出', async ({ page }) => {
