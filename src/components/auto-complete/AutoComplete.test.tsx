@@ -1,6 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import type { ComponentProps } from 'solid-js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@solidjs/testing-library'
-import { AutoComplete } from './AutoComplete'
+import { AutoComplete as RawAutoComplete } from './AutoComplete'
+
+// 既有用例都在验证面板内容与交互，统一关掉 portal 让面板留在渲染容器内，
+// 否则每个断言都要跑到 document 里查；portal 行为由文件末尾的专项用例覆盖。
+// Existing cases assert panel content and interactions, so portal is off to keep the panel inside
+// the render container; portal behaviour has dedicated cases at the end of this file.
+const AutoComplete = (props: ComponentProps<typeof RawAutoComplete>) => (
+  <RawAutoComplete {...props} appendTo={false} />
+)
 
 const OPTIONS = [
   { value: 'apple' },
@@ -76,5 +85,50 @@ describe('AutoComplete', () => {
     const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
     options[1].dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
+  })
+})
+
+describe('面板挂载', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('默认挂到 body，撑出 overflow: hidden 的祖先也不会被裁', () => {
+    render(() => (
+      <div style={{ overflow: 'hidden' }}>
+        <RawAutoComplete options={OPTIONS} />
+      </div>
+    ))
+    fireEvent.input(document.querySelector('input') as HTMLElement, {
+      target: { value: 'ap' },
+    })
+
+    const panel = document.querySelector('.ew-auto-complete__panel') as HTMLElement
+    expect(panel.parentElement).toBe(document.body)
+    expect(panel.classList.contains('ew-auto-complete__panel--teleported')).toBe(true)
+  })
+
+  it('appendTo={false} 时保持就地定位', () => {
+    const { container } = render(() => (
+      <RawAutoComplete options={OPTIONS} appendTo={false} />
+    ))
+    fireEvent.input(container.querySelector('input') as HTMLElement, {
+      target: { value: 'ap' },
+    })
+
+    const panel = container.querySelector('.ew-auto-complete__panel') as HTMLElement
+    expect(panel).toBeTruthy()
+    expect(panel.classList.contains('ew-auto-complete__panel--teleported')).toBe(false)
+  })
+
+  it('appendTo 支持自定义容器', () => {
+    const portal = document.createElement('div')
+    document.body.appendChild(portal)
+    render(() => <RawAutoComplete options={OPTIONS} appendTo={portal} />)
+    fireEvent.input(document.querySelector('input') as HTMLElement, {
+      target: { value: 'ap' },
+    })
+
+    expect(portal.querySelector('.ew-auto-complete__panel')).toBeTruthy()
   })
 })

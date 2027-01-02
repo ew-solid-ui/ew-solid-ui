@@ -1,4 +1,5 @@
 import { For, Show, createSignal, splitProps, type JSX } from 'solid-js'
+import { isServer } from 'solid-js/web'
 import { Button } from '../button'
 import { Icon } from '../icon'
 import { useDismiss } from '../../headless/useDismiss'
@@ -21,6 +22,17 @@ export interface CascaderProps {
   placeholder?: string
   disabled?: boolean
   clearable?: boolean
+  /**
+   * 面板挂载节点：默认 `document.body`，避免被 Card / Table 这类 `overflow: hidden` 的祖先裁掉；
+   * 传 `false` 回到就地定位（需要面板跟着触发器所在滚动容器一起滚时用）。
+   * 注意：放在 Popover / Dropdown 这类点击外部即关闭的浮层里时，挂到 body 的面板会被父浮层当成
+   * 外部点击，这种嵌套场景请传 `false`。
+   * Where the panel mounts: defaults to `document.body` so ancestors such as Card / Table with
+   * `overflow: hidden` do not clip it. Pass `false` to keep it in place.
+   * Note: inside a Popover / Dropdown that closes on outside clicks, a body-mounted panel counts as
+   * an outside click for that parent, so pass `false` in that nesting case.
+   */
+  appendTo?: HTMLElement | string | false
   class?: string
 }
 
@@ -34,12 +46,15 @@ export function Cascader(props: CascaderProps) {
     'placeholder',
     'disabled',
     'clearable',
+    'appendTo',
     'class',
   ])
 
   const [open, setOpen] = createSignal(false)
   const [path, setPath] = createSignal<string[]>([])
   const [inner, setInner] = createSignal<string[]>([])
+
+  let panelEl: HTMLDivElement | undefined
 
   const value = () => local.value ?? inner()
 
@@ -49,8 +64,19 @@ export function Cascader(props: CascaderProps) {
     ignoreSelector: '[data-ew-popover]',
   })
 
-  // 面板靠近视口底部时向上翻转 / Flips up when the panel would run past the viewport bottom
-  const { setRootEl, dropUp } = useDropUp(open, '.ew-cascader__panel', () => 'start')
+  // 面板靠近视口底部时向上翻转；appendTo 决定就地定位还是挂到 body
+  // Flips up when the panel would run past the viewport bottom; appendTo picks in-place or body
+  const { setRootEl, dropUp, teleported, panelStyle } = useDropUp(
+    open,
+    '.ew-cascader__panel',
+    () => 'start',
+    undefined,
+    {
+      appendTo: () =>
+        local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
+      panel: () => panelEl,
+    },
+  )
 
   const columns = () => {
     const cols: CascaderOption[][] = [local.options]
@@ -157,8 +183,13 @@ export function Cascader(props: CascaderProps) {
 
       <Show when={open()}>
         <div
+          ref={el => (panelEl = el)}
           class="ew-cascader__panel"
-          classList={{ 'ew-cascader__panel--top': dropUp() }}
+          classList={{
+            'ew-cascader__panel--top': dropUp(),
+            'ew-cascader__panel--teleported': teleported(),
+          }}
+          style={teleported() ? panelStyle() : undefined}
           data-ew-popover
         >
           <For each={columns()}>

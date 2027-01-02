@@ -3,6 +3,20 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.20] - 2027-01-02
+
+### 新增
+
+- `TreeSelect`、`Cascader`、`Mentions`、`AutoComplete` 新增 `appendTo`：面板默认挂到 `document.body`，
+  不再被 `Card`、`Table` 这类 `overflow: hidden` 的祖先裁掉；传 `false` 回到就地定位，用于需要面板
+  跟随滚动容器的场景，或嵌在 `Popover` / `Dropdown` 里避免被父浮层当成外部点击
+
+### 修复
+
+- 这四个组件的面板挂到 body 后仍与触发器同宽：`min-width` / `width` 不再按视口解析，改写成触发器宽度
+- 面板脱离组件根节点后不再丢样式：面板与候选项用到的组件变量补上全局兜底，挂到 body 时不会变成
+  透明底、无描边；层级与坐标沿用 `useDropUp` 的传送规则（取所属弹层的 `z-index` 加一、按包含块换算坐标）
+
 ## [0.0.14-beta.19] - 2026-12-31
 
 ### 修复

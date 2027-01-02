@@ -4,6 +4,24 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.20] - 2027-01-02
+
+### Added
+
+- `TreeSelect`, `Cascader`, `Mentions` and `AutoComplete` gain `appendTo`: the panel now mounts on
+  `document.body` so ancestors such as Card and Table with `overflow: hidden` no longer clip it.
+  Pass `false` to keep it in place, for panels that should follow their scroll container or sit
+  inside a Popover / Dropdown that treats outside clicks as dismissal
+
+### Fixed
+
+- Those four panels keep the trigger width after portalling: `min-width` / `width` no longer
+  resolve against the viewport and are written from the trigger width instead
+- A portalled panel no longer loses its styling: the component variables used by the panel and its
+  options carry global fallbacks, so the background and border stay instead of turning transparent;
+  stacking and coordinates reuse the existing `useDropUp` rules (the owning layer's `z-index` plus
+  one, geometry converted into the containing block)
+
 ## [0.0.14-beta.19] - 2026-12-31
 
 ### Fixed

@@ -1,4 +1,5 @@
 import { For, Show, createMemo, createSignal, splitProps, type JSX } from 'solid-js'
+import { isServer } from 'solid-js/web'
 import { Button } from '../button'
 import { InputField } from '../field'
 import { useDismiss } from '../../headless/useDismiss'
@@ -21,6 +22,17 @@ export interface AutoCompleteProps {
   disabled?: boolean
   /** 自定义过滤，默认按 value 包含匹配（忽略大小写） / Custom filter; defaults to a case-insensitive "contains" match on value */
   filter?: (input: string, option: AutoCompleteOption) => boolean
+  /**
+   * 面板挂载节点：默认 `document.body`，避免被 Card / Table 这类 `overflow: hidden` 的祖先裁掉；
+   * 传 `false` 回到就地定位（需要面板跟着触发器所在滚动容器一起滚时用）。
+   * 注意：放在 Popover / Dropdown 这类点击外部即关闭的浮层里时，挂到 body 的面板会被父浮层当成
+   * 外部点击，这种嵌套场景请传 `false`。
+   * Where the panel mounts: defaults to `document.body` so ancestors such as Card / Table with
+   * `overflow: hidden` do not clip it. Pass `false` to keep it in place.
+   * Note: inside a Popover / Dropdown that closes on outside clicks, a body-mounted panel counts as
+   * an outside click for that parent, so pass `false` in that nesting case.
+   */
+  appendTo?: HTMLElement | string | false
   class?: string
 }
 
@@ -35,12 +47,16 @@ export function AutoComplete(props: AutoCompleteProps) {
     'placeholder',
     'disabled',
     'filter',
+    'appendTo',
     'class',
   ])
 
   const [inner, setInner] = createSignal('')
   const [open, setOpen] = createSignal(false)
   const [active, setActive] = createSignal(-1)
+
+  let rootEl: HTMLDivElement | undefined
+  let panelEl: HTMLDivElement | undefined
 
   const value = () => local.value ?? inner()
 
@@ -50,8 +66,27 @@ export function AutoComplete(props: AutoCompleteProps) {
     ignoreSelector: '[data-ew-popover]',
   })
 
-  // 面板靠近视口底部时向上翻转，间距与 CSS 的 4px 一致 / Flips up near the viewport bottom; the gap matches the 4px in CSS
-  const { setRootEl, dropUp } = useDropUp(open, '.ew-auto-complete__panel', () => 'start', 4)
+  // 面板靠近视口底部时向上翻转，间距与 CSS 的 4px 一致；appendTo 决定就地定位还是挂到 body
+  // Flips up near the viewport bottom with the 4px gap from CSS; appendTo picks in-place or body
+  const { setRootEl, dropUp, teleported, panelStyle } = useDropUp(
+    open,
+    '.ew-auto-complete__panel',
+    () => 'start',
+    4,
+    {
+      appendTo: () =>
+        local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
+      panel: () => panelEl,
+    },
+  )
+
+  // 传送后 left / right: 0 会按视口解析，改成触发器宽度
+  // Portalled, `left` / `right: 0` resolve against the viewport, so use the trigger width
+  const panelInlineStyle = () => {
+    const style = panelStyle()
+    const width = rootEl?.offsetWidth
+    return width ? { ...style, width: `${width}px` } : style
+  }
 
   const filtered = createMemo(() => {
     const keyword = value().trim().toLowerCase()
@@ -103,6 +138,7 @@ export function AutoComplete(props: AutoCompleteProps) {
   return (
     <div
       ref={el => {
+        rootEl = el
         setRootEl(el)
         setRootRef(el)
       }}
@@ -118,8 +154,13 @@ export function AutoComplete(props: AutoCompleteProps) {
       />
       <Show when={open() && !local.disabled}>
         <div
+          ref={el => (panelEl = el)}
           class="ew-auto-complete__panel"
-          classList={{ 'ew-auto-complete__panel--top': dropUp() }}
+          classList={{
+            'ew-auto-complete__panel--top': dropUp(),
+            'ew-auto-complete__panel--teleported': teleported(),
+          }}
+          style={teleported() ? panelInlineStyle() : undefined}
           data-ew-popover
         >
           <Show
