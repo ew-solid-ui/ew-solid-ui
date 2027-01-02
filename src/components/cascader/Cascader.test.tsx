@@ -152,8 +152,8 @@ describe('面板挂载', () => {
     const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
     render(() => <RawCascader options={OPTIONS} />)
     const trigger = document.querySelector('[aria-haspopup="listbox"]') as HTMLElement
-    // 浏览器里 Enter 会派发 click，这里拆成两步模拟 / A real browser turns Enter into a click
-    fireEvent.keyDown(trigger, { key: 'Enter' })
+    // 合成 click 的 detail 是 0，等价于键盘激活，鼠标点击是 1 / A synthetic click carries detail 0,
+    // which is the keyboard path; pointer clicks carry 1
     fireEvent.click(trigger)
     // 聚焦排在面板内容插入之后的微任务里 / Focusing runs in a microtask after the panel content
     await Promise.resolve()
@@ -164,6 +164,18 @@ describe('面板挂载', () => {
     fireEvent.keyDown(first, { key: 'Escape' })
     expect(document.querySelector('.ew-cascader__panel')).toBeNull()
     expect(focusSpy.mock.contexts.at(-1)).toBe(trigger)
+    focusSpy.mockRestore()
+  })
+
+  it('鼠标展开面板时不抢焦点', async () => {
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
+    render(() => <RawCascader options={OPTIONS} />)
+    const trigger = document.querySelector('[aria-haspopup="listbox"]') as HTMLElement
+    fireEvent.click(trigger, { detail: 1 })
+    await Promise.resolve()
+
+    expect(document.querySelector('.ew-cascader__panel')).toBeTruthy()
+    expect(focusSpy).not.toHaveBeenCalled()
     focusSpy.mockRestore()
   })
 })

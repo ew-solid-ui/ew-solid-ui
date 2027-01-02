@@ -93,10 +93,14 @@ export function TreeSelect(props: TreeSelectProps) {
   const triggerElement = () =>
     rootEl?.querySelector<HTMLElement>('.ew-tree-select__trigger') ?? undefined
 
-  const onTriggerKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
-      openByKeyboard = true
-    }
+  /**
+   * 原生按钮的键盘激活（Enter / 空格）派发的 click 的 detail 是 0，鼠标点击是 1；
+   * 用它区分，避免面板关着时按方向键留下键盘标记、之后鼠标展开被抢焦点。
+   * A native button turns Enter / Space into a click with detail 0 while a pointer click carries 1,
+   * so keying off it keeps a stray arrow key from stealing focus on a later pointer open.
+   */
+  const markKeyboardOpen = (event: MouseEvent) => {
+    openByKeyboard = event.detail === 0
   }
 
   createEffect(() => {
@@ -171,8 +175,10 @@ export function TreeSelect(props: TreeSelectProps) {
           disabled={local.disabled}
           aria-haspopup="tree"
           aria-expanded={open()}
-          onKeyDown={onTriggerKeyDown}
-          onClick={() => !local.disabled && setOpen(!open())}
+          onClick={event => {
+            markKeyboardOpen(event)
+            if (!local.disabled) setOpen(!open())
+          }}
         >
           <span class="ew-tree-select__value">
             <Show when={value().length > 0} fallback={local.placeholder ?? t.treeSelect.placeholder}>

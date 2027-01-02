@@ -90,20 +90,25 @@ export function Cascader(props: CascaderProps) {
 
   const triggerElement = () => rootEl?.querySelector<HTMLElement>('.ew-cascader__trigger')
 
-  const onTriggerKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
-      openByKeyboard = true
-    }
+  /**
+   * 原生按钮的键盘激活（Enter / 空格）派发的 click 的 detail 是 0，鼠标点击是 1；
+   * 用它区分，避免面板关着时按方向键留下键盘标记、之后鼠标展开被抢焦点。
+   * A native button turns Enter / Space into a click with detail 0 while a pointer click carries 1,
+   * so keying off it keeps a stray arrow key from stealing focus on a later pointer open.
+   */
+  const markKeyboardOpen = (event: MouseEvent) => {
+    openByKeyboard = event.detail === 0
   }
 
   createEffect(() => {
     if (open()) {
       if (!openByKeyboard) return
       openByKeyboard = false
-      // 列由 For 生成，等本轮渲染结束（微任务）再取第一个选项
+      // 列由 For 生成，等本轮渲染结束（微任务）再取第一个可用选项
       // The columns come from For, so wait for this render pass (a microtask) before focusing
       queueMicrotask(() => {
-        const first = panelEl?.querySelector<HTMLElement>('[role="option"]')
+        const options = panelEl?.querySelectorAll<HTMLButtonElement>('[role="option"]')
+        const first = options ? Array.from(options).find(option => !option.disabled) : undefined
         if (!first) return
         first.focus()
         restoreFocus = true
@@ -194,8 +199,10 @@ export function Cascader(props: CascaderProps) {
           disabled={local.disabled}
           aria-haspopup="listbox"
           aria-expanded={open()}
-          onKeyDown={onTriggerKeyDown}
-          onClick={toggle}
+          onClick={event => {
+            markKeyboardOpen(event)
+            toggle()
+          }}
         >
           <span class="ew-cascader__value">
             <Show when={labels().length > 0} fallback={local.placeholder ?? t.cascader.placeholder}>

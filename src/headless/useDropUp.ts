@@ -408,6 +408,7 @@ export const useDropUp = (
     // 传送与归位都走 movePanel，避免只搬不还
     // Portalling and restoring both go through movePanel so a panel is never left behind
     const panel = options.panel?.() ?? rootEl?.querySelector<HTMLElement>(panelSelector)
+    const anchorEl = options.anchor?.() ?? rootEl
     if (panel) {
       movePanel(panel, target)
       // 登记要跟着搬运同步做：焦点环在 keydown 里按属性查找，等到下一帧会有几帧找不到面板
@@ -419,14 +420,16 @@ export const useDropUp = (
     // Re-measure on scroll and resize; a portalled panel is fixed, so it has to follow the trigger
     window.addEventListener('scroll', measure, true)
     window.addEventListener('resize', measure)
-    // 面板自身高度也会变（Cascader 多展开一列、候选被过滤后条目变少），fixed 坐标不会自己跟着
-    // 走；观察尺寸后重测，它只在尺寸真的变化时回调，写入同样的值不会形成循环
-    // The panel height changes on its own too (one more Cascader column, fewer filtered options) and
-    // fixed coordinates do not follow; observe the size and re-measure. It only fires on real size
-    // changes, so writing the same values cannot loop.
+    // 面板自身高度（Cascader 多展开一列、候选被过滤后条目变少）与触发器宽度（容器变化、输入区自动增高）
+    // 都会变，fixed 坐标与宽度不会自己跟着走；两个元素一起观察，它只在尺寸真的变化时回调，
+    // 写入同样的值不会形成循环
+    // Both the panel height (one more Cascader column, fewer filtered options) and the trigger box
+    // (container resize, growing input) change on their own, while fixed coordinates and width do not
+    // follow; observe both. It only fires on real size changes, so writing the same values cannot loop.
     const observer =
-      panel && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined
-    observer?.observe(panel as HTMLElement)
+      typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    if (panel) observer?.observe(panel)
+    if (anchorEl) observer?.observe(anchorEl)
     onCleanup(() => {
       cancelAnimationFrame(frame)
       observer?.disconnect()
