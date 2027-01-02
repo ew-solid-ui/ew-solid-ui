@@ -22,7 +22,10 @@ export const DocPage = (props: DocsPageProps) => {
   const docs = useDocs()
   const preview = createImagePreview()
   const links = createMemo(() =>
-    resolvePrevNext(docs.themeConfig, docs.routes, props.route, docs.localeBase),
+    resolvePrevNext(docs.themeConfig, docs.routes, props.route, docs.localeBase, {
+      groups: docs.config.componentDocs.groups,
+      lang: docs.lang,
+    }),
   )
   const description = () =>
     (props.route.meta?.description as string | undefined) ?? docs.config.description
