@@ -25,10 +25,10 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # pin b
 - Breaking changes are called out under "Changed" in the changelog, so read that section before
   upgrading across a minor `0.0.x` bump
 
-## Unreleased
+## 0.0.7-beta.4 — 2027-01-02
 
-The changes below are already in the code base and will ship with the next
-`ew-solid-press` / `ew-solid-press-theme-ew-solid-ui` release.
+Shipped together: `ew-solid-press@0.0.7-beta.4`, `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.3`
+and `ew-solid-press-theme-minimal@0.0.2-beta.1`.
 
 ### Added
 
@@ -41,6 +41,27 @@ The changes below are already in the code base and will ship with the next
   searching `loadingIcon` lands on the API table
 - Component page titles use the entry's localized `name`, which also fixes generated sidebar labels
 - The API section renders with `id="props"` in both themes, giving search results a stable anchor
+- Component pages gain the right-hand outline markdown pages already had: the entries are derived from
+  the component's demos and API table, and the outline is computed before render, so prerendered pages
+  keep three columns instead of shifting their width after hydration
+- Component pages render the previous/next pager, in the same order as the generated sidebar (declared
+  group order, then entry id)
+- Demo sections expose stable `demo-<n>` anchors through the new `demoAnchor` helper, shared by the
+  outline and the themes
+
+### Changed
+
+- `resolvePrevNext` now pages through `layout: 'component'` routes as well and accepts an optional
+  `{ groups, lang }`: an `'auto'` or missing sidebar follows the order the sidebar generates, keeping
+  paging aligned with the sidebar
+- The `ew-solid-ui` theme renders the API table through the library's `DataTable`: horizontal
+  scrolling and row hover stay with `.ew-table`, while the theme matches the previous table's font
+  size and padding through tokens and restores the border on all four cell sides; prose links
+  ("more" and "edit this page") go through `Typography.Link`, page, section and demo headings
+  through `Typography.Title`, and the pager landmark through `Container as="nav"` (sizes and
+  breakpoints stay with the theme stylesheet); sidebar and top-nav links use Button's plain
+  variant, keeping the `a` semantics and theme styles while gaining the shared focus ring; footer
+  links go through `Typography.Link` and the top logo through `EWImage` in plain form (a raw `img`)
 
 ### Fixed
 

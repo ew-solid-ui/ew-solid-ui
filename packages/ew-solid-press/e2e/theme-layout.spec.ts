@@ -110,7 +110,25 @@ test.describe('文档页骨架', () => {
     await expect(preview).toHaveCSS('gap', '12px')
 
     await expect(page.locator('section.ew-doc-props')).toHaveCount(1)
-    await expect(page.locator('.ew-doc-table-wrap table')).toBeVisible()
+    // API 表由组件库的 DataTable 渲染，横向滚动交给它自己的 .ew-table__scroll
+    await expect(page.locator('section.ew-doc-props .ew-table .ew-table__table')).toBeVisible()
+    // 全边框是主题补的：DataTable 默认只有行分隔线
+    const cell = page.locator('section.ew-doc-props .ew-table__td').first()
+    await expect(cell).toHaveCSS('border-left-width', '1px')
+    await expect(cell).toHaveCSS('border-top-width', '1px')
+    // 标题改用 Title 渲染之后，字号仍然由主题的 .ew-doc-page__title 掌控
+    await expect(page.locator('.ew-doc-page__title')).toHaveCSS('font-size', '32px')
+  })
+
+  test('组件页：目录锚点与翻页跟文档页一致', async ({ page }) => {
+    await page.goto(COMPONENT)
+
+    // 目录条目由条目的示例与属性表推导，锚点必须真的落在页面里
+    await expect(page.locator('.ew-doc-aside .ew-doc-toc a[href="#props"]')).toHaveCount(1)
+    await expect(page.locator('.ew-doc-demo#demo-0')).toHaveCount(1)
+    await expect(page.locator('.ew-doc-props#props')).toHaveCount(1)
+    // 组件页也有翻页：即使只有一个组件条目，容器也照样渲染
+    await expect(page.locator('.ew-doc-prevnext')).toHaveCount(1)
   })
 
   test('桌面端没有横向溢出', async ({ page }) => {

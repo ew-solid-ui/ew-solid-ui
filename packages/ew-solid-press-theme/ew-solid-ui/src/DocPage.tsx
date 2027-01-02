@@ -1,6 +1,6 @@
 import { Show, createMemo } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { Button, Container, Text } from 'ew-solid-ui'
+import { Button, Container, Link, Text, Title } from 'ew-solid-ui'
 import {
   DocContent,
   PageMeta,
@@ -45,24 +45,29 @@ export const DocPage = (props: DocsPageProps) => {
         description={description()}
       />
       <Show when={props.route.title}>
-        {/* 页面级字号由主题按层级控制（32 / 22 / 18），Title 的令牌字号会顶掉它，保留原生 h1 */}
-        {/* Page headings are sized by the theme; Title's token sizes would override them, so h1 stays native */}
-        <h1 class="ew-doc-page__title">{props.route.title}</h1>
+        {/* Title 只输出 h1 与语义，32 / 22 / 18 的字号层级仍由主题的 .ew-doc-page__title 控制 */}
+        {/* Title only renders the h1; the 32 / 22 / 18 scale stays with .ew-doc-page__title */}
+        <Title as="h1" level={1} class="ew-doc-page__title">
+          {props.route.title}
+        </Title>
       </Show>
       <Show when={props.mod.blocks} fallback={<Dynamic component={props.mod.default} />}>
         <DocContent blocks={props.mod.blocks as DocBlock[]} />
       </Show>
       <Show when={editLink()}>
         <Text as="p" class="ew-doc-page__edit">
-          <a href={editLink()} target="_blank" rel="noreferrer">
+          {/* 与组件页的「更多」一致，正文链接统一交给 Typography.Link */}
+          {/* Matches the component page's "more" link: prose links all go through Typography.Link */}
+          <Link href={editLink()} target="_blank" rel="noreferrer">
             {docs.themeConfig.editLink?.text ?? docs.t('editPage')}
-          </a>
+          </Link>
         </Text>
       </Show>
-      {/* 上一页 / 下一页在 820px 断点改成纵向，Flex 的内联 direction 会压过媒体查询，保留原生 nav */}
-      {/* Prev/next stacks vertically at the 820px breakpoint; Flex's inline direction would beat
-          that media query, so this nav stays native */}
-      <nav class="ew-doc-prevnext">
+      {/* 上一页 / 下一页在 820px 断点改成纵向：Container 只给 nav 地标，display 与 direction
+          都留在主题样式里，所以媒体查询不会被内联样式压掉 */}
+      {/* Prev/next stacks vertically at the 820px breakpoint: Container only supplies the nav
+          landmark, leaving display and direction to the theme stylesheet, so the media query holds */}
+      <Container as="nav" size="none" class="ew-doc-prevnext">
         <Show when={links().prev}>
           {item => (
             <Button
@@ -95,7 +100,7 @@ export const DocPage = (props: DocsPageProps) => {
             </Button>
           )}
         </Show>
-      </nav>
+      </Container>
     </Container>
   )
 }
@@ -118,8 +123,8 @@ export const NotFound = () => {
       <Text as="p" class="ew-doc-notfound__code">
         404
       </Text>
-      {/* 404 标题字号同样由主题控制，保留原生 h1 / The 404 heading size is theme-owned too, so h1 stays native */}
-      <h1>{docs.t('notFoundTitle')}</h1>
+      {/* 404 标题交给 Title，字号仍由 .ew-doc-notfound h1 决定 / The 404 heading renders through Title */}
+      <Title as="h1" level={1}>{docs.t('notFoundTitle')}</Title>
       <Text as="p">{docs.t('notFoundText')}</Text>
       <Button variant="primary" href={withBase(docs.config.base, localeLink('/', docs.localeBase))}>
         {docs.t('backHome')}

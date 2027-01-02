@@ -40,17 +40,34 @@ export interface DocSiblings {
   next?: RouteRecord
 }
 
+export interface PrevNextOptions {
+  /** 组件分组名与顺序，'auto' 侧栏的组件页按它排序 / Component group labels and their order */
+  groups?: Record<string, LocalizedLabel>
+  /** 当前语言，用于从 groups 里取文案 / Current language, used to pick the group label */
+  lang?: string
+}
+
 /**
- * 计算文档页的上一页/下一页：
- * 优先使用当前 sidebar 分组的配置顺序，没有配置时回退到按路径排序的文档路由。
+ * 计算上一页/下一页：
+ * 优先使用当前 sidebar 分组的配置顺序；侧栏是 'auto' 或没配时按侧栏自己的生成顺序
+ * （组件页按分组声明顺序、组内按条目 id），保证翻页顺序与侧栏一致。
+ * Resolve the previous/next page: the sidebar's configured order wins, and an 'auto' (or missing)
+ * sidebar falls back to the order the sidebar itself generates — component pages follow the
+ * declared group order and then the entry id — so paging always matches the sidebar.
  */
 export const resolvePrevNext = (
   themeConfig: ThemeConfig,
   routes: RouteRecord[],
   route: RouteRecord,
   localeBase: string,
+  options: PrevNextOptions = {},
 ): DocSiblings => {
-  const siblings = routes.filter(item => item.locale === route.locale && item.layout === 'doc')
+  // 组件页与文档页共用一套翻页，否则 layout: 'component' 的页面永远拿不到兄弟页
+  // Component and doc pages share the pager; filtering on 'doc' alone left layout: 'component'
+  // pages without any siblings
+  const siblings = routes.filter(
+    item => item.locale === route.locale && (item.layout === 'doc' || item.layout === 'component'),
+  )
   const byPath = new Map(siblings.map(item => [normalizePath(item.path), item]))
   const current = normalizePath(route.path)
 
@@ -72,6 +89,23 @@ export const resolvePrevNext = (
       .filter(path => byPath.has(path))
     // 只有当前页面也在该分组里时才采用侧栏顺序，避免跨分组时丢失翻页
     if (listed.includes(current)) order = listed
+  } else {
+    // 侧栏会自己生成，翻页就跟着同一份结果走；自动链接已是站内绝对路径，不用再补语言前缀
+    // The sidebar generates its own items, so paging reuses that exact order; auto links are
+    // already site-absolute, so they need no locale prefix
+    const generated = flattenLinks(
+      buildAutoSidebar({
+        routes,
+        locale: route.locale,
+        localeBase,
+        scope: key ?? '',
+        groups: options.groups,
+        lang: options.lang ?? route.locale,
+      }),
+    )
+      .map(link => normalizePath(link))
+      .filter(path => byPath.has(path))
+    if (generated.includes(current)) order = generated
   }
 
   const index = order.indexOf(current)
