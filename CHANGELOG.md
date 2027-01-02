@@ -15,9 +15,10 @@ All notable changes to this project are documented in this file. Versions follow
 
 ### Fixed
 
-- Those four panels keep the trigger width after portalling: `min-width` / `width` no longer
-  resolve against the viewport and come from the trigger's visible width instead, converted into
-  the mount container's space so a `transform: scale()` ancestor cannot inflate it
+- `TreeSelect` floors the panel width at the trigger's visible width and `Mentions` /
+  `AutoComplete` take it outright, instead of resolving against the viewport (Cascader still sizes
+  from its columns); the value is converted into the mount container's space, so a
+  `transform: scale()` ancestor cannot inflate it
 - A panel that grows no longer keeps its old coordinates: when Cascader adds a column or the
   filtered options grow, `useDropUp` re-measures through a `ResizeObserver`, so the panel cannot
   cover the trigger or run past the viewport

@@ -13,8 +13,9 @@
 
 ### 修复
 
-- 这四个组件的面板挂到 body 后仍与触发器同宽：`min-width` / `width` 不再按视口解析，改由 `useDropUp`
-  按触发器的可见宽度写入；数值已换算到挂载容器坐标系，`transform: scale()` 祖先里不会偏大
+- `TreeSelect` 的面板最小宽度、`Mentions` / `AutoComplete` 的面板宽度改为取触发器的可见宽度，
+  不再按视口解析（`Cascader` 的面板宽度仍由列内容决定）；数值已换算到挂载容器坐标系，
+  `transform: scale()` 祖先里不会偏大
 - 面板内容变高后不再停在旧坐标：Cascader 多展开一列、候选被过滤后条目变少时，`useDropUp` 用
   `ResizeObserver` 观察面板尺寸并重新测量，面板不会盖到触发器上或溢出视口
 - 面板挂到 body 后键盘用户按 Tab 进不到面板：`Cascader` / `TreeSelect` 用键盘展开时把焦点移入面板
