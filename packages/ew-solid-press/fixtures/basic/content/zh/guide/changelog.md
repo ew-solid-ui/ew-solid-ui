@@ -22,6 +22,15 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
 - `npm view ew-solid-press versions --json` 可以列出全部已发布版本
 - 破坏性变更写在「变更 / Changed」分类下，跨 `0.0.x` 小版本升级前先看这一段
 
+## 0.0.7-beta.5 — 2027-01-02
+
+同批发布：`ew-solid-press@0.0.7-beta.5`、`ew-solid-press-theme-ew-solid-ui@0.0.9-beta.4`。
+
+### 修复
+
+- 侧栏范围里只有当前页时不再渲染空的翻页容器：`.ew-doc-prevnext` 自带 `margin-top` 与上边框，
+  没有邻居时会单独留在正文底部，看起来像一条悬空的分隔线
+
 ## 0.0.7-beta.4 — 2027-01-02
 
 同批发布：`ew-solid-press@0.0.7-beta.4`、`ew-solid-press-theme-ew-solid-ui@0.0.9-beta.3`、

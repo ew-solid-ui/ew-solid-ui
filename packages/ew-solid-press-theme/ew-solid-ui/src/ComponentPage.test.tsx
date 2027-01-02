@@ -177,8 +177,14 @@ describe('ComponentPage 锚点与翻页', () => {
     expect(container.querySelector('h1.ew-doc-page__title')?.textContent).toBe('Button')
     expect(container.querySelector('section.ew-doc-demo h3')?.textContent).toBe('基础用法')
     expect(container.querySelector('.ew-doc-props h2')?.textContent).toBe('API')
-    // 翻页地标由 Container as="nav" 输出，样式仍在 .ew-doc-prevnext 上
-    expect(container.querySelector('nav.ew-doc-prevnext')).not.toBeNull()
+  })
+
+  it('侧栏范围里只有当前页时不渲染空翻页', () => {
+    const { container } = mount()
+
+    // 没有邻居就整块不渲染，否则 .ew-doc-prevnext 会留下一条空的分隔线
+    // With no neighbour the whole block is skipped, so no empty separator is left behind
+    expect(container.querySelector('.ew-doc-prevnext')).toBeNull()
   })
 
   it('渲染上一页 / 下一页，顺序跟随 auto 侧栏', () => {

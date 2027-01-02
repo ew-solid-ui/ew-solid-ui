@@ -25,6 +25,16 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # pin b
 - Breaking changes are called out under "Changed" in the changelog, so read that section before
   upgrading across a minor `0.0.x` bump
 
+## 0.0.7-beta.5 — 2027-01-02
+
+Shipped together: `ew-solid-press@0.0.7-beta.5` and `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.4`.
+
+### Fixed
+
+- The pager is no longer rendered when the sidebar scope holds only the current page: `.ew-doc-prevnext`
+  carries its own `margin-top` and top border, which used to sit at the bottom of the prose as a stray
+  separator with no links around it
+
 ## 0.0.7-beta.4 — 2027-01-02
 
 Shipped together: `ew-solid-press@0.0.7-beta.4`, `ew-solid-press-theme-ew-solid-ui@0.0.9-beta.3`
