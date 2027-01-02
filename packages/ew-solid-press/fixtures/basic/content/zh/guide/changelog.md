@@ -22,9 +22,10 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
 - `npm view ew-solid-press versions --json` 可以列出全部已发布版本
 - 破坏性变更写在「变更 / Changed」分类下，跨 `0.0.x` 小版本升级前先看这一段
 
-## 未发布
+## 0.0.7-beta.4 — 2027-01-02
 
-以下改动已进入代码，`ew-solid-press` 与 `ew-solid-press-theme-ew-solid-ui` 的下一个版本一起发出。
+同批发布：`ew-solid-press@0.0.7-beta.4`、`ew-solid-press-theme-ew-solid-ui@0.0.9-beta.3`、
+`ew-solid-press-theme-minimal@0.0.2-beta.1`。
 
 ### 新增
 
@@ -35,6 +36,22 @@ pnpm add -D ew-solid-press@0.0.4 ew-solid-press-theme-ew-solid-ui@0.0.6  # 两�
   语言的说明，搜索 `loadingIcon` 可直接落到 API 表
 - 组件页标题改用条目的本地化 `name`，侧边栏自动生成的标签也随之准确
 - 两套主题的 API 段都输出 `id="props"` 锚点，搜索结果有稳定的落点
+- 组件页终于有 markdown 页本来就有的右侧目录：条目由组件的示例与属性表推导，且在渲染前就算好，
+  预渲染的页面保持三列，hydration 后不会再把正文宽度挤一下
+- 组件页补上上一页 / 下一页（`ew-solid-ui` 主题与内置 default 主题），顺序与自动生成的侧栏一致
+  （分组声明顺序、组内按条目 id）；minimal 主题这一版还没有翻页
+- 示例区块通过新增的 `demoAnchor` 输出稳定的 `demo-<n>` 锚点，目录与两套主题共用同一套 id
+
+### 变更
+
+- `resolvePrevNext` 现在也遍历 `layout: 'component'` 的路由，并接受可选的 `{ groups, lang }`：侧栏为
+  `'auto'` 或没配时按侧栏自己的生成顺序翻页，与侧栏保持一致
+- `ew-solid-ui` 主题的组件页 API 表改用组件库的 `DataTable`：横向滚动与行悬停交给 `.ew-table`，
+  主题按令牌对齐原来的表格字号与内边距，并补回单元格四边边框；正文里的「更多」与「编辑此页」
+  链接改用 `Typography.Link`，页面标题 / 分区标题 / 示例标题改用 `Typography.Title`，翻页地标改用
+  `Container as="nav"`（字号与断点仍由主题样式掌控）；侧栏与顶部导航的链接改走 `Button` 的 plain
+  变体，保留 `a` 语义与主题样式的同时拿到统一的焦点环；页脚外链改用 `Typography.Link`，顶部 logo
+  改用 `EWImage` 的 `plain` 形态（直出原生 `img`）
 
 ### 修复
 

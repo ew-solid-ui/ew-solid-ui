@@ -1,6 +1,6 @@
 import { For, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { Button, Card, Container, Flex, Text } from 'ew-solid-ui'
+import { Button, Card, Container, Flex, Text, Title } from 'ew-solid-ui'
 import {
   DocContent,
   PageMeta,
@@ -47,9 +47,11 @@ export const Home = (props: DocsPageProps) => {
             {hero().tagline}
           </Text>
         </Show>
-        {/* 首屏标题用 clamp() 跟随视口缩放，组件库的令牌字号表达不了，保留原生 h1 */}
-        {/* The hero title scales with clamp(); the library's token sizes cannot express that, so h1 stays native */}
-        <h1 class="ew-doc-hero__name">{hero().name ?? docs.config.title}</h1>
+        {/* 首屏标题的 clamp() 字号写在 .ew-doc-hero__name 上，Title 只负责输出 h1 与语义 */}
+        {/* The hero's clamp() size lives on .ew-doc-hero__name; Title only renders the h1 */}
+        <Title as="h1" level={1} class="ew-doc-hero__name">
+          {hero().name ?? docs.config.title}
+        </Title>
         <Show when={hero().text ?? docs.config.description}>
           <Text as="p" class="ew-doc-hero__text">
             {hero().text ?? docs.config.description}

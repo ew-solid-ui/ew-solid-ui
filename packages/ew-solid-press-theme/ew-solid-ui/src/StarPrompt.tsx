@@ -191,8 +191,10 @@ export const StarPrompt = () => {
               : `${remaining()} to go`}
         </Text>
       </Flex>
-      {/* 进度条是纯图形：组件库没有对应组件，保留原生 div / span，避免 Text 额外写入字号与颜色 */}
-      {/* The progress bar is pure graphics: no library component fits, so div / span stay native */}
+      {/* 进度条保留原生 div / span：Progress 只表达 0-100 百分比，既不透传 aria-label，
+          也无法把 aria-valuemax 换成「目标星数」，这里要的是带语义的自定义量表 */}
+      {/* The progress bar stays native: Progress only expresses a 0-100 percentage, forwards no
+          aria-label and cannot express the star goal as aria-valuemax, which this scale needs */}
       <div
         class="ew-doc-star-prompt__bar"
         role="progressbar"

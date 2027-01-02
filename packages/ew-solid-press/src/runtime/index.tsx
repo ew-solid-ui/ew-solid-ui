@@ -12,6 +12,7 @@ import { resolveThemeConfig } from './config'
 import { createTranslator } from './i18n'
 import { matchRoute, normalizePath, stripBase } from './router'
 import { matchSidebarKey, relativeToLocale } from './nav'
+import { resolveComponentToc, resolveDocEntries } from './component-data'
 import { PageMetaProvider, type PageMetaData, type SetPageMeta } from './meta'
 
 export interface AppProps {
@@ -174,6 +175,28 @@ export const App = (props: AppProps) => {
     )
   }
 
+  // 组件页的目录不在 markdown 模块上，由条目数据推导出来。这样 SSR 阶段就有目录，
+  // 预渲染与 hydration 的列数一致，不会出现先两列后三列、正文宽度跳一下的问题。
+  // Component pages carry no outline on their markdown module, so it is derived from the entry
+  // data. SSR therefore knows the outline up front and the prerendered column count matches
+  // hydration instead of jumping from two columns to three.
+  const toc = createMemo(() => {
+    const current = view()
+    // themeConfig.outline 为 false 时目录整体关闭，组件页也不能凭条目数据再生成一份，
+    // 否则关掉目录的站点仍会留出一列右栏把正文挤窄
+    // With outline: false the outline is off site-wide, so component pages must not derive one
+    // from their entry data either — otherwise the right column stays and squeezes the prose
+    if (themeConfig().outline === false) return undefined
+    if (current.route?.layout !== 'component') return current.mod?.toc
+    if (!current.mod) return undefined
+    return resolveComponentToc(
+      resolveDocEntries(current.mod),
+      current.route.id,
+      lang(),
+      props.config.componentDocs.propsTable,
+    )
+  })
+
   return (
     <DocsProvider
       value={{
@@ -205,7 +228,7 @@ export const App = (props: AppProps) => {
       <PageMetaProvider onChange={updatePageMeta}>
         <Dynamic
           component={props.theme.Layout}
-          toc={view().mod?.toc}
+          toc={toc()}
           showSidebar={showSidebar()}
           showAside={layout() === 'doc' || layout() === 'component'}
           searchOpen={searchOpen()}
@@ -243,7 +266,7 @@ export const App = (props: AppProps) => {
 export { Demo } from './demo'
 export { ClientOnly } from './client-only'
 export { DocsProvider, useDocs, useDocsOptional } from './context'
-export { resolveDocEntries } from './component-data'
+export { demoAnchor, resolveComponentToc, resolveDocEntries } from './component-data'
 export { CodeCopyButton, CodeSource, HighlightedCode, resolveCodeBlockOptions } from './code-block'
 export { getCodeHighlighter, setCodeHighlighter } from './highlight'
 export type { CodeSourceProps, HighlightedCodeProps, ResolvedCodeBlockOptions } from './code-block'

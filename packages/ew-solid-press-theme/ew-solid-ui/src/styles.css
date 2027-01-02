@@ -567,26 +567,39 @@ pre {
   margin-top: 36px;
 }
 
-.ew-doc-table-wrap {
-  overflow-x: auto;
+/* API 分区标题按文档页 h2 的层级给字号：Title 自带 margin: 0，这里补回下间距。
+   元素选择器权重高于 .ew-typography--title-2，不依赖样式加载顺序。 */
+/* The API section heading follows the doc h2 scale: Title resets the margin, so the gap is added
+   back here. The element selector outweighs .ew-typography--title-2 regardless of load order. */
+.ew-doc-props h2 {
+  margin: 0 0 16px;
+  font-size: 22px;
 }
 
-.ew-doc-table-wrap table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
+/* API 表由组件库的 DataTable 渲染：令牌对齐文档站原来的表格，边框再补回四边 */
+/* The API table renders through the library's DataTable: the tokens match the docs' previous
+   table, and the borders are completed on all four sides below */
+.ew-doc-props .ew-table {
+  --ew-table-font-size: 14px;
+  --ew-table-border: var(--ew-doc-border);
+  --ew-table-head-bg: var(--ew-doc-surface);
+  --ew-table-head-color: var(--ew-doc-text);
+  --ew-table-head-font-size: 14px;
+  --ew-table-head-padding-y: 8px;
+  --ew-table-head-padding-x: 12px;
+  --ew-table-cell-padding: 8px 12px;
 }
 
-.ew-doc-table-wrap th,
-.ew-doc-table-wrap td {
-  border: 1px solid var(--ew-doc-border);
-  padding: 8px 12px;
-  text-align: left;
-  vertical-align: top;
-}
-
-.ew-doc-table-wrap th {
-  background: var(--ew-doc-surface);
+/* DataTable 默认只画行分隔线，这里把单元格四边补齐；border-collapse 会把相邻边合成一条线。
+   正文单元格多压一层选择器：库里的 .ew-table__row:last-child .ew-table__td 是 (0,3,0)，
+   权重必须高过它才能把最后一行的下边框也补回来，不依赖样式加载顺序。
+   DataTable only draws row separators, so the cells get all four sides; border-collapse merges
+   shared edges into one line. The body cells carry an extra class because the library's
+   .ew-table__row:last-child .ew-table__td weighs (0,3,0): the theme has to outrank it to restore
+   the bottom border on the last row, without relying on stylesheet order. */
+.ew-doc-props .ew-doc-props-table .ew-table__th,
+.ew-doc-props .ew-doc-props-table .ew-table__row .ew-table__td {
+  border: 1px solid var(--ew-table-border);
 }
 
 /* ---------- 首页 ---------- */

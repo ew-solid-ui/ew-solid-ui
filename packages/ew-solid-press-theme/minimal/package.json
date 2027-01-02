@@ -1,6 +1,6 @@
 {
   "name": "ew-solid-press-theme-minimal",
-  "version": "0.0.1",
+  "version": "0.0.2-beta.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ew-solid-ui/ew-solid-ui.git",
@@ -31,7 +31,7 @@
     "minisearch": "^7.1.2"
   },
   "peerDependencies": {
-    "ew-solid-press": ">=0.0.6 <0.1.0",
+    "ew-solid-press": ">=0.0.7-beta.4 <0.1.0",
     "solid-js": "^1.9.0"
   },
   "devDependencies": {

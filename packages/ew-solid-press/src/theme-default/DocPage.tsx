@@ -12,7 +12,10 @@ const composeTitle = (title: string | undefined, siteTitle: string): string =>
 export const DocPage = (props: { route: RouteRecord; mod: PageModule }) => {
   const docs = useDocs()
   const links = createMemo(() =>
-    resolvePrevNext(docs.themeConfig, docs.routes, props.route, docs.localeBase),
+    resolvePrevNext(docs.themeConfig, docs.routes, props.route, docs.localeBase, {
+      groups: docs.config.componentDocs.groups,
+      lang: docs.lang,
+    }),
   )
   const description = () => (props.route.meta?.description as string | undefined) ?? docs.config.description
   const editLink = () => {

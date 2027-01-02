@@ -1,14 +1,29 @@
 import { For, Show, createEffect, createMemo, createSignal, on, type Component } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { Badge, Button, CodeBlock, Container, Flex, Text } from 'ew-solid-ui'
+import {
+  Badge,
+  Button,
+  CodeBlock,
+  Container,
+  DataTable,
+  Flex,
+  Link,
+  Text,
+  Title,
+  type TableColumn,
+} from 'ew-solid-ui'
 import {
   PageMeta,
+  demoAnchor,
   isZh,
   resolveDocEntries,
+  resolvePrevNext,
   useDocs,
+  withBase,
   type DocDemo,
   type DocsPageProps,
   type Localized,
+  type PropRow,
 } from 'ew-solid-press/runtime'
 
 const pick = (value: Localized | string | undefined, zh: boolean): string => {
@@ -17,7 +32,8 @@ const pick = (value: Localized | string | undefined, zh: boolean): string => {
 }
 
 interface RenderDemo {
-  key: string
+  /** 示例区块的锚点 id，与右侧目录里的条目一一对应 / Anchor id shared with the outline entry */
+  anchor: string
   title: string
   desc: string
   since?: string
@@ -53,16 +69,16 @@ export const ComponentPage = (props: DocsPageProps) => {
     const list: RenderDemo[] = []
     if (current.demo) {
       list.push({
-        key: 'basic',
+        anchor: '',
         title: label('基础用法', 'Basic usage'),
         desc: '',
         demo: current.demo,
         code: current.code ?? '',
       })
     }
-    for (const [index, demo] of (current.demos ?? []).entries()) {
+    for (const demo of current.demos ?? []) {
       list.push({
-        key: `demo-${index}`,
+        anchor: '',
         title: pick((demo as DocDemo).title, zh()),
         desc: pick(demo.desc, zh()),
         since: demo.since,
@@ -70,8 +86,42 @@ export const ComponentPage = (props: DocsPageProps) => {
         code: demo.code,
       })
     }
-    return list
+    // 锚点按渲染顺序统一编号，与运行时生成的目录用同一套 id
+    // Anchors are numbered by render order and share the runtime outline's ids
+    return list.map((demo, index) => ({ ...demo, anchor: demoAnchor(index) }))
   })
+
+  const links = createMemo(() =>
+    resolvePrevNext(docs.themeConfig, docs.routes, props.route, docs.localeBase, {
+      groups: docs.config.componentDocs.groups,
+      lang: docs.lang,
+    }),
+  )
+
+  // API 表交给组件库的 DataTable：列定义只描述文档字段，边框、表头底色与悬停都由 .ew-table 负责
+  // The API table is the library's DataTable: the columns only describe doc fields, while borders,
+  // header fill and row hover stay with .ew-table
+  const propColumns = createMemo<TableColumn<PropRow>[]>(() => [
+    {
+      key: 'name',
+      title: label('属性', 'Prop'),
+      width: '160px',
+      render: prop => <Text code>{prop.name}</Text>,
+    },
+    {
+      key: 'type',
+      title: label('类型', 'Type'),
+      width: '240px',
+      render: prop => <Text code>{prop.type}</Text>,
+    },
+    {
+      key: 'default',
+      title: label('默认值', 'Default'),
+      width: '120px',
+      render: prop => prop.default ?? '—',
+    },
+    { key: 'desc', title: label('说明', 'Description'), render: prop => pick(prop.desc, zh()) },
+  ])
 
   return (
     <Container as="article" size="none" class="ew-doc-page">
@@ -92,9 +142,12 @@ export const ComponentPage = (props: DocsPageProps) => {
         {current => (
           <>
             <Flex as="header" align="center" gap={12} wrap class="ew-doc-page__headline">
-              {/* 页面级字号由主题控制，Title 的令牌字号会顶掉它，保留原生 h1 */}
-              {/* Page headings are sized by the theme, so h1 stays native instead of Title */}
-              <h1 class="ew-doc-page__title">{pick(current().name, zh())}</h1>
+              {/* Title 只负责输出 h1 与语义，字号、行高与间距仍由主题的 .ew-doc-page__title 掌控 */}
+              {/* Title only renders the h1 and its semantics; size, line height and spacing stay
+                  with the theme's .ew-doc-page__title */}
+              <Title as="h1" level={1} class="ew-doc-page__title">
+                {pick(current().name, zh())}
+              </Title>
               <Show when={pick(current().badge, zh())}>
                 <Badge tone="primary">{pick(current().badge, zh())}</Badge>
               </Show>
@@ -120,11 +173,14 @@ export const ComponentPage = (props: DocsPageProps) => {
 
             <For each={demos()}>
               {demo => (
-                <Container as="section" size="none" class="ew-doc-demo">
+                <Container as="section" size="none" class="ew-doc-demo" id={demo.anchor}>
                   <Flex as="header" align="center" gap={10} class="ew-doc-demo__head">
-                    {/* 示例标题字号由主题按卡片密度控制，保留原生 h3 */}
-                    {/* Demo headings are sized by the theme for card density, so h3 stays native */}
-                    <h3>{demo.title}</h3>
+                    {/* 示例标题同样交给 Title，卡片里的字号由 .ew-doc-demo__head h3 按住 */}
+                    {/* Demo headings go through Title as well; the card's size stays with
+                        .ew-doc-demo__head h3 */}
+                    <Title as="h3" level={3}>
+                      {demo.title}
+                    </Title>
                     <Show when={docs.config.componentDocs.versionBadge && demo.since}>
                       <Badge tone="primary">
                         {docs.t('version')} {demo.since}
@@ -157,51 +213,73 @@ export const ComponentPage = (props: DocsPageProps) => {
               {/* props 有独立锚点，搜索命中属性后可以直接跳到这里 */}
               {/* Props get their own anchor so a prop hit can jump straight here */}
               <Container as="section" size="none" class="ew-doc-props" id="props">
-                {/* 分区标题字号由主题控制，Title 的令牌字号会顶掉它，保留原生 h2 */}
-                {/* Section headings are sized by the theme, so h2 stays native */}
-                <h2>{label('API', 'API')}</h2>
-                {/* 表格的横向滚动由原生 wrapper 提供，组件库没有对应的滚动容器 */}
-                {/* The native wrapper owns horizontal scrolling; the library ships no scroll container */}
-                <div class="ew-doc-table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{label('属性', 'Prop')}</th>
-                        <th>{label('类型', 'Type')}</th>
-                        <th>{label('默认值', 'Default')}</th>
-                        <th>{label('说明', 'Description')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <For each={current().props}>
-                        {prop => (
-                          <tr>
-                            <td>
-                              <code>{prop.name}</code>
-                            </td>
-                            <td>
-                              <code>{prop.type}</code>
-                            </td>
-                            <td>{prop.default ?? '—'}</td>
-                            <td>{pick(prop.desc, zh())}</td>
-                          </tr>
-                        )}
-                      </For>
-                    </tbody>
-                  </table>
-                </div>
+                {/* 分区标题用 Title 输出 h2，字号与下间距由 .ew-doc-props h2 按文档页 h2 的层级给出 */}
+                {/* The section heading renders through Title; .ew-doc-props h2 sizes it like a doc h2 */}
+                <Title as="h2" level={2}>
+                  {label('API', 'API')}
+                </Title>
+                {/* 横向滚动、表头与单元格样式由 DataTable 自己的 .ew-table 提供 */}
+                {/* Horizontal scrolling, header and cell styling come from DataTable's own .ew-table */}
+                <DataTable
+                  class="ew-doc-props-table"
+                  columns={propColumns()}
+                  data={current().props ?? []}
+                  rowKey={prop => prop.name}
+                />
               </Container>
             </Show>
 
             <Show when={current().more}>
               {more => (
                 <Text as="p" class="ew-doc-page__edit">
-                  <a href={more().href} target="_blank" rel="noreferrer">
+                  {/* 外链用 Typography.Link，字号与颜色跟随段落，悬停下划线由链接组件负责 */}
+                  {/* External link goes through Typography.Link: size and color follow the
+                      paragraph, and the hover underline belongs to the link component */}
+                  <Link href={more().href} target="_blank" rel="noreferrer">
                     {pick(more().label, zh()) || more().href}
-                  </a>
+                  </Link>
                 </Text>
               )}
             </Show>
+            {/* 组件页与文档页共用翻页：顺序由侧栏生成，样式沿用 .ew-doc-prevnext。
+                Container 只输出 nav 地标，display / gap 与断点切换留给主题样式。 */}
+            {/* Component pages share the pager with doc pages: the order comes from the sidebar
+                and the styling stays on .ew-doc-prevnext. Container only renders the nav landmark,
+                leaving display, gap and the breakpoint switch to the theme stylesheet. */}
+            <Container as="nav" size="none" class="ew-doc-prevnext">
+              <Show when={links().prev}>
+                {item => (
+                  <Button
+                    variant="plain"
+                    href={withBase(docs.config.base, item().path)}
+                    class="ew-doc-prevnext__link ew-doc-prevnext__link--prev"
+                  >
+                    <Text as="span" class="ew-doc-prevnext__label">
+                      {docs.t('previous')}
+                    </Text>
+                    <Text as="span" class="ew-doc-prevnext__title">
+                      {item().title}
+                    </Text>
+                  </Button>
+                )}
+              </Show>
+              <Show when={links().next}>
+                {item => (
+                  <Button
+                    variant="plain"
+                    href={withBase(docs.config.base, item().path)}
+                    class="ew-doc-prevnext__link ew-doc-prevnext__link--next"
+                  >
+                    <Text as="span" class="ew-doc-prevnext__label">
+                      {docs.t('next')}
+                    </Text>
+                    <Text as="span" class="ew-doc-prevnext__title">
+                      {item().title}
+                    </Text>
+                  </Button>
+                )}
+              </Show>
+            </Container>
           </>
         )}
       </Show>

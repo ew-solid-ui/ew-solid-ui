@@ -113,6 +113,46 @@ describe('resolvePrevNext', () => {
     expect(result.prev?.path).toBe('/guide/configuration')
     expect(result.next?.path).toBe('/guide/plugins')
   })
+
+  it('pages through component routes in the auto sidebar order', () => {
+    const component = (id: string, group: string): RouteRecord => ({
+      path: `/components/${id}`,
+      locale: 'root',
+      layout: 'component',
+      file: '/data.tsx',
+      id,
+      group,
+      title: id,
+    })
+    const componentRoutes = [
+      component('affix', 'basic'),
+      component('button', 'basic'),
+      component('card', 'data'),
+      component('alert', 'feedback'),
+      // 同一站点的文档页不参与组件页翻页
+      ...routes,
+    ]
+    const config: ThemeConfig = { sidebar: { '/components/': 'auto' } }
+    const options = {
+      groups: { basic: { zh: '基础', en: 'Basic' }, data: { zh: '数据', en: 'Data' } },
+      lang: 'en',
+    }
+
+    // 声明过的分组按配置顺序，未声明的分组排在后面；组内按条目 id
+    expect(resolvePrevNext(config, componentRoutes, componentRoutes[0], '/', options).next?.path).toBe(
+      '/components/button',
+    )
+    expect(resolvePrevNext(config, componentRoutes, componentRoutes[1], '/', options).next?.path).toBe(
+      '/components/card',
+    )
+    expect(resolvePrevNext(config, componentRoutes, componentRoutes[2], '/', options).next?.path).toBe(
+      '/components/alert',
+    )
+    const last = resolvePrevNext(config, componentRoutes, componentRoutes[3], '/', options)
+    expect(last.prev?.path).toBe('/components/card')
+    // 组件页只在组件路由之间翻页，不会翻到指南页
+    expect(last.next).toBeUndefined()
+  })
 })
 
 describe('matchSidebarKey', () => {

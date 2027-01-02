@@ -1,7 +1,7 @@
 import { For, Show, createMemo } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import type { DocDemo, DocEntry, Localized, RouteRecord } from 'ew-solid-press/runtime'
-import { CodeSource, PageMeta, isZh, useDocs } from 'ew-solid-press/runtime'
+import { CodeSource, PageMeta, demoAnchor, isZh, useDocs } from 'ew-solid-press/runtime'
 import type { PageModule } from './DocPage'
 
 const pick = (value: Localized | string | undefined, zh: boolean): string => {
@@ -53,8 +53,8 @@ export const ComponentPage = (props: { route: RouteRecord; mod: PageModule }) =>
             </Show>
 
             <For each={demos()}>
-              {demo => (
-                <section class="ewp-demo">
+              {(demo, index) => (
+                <section class="ewp-demo" id={demoAnchor(index())}>
                   <header class="ewp-demo__head">
                     <h3>{pick(demo.title, zh())}</h3>
                     <Show when={docs.config.componentDocs.versionBadge && demo.since}>
@@ -81,7 +81,7 @@ export const ComponentPage = (props: { route: RouteRecord; mod: PageModule }) =>
             </For>
 
             <Show when={docs.config.componentDocs.propsTable && current().props?.length}>
-              <section class="ewp-props">
+              <section class="ewp-props" id="props">
                 <h2>API</h2>
                 <div class="ewp-table">
                   <table>

@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import { Anchor, Flex, LayoutFooter, LayoutSider, Text, type AnchorItem } from 'ew-solid-ui'
+import { Anchor, Flex, LayoutFooter, LayoutSider, Link, Text, type AnchorItem } from 'ew-solid-ui'
 import { useDocs, type TocItem } from 'ew-solid-press/runtime'
 
 /** 把扁平大纲整理成 h2 为父、h3 为子的两级结构 */
@@ -66,9 +66,10 @@ export const Footer = () => {
             </Text>
             <For each={links()}>
               {item => (
-                <a href={item.link} target="_blank" rel="noreferrer">
+                // 页脚外链与正文链接一致，走 Typography.Link / Footer links use Typography.Link like prose links
+                <Link href={item.link} target="_blank" rel="noreferrer">
                   {item.text}
-                </a>
+                </Link>
               )}
             </For>
           </Flex>

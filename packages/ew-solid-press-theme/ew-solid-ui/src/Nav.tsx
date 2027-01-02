@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import { Button, Container, Flex, Icon, Text, ThemeSwitcher, useTheme } from 'ew-solid-ui'
+import { Button, Container, EWImage, Flex, Icon, Text, ThemeSwitcher, useTheme } from 'ew-solid-ui'
 import { alternateLocalePath, localeLink, normalizePath, useDocs, withBase } from 'ew-solid-press/runtime'
 
 /**
@@ -55,23 +55,34 @@ export const Nav = (props: { menuOpen?: boolean; onMenu: () => void }) => {
         >
           <Icon name="menu" size="sm" />
         </Button>
-        <a class="ew-doc-nav__brand" href={withBase(docs.config.base, localeLink('/', docs.localeBase))}>
+        {/* 品牌位也是链接，走 Button plain：内联对齐与字号仍由 .ew-doc-nav__brand 决定 */}
+        {/* The brand is a link too, so it uses Button plain; alignment and size stay with
+            .ew-doc-nav__brand */}
+        <Button
+          variant="plain"
+          class="ew-doc-nav__brand"
+          href={withBase(docs.config.base, localeLink('/', docs.localeBase))}
+        >
           <Show when={logo()}>
-            <img src={withBase(docs.config.base, logo() as string)} alt="" />
+            {/* logo 用 EWImage 的 plain 形态：直出原生 img，尺寸仍由 .ew-doc-nav__brand img 决定 */}
+            {/* The logo uses EWImage's plain form: a raw img, sized by .ew-doc-nav__brand img */}
+            <EWImage plain src={withBase(docs.config.base, logo() as string)} alt="" />
           </Show>
           <Text as="span" inherit>
             {docs.config.title}
           </Text>
-        </a>
+        </Button>
         {/* 站内导航在 820px 断点整块隐藏，Flex 会用内联 display 压过这条媒体查询，保留原生 nav */}
         {/* The links block is hidden at the 820px breakpoint, and Flex's inline display would beat
             that media query, so this nav stays native */}
         <nav class="ew-doc-nav__links">
           <For each={nav()}>
             {item => (
-              <a href={href(item.link)}>
+              // 导航项用 Button plain，主题的 .ew-doc-nav__links a 仍按元素生效
+              // Nav items use Button plain; the theme's .ew-doc-nav__links a still matches the element
+              <Button variant="plain" href={href(item.link)}>
                 {item.text}
-              </a>
+              </Button>
             )}
           </For>
         </nav>

@@ -10,7 +10,11 @@ const T = {
   version: '版本',
 } as Record<string, string>
 
-const docsValue = (route: RouteRecord): DocsContextValue =>
+const docsValue = (
+  route: RouteRecord,
+  routes: RouteRecord[] = [],
+  sidebar: Record<string, 'auto'> = {},
+): DocsContextValue =>
   ({
     config: {
       title: 'Docs',
@@ -21,12 +25,12 @@ const docsValue = (route: RouteRecord): DocsContextValue =>
       componentDocs: { propsTable: true, versionBadge: true },
       redirects: {},
     },
-    routes: [],
+    routes,
     route,
     currentPath: route.path,
     lang: 'zh-CN',
     localeBase: '/zh/',
-    themeConfig: {},
+    themeConfig: { sidebar },
     t: (key: string) => T[key] ?? key,
     navigate: () => {},
     openSearch: () => {},
@@ -59,6 +63,7 @@ const mod = {
       demo: () => null,
       code: 'const a = 1',
       demos: [{ title: '次要样式', demo: () => null, code: 'const b = 2' }],
+      props: [{ name: 'size', type: 'string', desc: '尺寸' }],
     },
   ],
 } as unknown as DocsPageModule
@@ -139,5 +144,61 @@ describe('ComponentPage 批量展开', () => {
 
     await waitFor(() => expect(actions(container)?.textContent).toBe('展开代码'))
     expect(expanded(container)).toEqual(['false'])
+  })
+})
+
+describe('ComponentPage 锚点与翻页', () => {
+  it('示例区块与 props 区块带稳定锚点，可直接被目录引用', () => {
+    const { container } = mount()
+
+    expect(container.querySelector('section.ew-doc-demo#demo-0')).not.toBeNull()
+    expect(container.querySelector('section.ew-doc-demo#demo-1')).not.toBeNull()
+    expect(container.querySelector('section.ew-doc-props#props')).not.toBeNull()
+  })
+
+  it('API 表由组件库的 DataTable 渲染，列与数据都来自条目', () => {
+    const { container } = mount()
+
+    expect(container.querySelector('.ew-doc-props .ew-table .ew-table__table')).not.toBeNull()
+    expect(container.querySelectorAll('.ew-doc-props .ew-table__th')).toHaveLength(4)
+
+    const cells = [...container.querySelectorAll('.ew-doc-props .ew-table__td')]
+    expect(cells.map(cell => cell.textContent)).toEqual([
+      'size',
+      'string',
+      '—',
+      '尺寸',
+    ])
+  })
+
+  it('标题走 Title，仍输出 h1 / h2 / h3 语义标签', () => {
+    const { container } = mount()
+
+    expect(container.querySelector('h1.ew-doc-page__title')?.textContent).toBe('Button')
+    expect(container.querySelector('section.ew-doc-demo h3')?.textContent).toBe('基础用法')
+    expect(container.querySelector('.ew-doc-props h2')?.textContent).toBe('API')
+    // 翻页地标由 Container as="nav" 输出，样式仍在 .ew-doc-prevnext 上
+    expect(container.querySelector('nav.ew-doc-prevnext')).not.toBeNull()
+  })
+
+  it('渲染上一页 / 下一页，顺序跟随 auto 侧栏', () => {
+    const sibling = (id: string, title: string): RouteRecord =>
+      ({ ...ROUTE, id, path: `/zh/components/${id}`, title }) as unknown as RouteRecord
+    const affix = sibling('affix', 'Affix')
+    const tabs = sibling('tabs', 'Tabs')
+    const { container } = render(() => (
+      <DocsProvider value={docsValue(ROUTE, [affix, ROUTE, tabs], { '/components/': 'auto' })}>
+        <ComponentPage route={ROUTE} mod={mod} />
+      </DocsProvider>
+    ))
+
+    const nav = container.querySelector('nav.ew-doc-prevnext')
+    expect(nav).not.toBeNull()
+    expect(nav?.querySelector('.ew-doc-prevnext__link--prev')?.getAttribute('href')).toContain(
+      '/zh/components/affix',
+    )
+    expect(nav?.querySelector('.ew-doc-prevnext__link--next')?.getAttribute('href')).toContain(
+      '/zh/components/tabs',
+    )
   })
 })

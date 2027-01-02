@@ -1,7 +1,16 @@
 import { For, Show, createMemo, type Component } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import type { DocDemo, Localized, RouteRecord } from '../types'
-import { CodeSource, PageMeta, isZh, resolveDocEntries, useDocs } from 'ew-solid-press/runtime'
+import {
+  CodeSource,
+  PageMeta,
+  demoAnchor,
+  isZh,
+  resolveDocEntries,
+  resolvePrevNext,
+  useDocs,
+  withBase,
+} from 'ew-solid-press/runtime'
 import type { PageModule } from './DocPage'
 
 const pick = (value: Localized | string | undefined, zh: boolean): string => {
@@ -10,7 +19,8 @@ const pick = (value: Localized | string | undefined, zh: boolean): string => {
 }
 
 interface RenderDemo {
-  key: string
+  /** 示例区块的锚点 id，与右侧目录里的条目一一对应 / Anchor id shared with the outline entry */
+  anchor: string
   title: string
   desc: string
   since?: string
@@ -35,16 +45,16 @@ export const ComponentPage = (props: { route: RouteRecord; mod: PageModule }) =>
     const list: RenderDemo[] = []
     if (current.demo) {
       list.push({
-        key: 'basic',
+        anchor: '',
         title: label('基础用法', 'Basic usage'),
         desc: '',
         demo: current.demo,
         code: current.code ?? '',
       })
     }
-    for (const [index, demo] of (current.demos ?? []).entries()) {
+    for (const demo of current.demos ?? []) {
       list.push({
-        key: `demo-${index}`,
+        anchor: '',
         title: pick((demo as DocDemo).title, zh()),
         desc: pick(demo.desc, zh()),
         since: demo.since,
@@ -52,8 +62,17 @@ export const ComponentPage = (props: { route: RouteRecord; mod: PageModule }) =>
         code: demo.code,
       })
     }
-    return list
+    // 锚点按渲染顺序统一编号，与运行时生成的目录用同一套 id
+    // Anchors are numbered by render order and share the runtime outline's ids
+    return list.map((demo, index) => ({ ...demo, anchor: demoAnchor(index) }))
   })
+
+  const links = createMemo(() =>
+    resolvePrevNext(docs.themeConfig, docs.routes, props.route, docs.localeBase, {
+      groups: docs.config.componentDocs.groups,
+      lang: docs.lang,
+    }),
+  )
 
   return (
     <article class="ew-doc-page">
@@ -83,7 +102,7 @@ export const ComponentPage = (props: { route: RouteRecord; mod: PageModule }) =>
 
             <For each={demos()}>
               {demo => (
-                <section class="ew-doc-demo">
+                <section class="ew-doc-demo" id={demo.anchor}>
                   <header class="ew-doc-demo__head">
                     <h3>{demo.title}</h3>
                     <Show when={docs.config.componentDocs.versionBadge && demo.since}>
@@ -150,6 +169,33 @@ export const ComponentPage = (props: { route: RouteRecord; mod: PageModule }) =>
                 </p>
               )}
             </Show>
+            {/* 组件页与文档页共用翻页：顺序由侧栏生成，样式沿用 .ew-doc-prevnext */}
+            {/* Component pages share the pager with doc pages: the order comes from the sidebar
+                and the styling stays on .ew-doc-prevnext */}
+            <nav class="ew-doc-prevnext">
+              <Show when={links().prev}>
+                {item => (
+                  <a
+                    class="ew-doc-prevnext__link ew-doc-prevnext__link--prev"
+                    href={withBase(docs.config.base, item().path)}
+                  >
+                    <span class="ew-doc-prevnext__label">{docs.t('previous')}</span>
+                    <span class="ew-doc-prevnext__title">{item().title}</span>
+                  </a>
+                )}
+              </Show>
+              <Show when={links().next}>
+                {item => (
+                  <a
+                    class="ew-doc-prevnext__link ew-doc-prevnext__link--next"
+                    href={withBase(docs.config.base, item().path)}
+                  >
+                    <span class="ew-doc-prevnext__label">{docs.t('next')}</span>
+                    <span class="ew-doc-prevnext__title">{item().title}</span>
+                  </a>
+                )}
+              </Show>
+            </nav>
           </>
         )}
       </Show>
