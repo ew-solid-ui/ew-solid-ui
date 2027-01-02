@@ -110,7 +110,10 @@ export function Cascader(props: CascaderProps) {
         const options = panelEl?.querySelectorAll<HTMLButtonElement>('[role="option"]')
         const first = options ? Array.from(options).find(option => !option.disabled) : undefined
         if (!first) return
-        first.focus()
+        // preventScroll：第一帧面板还没切到 fixed，浏览器会为了露出焦点元素把页面滚走
+        // preventScroll: on the first frame the panel is not fixed yet, and the browser would scroll
+        // the page to reveal the focused item
+        first.focus({ preventScroll: true })
         restoreFocus = true
       })
       return
