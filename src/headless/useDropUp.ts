@@ -203,6 +203,15 @@ export interface UseDropUpOptions {
   panel?: () => HTMLElement | null | undefined
   /** 触发器元素，默认取 rootEl / Trigger element, defaults to rootEl */
   anchor?: () => HTMLElement | null | undefined
+  /**
+   * 面板宽度对齐触发器：`width` 直接写宽（Mentions / AutoComplete 这类整行面板），
+   * `min-width` 只保底（TreeSelect 的面板允许比触发器宽）。取值已换算到面板所在坐标系，
+   * 带缩放的祖先里不会偏大。
+   * Match the panel width to the trigger: `width` sets it outright for full-row panels such as
+   * Mentions / AutoComplete, `min-width` only floors it for TreeSelect. The value is converted into
+   * the panel's coordinate space, so a scaled ancestor does not inflate it.
+   */
+  matchWidth?: 'width' | 'min-width'
 }
 
 export interface UseDropUpReturn {
@@ -348,11 +357,22 @@ export const useDropUp = (
       // otherwise the popover level (900) is buried behind the mask (1000).
       const layer = bindLayer(panel, true)
       const layerZ = layer ? Number.parseInt(getComputedStyle(layer).zIndex, 10) : Number.NaN
+      // 宽度按触发器可见宽度写：anchor 已换算到包含块坐标系，缩放祖先里不会偏大
+      // The width comes from the trigger's visible width; `anchor` is already in the containing
+      // block's space, so a scaled ancestor no longer inflates it
+      const width = `${Math.round(anchor.width)}px`
+      const widthStyle =
+        options.matchWidth === 'width'
+          ? { width }
+          : options.matchWidth === 'min-width'
+            ? { 'min-width': width }
+            : {}
       setPanelStyle({
         position: 'fixed',
         top: `${Math.round(top)}px`,
         left: `${Math.round(left)}px`,
         'max-height': `${available}px`,
+        ...widthStyle,
         ...(Number.isNaN(layerZ) ? {} : { 'z-index': `${layerZ + 1}` }),
       })
       return
@@ -399,8 +419,17 @@ export const useDropUp = (
     // Re-measure on scroll and resize; a portalled panel is fixed, so it has to follow the trigger
     window.addEventListener('scroll', measure, true)
     window.addEventListener('resize', measure)
+    // 面板自身高度也会变（Cascader 多展开一列、候选被过滤后条目变少），fixed 坐标不会自己跟着
+    // 走；观察尺寸后重测，它只在尺寸真的变化时回调，写入同样的值不会形成循环
+    // The panel height changes on its own too (one more Cascader column, fewer filtered options) and
+    // fixed coordinates do not follow; observe the size and re-measure. It only fires on real size
+    // changes, so writing the same values cannot loop.
+    const observer =
+      panel && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined
+    observer?.observe(panel as HTMLElement)
     onCleanup(() => {
       cancelAnimationFrame(frame)
+      observer?.disconnect()
       window.removeEventListener('scroll', measure, true)
       window.removeEventListener('resize', measure)
     })

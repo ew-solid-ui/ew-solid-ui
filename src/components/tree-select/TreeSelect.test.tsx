@@ -111,4 +111,19 @@ describe('面板挂载', () => {
 
     expect(portal.querySelector('.ew-tree-select__panel')).toBeTruthy()
   })
+
+  it('键盘展开时焦点进入树，Esc 收起并还给触发器', () => {
+    render(() => <RawTreeSelect data={DATA} />)
+    const trigger = document.querySelector('[aria-haspopup="tree"]') as HTMLElement
+    // 浏览器里 Enter 会派发 click，这里拆成两步模拟 / A real browser turns Enter into a click
+    fireEvent.keyDown(trigger, { key: 'Enter' })
+    fireEvent.click(trigger)
+
+    const row = document.querySelector('.ew-tree__row[tabindex]') as HTMLElement
+    expect(document.activeElement).toBe(row)
+
+    fireEvent.keyDown(row, { key: 'Escape' })
+    expect(document.querySelector('.ew-tree-select__panel')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
 })

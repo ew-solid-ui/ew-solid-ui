@@ -1,4 +1,4 @@
-import { Show, createMemo, createSignal, splitProps, type JSX } from 'solid-js'
+import { Show, createEffect, createMemo, createSignal, splitProps, type JSX } from 'solid-js'
 import { isServer } from 'solid-js/web'
 import { Button } from '../button'
 import { Icon } from '../icon'
@@ -74,15 +74,51 @@ export function TreeSelect(props: TreeSelectProps) {
       appendTo: () =>
         local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
       panel: () => panelEl,
+      // 面板至少与触发器同宽：旧 CSS 的 min-width: 100% 挂到 body 后会按视口解析
+      // The panel is at least as wide as the trigger: the old min-width: 100% resolved against the
+      // viewport once the panel lived on body
+      matchWidth: 'min-width',
     },
   )
 
-  // 传送后 min-width: 100% 会按视口解析，改写成触发器宽度
-  // Portalled, `min-width: 100%` resolves against the viewport, so use the trigger width
-  const panelInlineStyle = () => {
-    const style = panelStyle()
-    const width = rootEl?.offsetWidth
-    return width ? { ...style, 'min-width': `${width}px` } : style
+  /**
+   * 传送后按 Tab 进不到面板（面板排到了 body 末尾），所以键盘展开时主动把焦点移进树，
+   * 收起（Esc / 选中 / 外部点击）再还给触发器；鼠标展开不抢焦点。
+   * A portalled panel sits at the end of body, so Tab never reaches it. Opening from the keyboard
+   * moves focus into the tree and closing hands it back to the trigger; pointer opens leave it.
+   */
+  let openByKeyboard = false
+  let restoreFocus = false
+
+  const triggerElement = () =>
+    rootEl?.querySelector<HTMLElement>('.ew-tree-select__trigger') ?? undefined
+
+  const onTriggerKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+      openByKeyboard = true
+    }
+  }
+
+  createEffect(() => {
+    if (open()) {
+      if (!openByKeyboard) return
+      openByKeyboard = false
+      const first = panelEl?.querySelector<HTMLElement>(
+        '.ew-tree__row[tabindex], [tabindex="0"], button:not(:disabled)',
+      )
+      first?.focus()
+      restoreFocus = !!first
+      return
+    }
+    if (!restoreFocus) return
+    restoreFocus = false
+    triggerElement()?.focus()
+  })
+
+  const onPanelKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    event.stopPropagation()
+    setOpen(false)
   }
 
   const nodeMap = createMemo(() => {
@@ -135,6 +171,7 @@ export function TreeSelect(props: TreeSelectProps) {
           disabled={local.disabled}
           aria-haspopup="tree"
           aria-expanded={open()}
+          onKeyDown={onTriggerKeyDown}
           onClick={() => !local.disabled && setOpen(!open())}
         >
           <span class="ew-tree-select__value">
@@ -167,7 +204,8 @@ export function TreeSelect(props: TreeSelectProps) {
             'ew-tree-select__panel--top': dropUp(),
             'ew-tree-select__panel--teleported': teleported(),
           }}
-          style={teleported() ? panelInlineStyle() : undefined}
+          style={teleported() ? panelStyle() : undefined}
+          onKeyDown={onPanelKeyDown}
           data-ew-popover
         >
           <Tree

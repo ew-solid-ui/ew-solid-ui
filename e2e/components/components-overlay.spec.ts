@@ -68,6 +68,22 @@ test.describe('浮层定位 E2E', () => {
     await expectInsideViewport(page, panel)
   })
 
+  test('Cascader：键盘展开后焦点进入面板，Esc 回到触发器', async ({ page }) => {
+    await openDoc(page, 'cascader')
+    const trigger = firstPreview(page).locator('.ew-cascader__trigger').first()
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+
+    // 面板挂在 body 末尾，键盘展开要把焦点送进去，否则 Tab 直接跳过 / The panel sits at the end of
+    // body, so a keyboard open has to move focus in or Tab skips it
+    const panel = page.locator('.ew-cascader__panel')
+    await expect(panel.locator('[role="option"]').first()).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  })
+
   test('AutoComplete：下方空间不足时面板翻到输入框上方', async ({ page }) => {
     await openDoc(page, 'auto-complete')
     const root = firstPreview(page).locator('.ew-auto-complete').first()

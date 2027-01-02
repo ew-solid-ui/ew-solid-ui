@@ -78,7 +78,9 @@ export function Mentions(props: MentionsProps) {
   // 面板靠近视口底部时向上翻转，间距与 CSS 的 4px 一致；appendTo 决定就地定位还是挂到 body
   // Flips up near the viewport bottom with the 4px gap from CSS; appendTo picks in-place or body
   const { setRootEl, dropUp, teleported, panelStyle } = useDropUp(
-    open,
+    // 与 Show 的可见条件保持一致：disabled 抖动重建面板时要重新挂载并登记层级
+    // Mirrors the Show condition so a disabled toggle that rebuilds the panel re-registers the layer
+    () => open() && !local.disabled,
     '.ew-mentions__panel',
     () => 'start',
     4,
@@ -86,16 +88,11 @@ export function Mentions(props: MentionsProps) {
       appendTo: () =>
         local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
       panel: () => panelEl,
+      // 面板整行贴合输入区：旧 CSS 的 width: 100% 挂到 body 后会按视口解析
+      // The panel spans the trigger: the old width: 100% resolved against the viewport on body
+      matchWidth: 'width',
     },
   )
-
-  // 传送后 width: 100% 会按视口解析，改写成触发器宽度
-  // Portalled, `width: 100%` resolves against the viewport, so use the trigger width
-  const panelInlineStyle = () => {
-    const style = panelStyle()
-    const width = rootEl?.offsetWidth
-    return width ? { ...style, width: `${width}px` } : style
-  }
 
   const filtered = createMemo(() => {
     const keyword = query().toLowerCase()
@@ -203,7 +200,7 @@ export function Mentions(props: MentionsProps) {
             'ew-mentions__panel--top': dropUp(),
             'ew-mentions__panel--teleported': teleported(),
           }}
-          style={teleported() ? panelInlineStyle() : undefined}
+          style={teleported() ? panelStyle() : undefined}
           data-ew-popover
         >
           <Show

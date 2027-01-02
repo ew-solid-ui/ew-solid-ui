@@ -55,7 +55,6 @@ export function AutoComplete(props: AutoCompleteProps) {
   const [open, setOpen] = createSignal(false)
   const [active, setActive] = createSignal(-1)
 
-  let rootEl: HTMLDivElement | undefined
   let panelEl: HTMLDivElement | undefined
 
   const value = () => local.value ?? inner()
@@ -69,7 +68,9 @@ export function AutoComplete(props: AutoCompleteProps) {
   // 面板靠近视口底部时向上翻转，间距与 CSS 的 4px 一致；appendTo 决定就地定位还是挂到 body
   // Flips up near the viewport bottom with the 4px gap from CSS; appendTo picks in-place or body
   const { setRootEl, dropUp, teleported, panelStyle } = useDropUp(
-    open,
+    // 与 Show 的可见条件保持一致：disabled 抖动重建面板时要重新挂载并登记层级
+    // Mirrors the Show condition so a disabled toggle that rebuilds the panel re-registers the layer
+    () => open() && !local.disabled,
     '.ew-auto-complete__panel',
     () => 'start',
     4,
@@ -77,16 +78,11 @@ export function AutoComplete(props: AutoCompleteProps) {
       appendTo: () =>
         local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
       panel: () => panelEl,
+      // 面板整行贴合输入框：旧 CSS 的 left / right: 0 挂到 body 后会按视口解析
+      // The panel spans the input: the old left / right: 0 resolved against the viewport on body
+      matchWidth: 'width',
     },
   )
-
-  // 传送后 left / right: 0 会按视口解析，改成触发器宽度
-  // Portalled, `left` / `right: 0` resolve against the viewport, so use the trigger width
-  const panelInlineStyle = () => {
-    const style = panelStyle()
-    const width = rootEl?.offsetWidth
-    return width ? { ...style, width: `${width}px` } : style
-  }
 
   const filtered = createMemo(() => {
     const keyword = value().trim().toLowerCase()
@@ -138,7 +134,6 @@ export function AutoComplete(props: AutoCompleteProps) {
   return (
     <div
       ref={el => {
-        rootEl = el
         setRootEl(el)
         setRootRef(el)
       }}
@@ -160,7 +155,7 @@ export function AutoComplete(props: AutoCompleteProps) {
             'ew-auto-complete__panel--top': dropUp(),
             'ew-auto-complete__panel--teleported': teleported(),
           }}
-          style={teleported() ? panelInlineStyle() : undefined}
+          style={teleported() ? panelStyle() : undefined}
           data-ew-popover
         >
           <Show

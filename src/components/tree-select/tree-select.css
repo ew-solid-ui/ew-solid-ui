@@ -148,13 +148,13 @@
 }
 
 /*
- * 挂到 body 后面板改用 fixed 定位，坐标由 useDropUp 写成内联 style；
- * 这里清掉就地定位遗留的 top / bottom / left，并把 min-width 交给内联的触发器宽度。
+ * 挂到 body 后面板改用 fixed 定位，坐标与 min-width（触发器宽度）由 useDropUp 写成内联 style；
+ * 这里清掉就地定位遗留的 top / bottom / left。
  * 带 --top 的双类选择器优先级更高，否则上翻时内联 top 会与 bottom 同时生效。
- * A panel mounted on body switches to fixed positioning with inline coordinates from useDropUp,
- * so the in-place offsets are cleared here and min-width comes from the inline trigger width.
- * The doubled-class selector outranks the --top rule, which would otherwise combine an inline
- * top with bottom and squash the panel.
+ * A panel mounted on body switches to fixed positioning, with the coordinates and the trigger-width
+ * min-width written inline by useDropUp, so the in-place offsets are cleared here. The
+ * doubled-class selector outranks the --top rule, which would otherwise combine an inline top with
+ * bottom and squash the panel.
  */
 .ew-tree-select__panel--teleported.ew-tree-select__panel--top,
 .ew-tree-select__panel--teleported {
@@ -163,5 +163,4 @@
   right: auto;
   bottom: auto;
   left: auto;
-  min-width: 0;
 }

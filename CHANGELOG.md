@@ -16,11 +16,19 @@ All notable changes to this project are documented in this file. Versions follow
 ### Fixed
 
 - Those four panels keep the trigger width after portalling: `min-width` / `width` no longer
-  resolve against the viewport and are written from the trigger width instead
+  resolve against the viewport and come from the trigger's visible width instead, converted into
+  the mount container's space so a `transform: scale()` ancestor cannot inflate it
+- A panel that grows no longer keeps its old coordinates: when Cascader adds a column or the
+  filtered options grow, `useDropUp` re-measures through a `ResizeObserver`, so the panel cannot
+  cover the trigger or run past the viewport
+- Keyboard users could not reach a portalled panel with Tab: `Cascader` / `TreeSelect` now move
+  focus into the first panel item when opened from the keyboard and hand it back to the trigger on
+  Esc / pick / outside click (Mentions and AutoComplete keep focus in the input on purpose)
 - A portalled panel no longer loses its styling: the component variables used by the panel and its
   options carry global fallbacks, so the background and border stay instead of turning transparent;
   stacking and coordinates reuse the existing `useDropUp` rules (the owning layer's `z-index` plus
-  one, geometry converted into the containing block)
+  one, geometry converted into the containing block); Mentions / AutoComplete now portal on the same
+  condition they render with, so a `disabled` toggle that rebuilds the panel re-registers the layer
 
 ## [0.0.14-beta.19] - 2026-12-31
 

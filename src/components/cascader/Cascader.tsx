@@ -1,4 +1,4 @@
-import { For, Show, createSignal, splitProps, type JSX } from 'solid-js'
+import { For, Show, createEffect, createSignal, splitProps, type JSX } from 'solid-js'
 import { isServer } from 'solid-js/web'
 import { Button } from '../button'
 import { Icon } from '../icon'
@@ -54,6 +54,7 @@ export function Cascader(props: CascaderProps) {
   const [path, setPath] = createSignal<string[]>([])
   const [inner, setInner] = createSignal<string[]>([])
 
+  let rootEl: HTMLDivElement | undefined
   let panelEl: HTMLDivElement | undefined
 
   const value = () => local.value ?? inner()
@@ -77,6 +78,48 @@ export function Cascader(props: CascaderProps) {
       panel: () => panelEl,
     },
   )
+
+  /**
+   * 传送后按 Tab 进不到面板（面板排到了 body 末尾），所以键盘展开时把焦点移进第一列，
+   * 收起（Esc / 选中 / 外部点击）再还给触发器；鼠标展开不抢焦点。
+   * A portalled panel sits at the end of body, so Tab never reaches it. Opening from the keyboard
+   * moves focus into the first column and closing hands it back to the trigger.
+   */
+  let openByKeyboard = false
+  let restoreFocus = false
+
+  const triggerElement = () => rootEl?.querySelector<HTMLElement>('.ew-cascader__trigger')
+
+  const onTriggerKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+      openByKeyboard = true
+    }
+  }
+
+  createEffect(() => {
+    if (open()) {
+      if (!openByKeyboard) return
+      openByKeyboard = false
+      // 列由 For 生成，等本轮渲染结束（微任务）再取第一个选项
+      // The columns come from For, so wait for this render pass (a microtask) before focusing
+      queueMicrotask(() => {
+        const first = panelEl?.querySelector<HTMLElement>('[role="option"]')
+        if (!first) return
+        first.focus()
+        restoreFocus = true
+      })
+      return
+    }
+    if (!restoreFocus) return
+    restoreFocus = false
+    triggerElement()?.focus()
+  })
+
+  const onPanelKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    event.stopPropagation()
+    setOpen(false)
+  }
 
   const columns = () => {
     const cols: CascaderOption[][] = [local.options]
@@ -133,6 +176,7 @@ export function Cascader(props: CascaderProps) {
   return (
     <div
       ref={el => {
+        rootEl = el
         setRootEl(el)
         setRootRef(el)
       }}
@@ -150,6 +194,7 @@ export function Cascader(props: CascaderProps) {
           disabled={local.disabled}
           aria-haspopup="listbox"
           aria-expanded={open()}
+          onKeyDown={onTriggerKeyDown}
           onClick={toggle}
         >
           <span class="ew-cascader__value">
@@ -190,6 +235,7 @@ export function Cascader(props: CascaderProps) {
             'ew-cascader__panel--teleported': teleported(),
           }}
           style={teleported() ? panelStyle() : undefined}
+          onKeyDown={onPanelKeyDown}
           data-ew-popover
         >
           <For each={columns()}>

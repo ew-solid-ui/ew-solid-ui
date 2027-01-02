@@ -145,4 +145,25 @@ describe('面板挂载', () => {
 
     expect(portal.querySelector('.ew-cascader__panel')).toBeTruthy()
   })
+
+  it('键盘展开时焦点进入面板，Esc 收起并还给触发器', async () => {
+    // happy-dom 不给没有 tabindex 的 button 记 activeElement，这里校验 focus 目标本身
+    // happy-dom does not track activeElement for a button without tabindex, so assert the target
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
+    render(() => <RawCascader options={OPTIONS} />)
+    const trigger = document.querySelector('[aria-haspopup="listbox"]') as HTMLElement
+    // 浏览器里 Enter 会派发 click，这里拆成两步模拟 / A real browser turns Enter into a click
+    fireEvent.keyDown(trigger, { key: 'Enter' })
+    fireEvent.click(trigger)
+    // 聚焦排在面板内容插入之后的微任务里 / Focusing runs in a microtask after the panel content
+    await Promise.resolve()
+
+    const first = document.querySelector('[role="option"]') as HTMLElement
+    expect(focusSpy.mock.contexts.at(-1)).toBe(first)
+
+    fireEvent.keyDown(first, { key: 'Escape' })
+    expect(document.querySelector('.ew-cascader__panel')).toBeNull()
+    expect(focusSpy.mock.contexts.at(-1)).toBe(trigger)
+    focusSpy.mockRestore()
+  })
 })
