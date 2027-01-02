@@ -44,8 +44,9 @@ and `ew-solid-press-theme-minimal@0.0.2-beta.1`.
 - Component pages gain the right-hand outline markdown pages already had: the entries are derived from
   the component's demos and API table, and the outline is computed before render, so prerendered pages
   keep three columns instead of shifting their width after hydration
-- Component pages render the previous/next pager, in the same order as the generated sidebar (declared
-  group order, then entry id)
+- Component pages render the previous/next pager in the `ew-solid-ui` and built-in default themes, in
+  the same order as the generated sidebar (declared group order, then entry id); the minimal theme
+  does not ship the pager yet
 - Demo sections expose stable `demo-<n>` anchors through the new `demoAnchor` helper, shared by the
   outline and the themes
 

@@ -182,6 +182,11 @@ export const App = (props: AppProps) => {
   // hydration instead of jumping from two columns to three.
   const toc = createMemo(() => {
     const current = view()
+    // themeConfig.outline 为 false 时目录整体关闭，组件页也不能凭条目数据再生成一份，
+    // 否则关掉目录的站点仍会留出一列右栏把正文挤窄
+    // With outline: false the outline is off site-wide, so component pages must not derive one
+    // from their entry data either — otherwise the right column stays and squeezes the prose
+    if (themeConfig().outline === false) return undefined
     if (current.route?.layout !== 'component') return current.mod?.toc
     if (!current.mod) return undefined
     return resolveComponentToc(

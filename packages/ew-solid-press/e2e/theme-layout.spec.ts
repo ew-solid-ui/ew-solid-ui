@@ -116,6 +116,12 @@ test.describe('文档页骨架', () => {
     const cell = page.locator('section.ew-doc-props .ew-table__td').first()
     await expect(cell).toHaveCSS('border-left-width', '1px')
     await expect(cell).toHaveCSS('border-top-width', '1px')
+    // 末行也要有下边框：库里的 .ew-table__row:last-child 会清掉它，主题必须用更高权重补回
+    // The last row keeps its bottom border too: the library clears it for .ew-table__row:last-child,
+    // so the theme has to outrank that rule
+    await expect(
+      page.locator('section.ew-doc-props .ew-table__row').last().locator('.ew-table__td').first(),
+    ).toHaveCSS('border-bottom-width', '1px')
     // 标题改用 Title 渲染之后，字号仍然由主题的 .ew-doc-page__title 掌控
     await expect(page.locator('.ew-doc-page__title')).toHaveCSS('font-size', '32px')
   })
