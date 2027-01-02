@@ -1,6 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import type { ComponentProps } from 'solid-js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@solidjs/testing-library'
-import { Mentions } from './Mentions'
+import { Mentions as RawMentions } from './Mentions'
+
+// 既有用例都在验证面板内容与交互，统一关掉 portal 让面板留在渲染容器内，
+// 否则每个断言都要跑到 document 里查；portal 行为由文件末尾的专项用例覆盖。
+// Existing cases assert panel content and interactions, so portal is off to keep the panel inside
+// the render container; portal behaviour has dedicated cases at the end of this file.
+const Mentions = (props: ComponentProps<typeof RawMentions>) => (
+  <RawMentions {...props} appendTo={false} />
+)
 
 const ITEMS = [
   { key: 'alice', label: 'Alice', value: 'alice' },
@@ -65,5 +74,48 @@ describe('Mentions', () => {
     expect(disabledInput.disabled).toBe(true)
     fireEvent.input(disabledInput, { target: { value: '@' } })
     expect(disabled.queryAllByRole('option')).toHaveLength(0)
+  })
+})
+
+describe('面板挂载', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('默认挂到 body，撑出 overflow: hidden 的祖先也不会被裁', () => {
+    render(() => (
+      <div style={{ overflow: 'hidden' }}>
+        <RawMentions value="" items={ITEMS} />
+      </div>
+    ))
+    fireEvent.input(document.querySelector('textarea') as HTMLElement, {
+      target: { value: '@' },
+    })
+
+    const panel = document.querySelector('.ew-mentions__panel') as HTMLElement
+    expect(panel.parentElement).toBe(document.body)
+    expect(panel.classList.contains('ew-mentions__panel--teleported')).toBe(true)
+  })
+
+  it('appendTo={false} 时保持就地定位', () => {
+    const { container } = render(() => <RawMentions value="" items={ITEMS} appendTo={false} />)
+    fireEvent.input(container.querySelector('textarea') as HTMLElement, {
+      target: { value: '@' },
+    })
+
+    const panel = container.querySelector('.ew-mentions__panel') as HTMLElement
+    expect(panel).toBeTruthy()
+    expect(panel.classList.contains('ew-mentions__panel--teleported')).toBe(false)
+  })
+
+  it('appendTo 支持自定义容器', () => {
+    const portal = document.createElement('div')
+    document.body.appendChild(portal)
+    render(() => <RawMentions value="" items={ITEMS} appendTo={portal} />)
+    fireEvent.input(document.querySelector('textarea') as HTMLElement, {
+      target: { value: '@' },
+    })
+
+    expect(portal.querySelector('.ew-mentions__panel')).toBeTruthy()
   })
 })

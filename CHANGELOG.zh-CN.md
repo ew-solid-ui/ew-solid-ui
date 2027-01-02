@@ -3,6 +3,27 @@
 本项目的所有重要变更都记录在这里，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)，
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.0.14-beta.20] - 2027-01-02
+
+### 新增
+
+- `TreeSelect`、`Cascader`、`Mentions`、`AutoComplete` 新增 `appendTo`：面板默认挂到 `document.body`，
+  不再被 `Card`、`Table` 这类 `overflow: hidden` 的祖先裁掉；传 `false` 回到就地定位，用于需要面板
+  跟随滚动容器的场景，或嵌在 `Popover` / `Dropdown` 里避免被父浮层当成外部点击
+
+### 修复
+
+- `TreeSelect` 的面板最小宽度、`Mentions` / `AutoComplete` 的面板宽度改为取触发器的可见宽度，
+  不再按视口解析（`Cascader` 的面板宽度仍由列内容决定）；数值已换算到挂载容器坐标系，
+  `transform: scale()` 祖先里不会偏大
+- 面板内容变高后不再停在旧坐标：Cascader 多展开一列、候选被过滤后条目变少时，`useDropUp` 用
+  `ResizeObserver` 观察面板尺寸并重新测量，面板不会盖到触发器上或溢出视口
+- 面板挂到 body 后键盘用户按 Tab 进不到面板：`Cascader` / `TreeSelect` 用键盘展开时把焦点移入面板
+  首个选项，Esc / 选中 / 外部点击收起后焦点还给触发器（Mentions / AutoComplete 保持焦点在输入框）
+- 面板脱离组件根节点后不再丢样式：面板与候选项用到的组件变量补上全局兜底，挂到 body 时不会变成
+  透明底、无描边；层级与坐标沿用 `useDropUp` 的传送规则（取所属弹层的 `z-index` 加一、按包含块换算坐标）；
+  Mentions / AutoComplete 的传送条件与渲染条件一致，`disabled` 抖动重建面板后会重新登记层级
+
 ## [0.0.14-beta.19] - 2026-12-31
 
 ### 修复

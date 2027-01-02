@@ -60,9 +60,28 @@ test.describe('浮层定位 E2E', () => {
     await placeNearBottom(trigger)
     await trigger.click()
 
-    const panel = root.locator('.ew-cascader__panel')
+    // 面板默认挂到 body，不能用 root 查；翻转后仍带上 --top 类，坐标由内联 style 给出
+    // The panel mounts on body by default, so it is not inside root; it keeps the --top class
+    // while the coordinates come from inline styles
+    const panel = page.locator('.ew-cascader__panel')
     await expect(panel).toHaveClass(/ew-cascader__panel--top/)
     await expectInsideViewport(page, panel)
+  })
+
+  test('Cascader：键盘展开后焦点进入面板，Esc 回到触发器', async ({ page }) => {
+    await openDoc(page, 'cascader')
+    const trigger = firstPreview(page).locator('.ew-cascader__trigger').first()
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+
+    // 面板挂在 body 末尾，键盘展开要把焦点送进去，否则 Tab 直接跳过 / The panel sits at the end of
+    // body, so a keyboard open has to move focus in or Tab skips it
+    const panel = page.locator('.ew-cascader__panel')
+    await expect(panel.locator('[role="option"]').first()).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(trigger).toBeFocused()
   })
 
   test('AutoComplete：下方空间不足时面板翻到输入框上方', async ({ page }) => {
@@ -72,7 +91,9 @@ test.describe('浮层定位 E2E', () => {
     await placeNearBottom(input)
     await input.click()
 
-    const panel = root.locator('.ew-auto-complete__panel')
+    // 同上：面板挂在 body 上，查询要放到 page 作用域
+    // Same as above: the panel lives on body, so the lookup moves to page scope
+    const panel = page.locator('.ew-auto-complete__panel')
     await expect(panel).toHaveClass(/ew-auto-complete__panel--top/)
     await expectInsideViewport(page, panel)
   })

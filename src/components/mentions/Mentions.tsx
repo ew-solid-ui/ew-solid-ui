@@ -1,4 +1,5 @@
 import { For, Show, createMemo, createSignal, onCleanup, splitProps, type JSX } from 'solid-js'
+import { isServer } from 'solid-js/web'
 import { isString } from '@ew-color-picker/utils'
 import { Button } from '../button'
 import { TextareaField } from '../field'
@@ -26,6 +27,17 @@ export interface MentionsProps {
   rows?: number
   disabled?: boolean
   onSelect?: (item: MentionItem, value: string) => void
+  /**
+   * 面板挂载节点：默认 `document.body`，避免被 Card / Table 这类 `overflow: hidden` 的祖先裁掉；
+   * 传 `false` 回到就地定位（需要面板跟着触发器所在滚动容器一起滚时用）。
+   * 注意：放在 Popover / Dropdown 这类点击外部即关闭的浮层里时，挂到 body 的面板会被父浮层当成
+   * 外部点击，这种嵌套场景请传 `false`。
+   * Where the panel mounts: defaults to `document.body` so ancestors such as Card / Table with
+   * `overflow: hidden` do not clip it. Pass `false` to keep it in place.
+   * Note: inside a Popover / Dropdown that closes on outside clicks, a body-mounted panel counts as
+   * an outside click for that parent, so pass `false` in that nesting case.
+   */
+  appendTo?: HTMLElement | string | false
   class?: string
 }
 
@@ -44,6 +56,7 @@ export function Mentions(props: MentionsProps) {
     'rows',
     'disabled',
     'onSelect',
+    'appendTo',
     'class',
   ])
 
@@ -52,6 +65,7 @@ export function Mentions(props: MentionsProps) {
   const [active, setActive] = createSignal(0)
   const [tokenStart, setTokenStart] = createSignal(-1)
   let rootEl: HTMLDivElement | undefined
+  let panelEl: HTMLDivElement | undefined
 
   const trigger = () => local.trigger ?? '@'
 
@@ -61,8 +75,24 @@ export function Mentions(props: MentionsProps) {
     ignoreSelector: '[data-ew-popover]',
   })
 
-  // 面板靠近视口底部时向上翻转，间距与 CSS 的 4px 一致 / Flips up near the viewport bottom; the gap matches the 4px in CSS
-  const { setRootEl, dropUp } = useDropUp(open, '.ew-mentions__panel', () => 'start', 4)
+  // 面板靠近视口底部时向上翻转，间距与 CSS 的 4px 一致；appendTo 决定就地定位还是挂到 body
+  // Flips up near the viewport bottom with the 4px gap from CSS; appendTo picks in-place or body
+  const { setRootEl, dropUp, teleported, panelStyle } = useDropUp(
+    // 与 Show 的可见条件保持一致：disabled 抖动重建面板时要重新挂载并登记层级
+    // Mirrors the Show condition so a disabled toggle that rebuilds the panel re-registers the layer
+    () => open() && !local.disabled,
+    '.ew-mentions__panel',
+    () => 'start',
+    4,
+    {
+      appendTo: () =>
+        local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
+      panel: () => panelEl,
+      // 面板整行贴合输入区：旧 CSS 的 width: 100% 挂到 body 后会按视口解析
+      // The panel spans the trigger: the old width: 100% resolved against the viewport on body
+      matchWidth: 'width',
+    },
+  )
 
   const filtered = createMemo(() => {
     const keyword = query().toLowerCase()
@@ -164,8 +194,13 @@ export function Mentions(props: MentionsProps) {
       />
       <Show when={open() && !local.disabled}>
         <div
+          ref={el => (panelEl = el)}
           class="ew-mentions__panel"
-          classList={{ 'ew-mentions__panel--top': dropUp() }}
+          classList={{
+            'ew-mentions__panel--top': dropUp(),
+            'ew-mentions__panel--teleported': teleported(),
+          }}
+          style={teleported() ? panelStyle() : undefined}
           data-ew-popover
         >
           <Show

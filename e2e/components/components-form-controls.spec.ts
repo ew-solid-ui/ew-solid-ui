@@ -192,7 +192,9 @@ test.describe('表单控件行为 E2E', () => {
 
     await trigger.click()
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    const panel = treeSelect.locator('.ew-tree-select__panel')
+    // 面板默认挂到 body，不在 root 内，查询放到 page 作用域
+    // The panel mounts on body by default, so it is not inside root and gets a page-scoped lookup
+    const panel = page.locator('.ew-tree-select__panel')
     await expect(panel).toBeVisible()
 
     await panel.locator('.ew-tree__row', { hasText: 'Design resources' }).click()
@@ -211,11 +213,14 @@ test.describe('表单控件行为 E2E', () => {
     await checkable.locator('.ew-tree-select__trigger').click()
     await expect(checkable.locator('.ew-tree-select__value')).toHaveText('Selected 1')
 
-    await checkable.locator('.ewcp-checkbox[aria-label="Component guide"]').click()
+    // 面板挂在 body 上，勾选框要从 page 作用域的面板里找
+    // The panel lives on body, so the checkbox is looked up from a page-scoped panel
+    const panel = page.locator('.ew-tree-select__panel')
+    await panel.locator('.ewcp-checkbox[aria-label="Component guide"]').click()
     await expect(checkable.locator('.ew-tree-select__value')).toHaveText('Selected 2')
     await expect(preview.locator('.ew-typography--secondary')).toContainText('checked: 2 items')
     // 复选不关闭面板，方便连续勾选
-    await expect(checkable.locator('.ew-tree-select__panel')).toBeVisible()
+    await expect(panel).toBeVisible()
   })
 
   test('InputOTP：连续输入 6 位后触发完成文案', async ({ page }) => {
@@ -296,12 +301,14 @@ test.describe('表单控件行为 E2E', () => {
 
     await textarea.click()
     await page.keyboard.type('@')
-    const options = mentions.getByRole('option')
+    // 面板默认挂到 body，候选要从 page 作用域的面板里查
+    // The panel mounts on body by default, so the options come from a page-scoped panel
+    const options = page.locator('.ew-mentions__panel').getByRole('option')
     await expect(options).toHaveCount(3)
     await expect(options.first()).toHaveAttribute('aria-selected', 'true')
-    await expect(mentions.getByRole('option', { name: 'Carol' })).toBeDisabled()
+    await expect(options.filter({ hasText: 'Carol' })).toBeDisabled()
 
-    await mentions.getByRole('option', { name: 'Bob' }).click()
+    await options.filter({ hasText: 'Bob' }).click()
     await expect(textarea).toHaveValue('@bob ')
     await expect(preview.locator('.ew-typography--secondary')).toHaveText('Picked: bob')
   })
@@ -314,8 +321,9 @@ test.describe('表单控件行为 E2E', () => {
 
     await textarea.click()
     await page.keyboard.type('@bo')
-    await expect(mentions.getByRole('option')).toHaveCount(1)
-    await expect(mentions.getByRole('option').first()).toHaveText('Bob')
+    const options = page.locator('.ew-mentions__panel').getByRole('option')
+    await expect(options).toHaveCount(1)
+    await expect(options.first()).toHaveText('Bob')
 
     await page.keyboard.press('Enter')
     await expect(textarea).toHaveValue('@bob ')
@@ -329,13 +337,15 @@ test.describe('表单控件行为 E2E', () => {
 
     await input.click()
     await page.keyboard.type('Check')
-    const options = auto.getByRole('option')
+    // 面板默认挂到 body，候选要从 page 作用域的面板里查
+    // The panel mounts on body by default, so the options come from a page-scoped panel
+    const options = page.locator('.ew-auto-complete__panel').getByRole('option')
     await expect(options).toHaveCount(1)
     await expect(options.first()).toHaveText('Checkbox')
 
     await options.first().click()
     await expect(input).toHaveValue('Checkbox')
-    await expect(auto.locator('.ew-auto-complete__panel')).toHaveCount(0)
+    await expect(page.locator('.ew-auto-complete__panel')).toHaveCount(0)
   })
 
   test('AutoComplete：方向键加回车选择候选', async ({ page }) => {
@@ -345,8 +355,9 @@ test.describe('表单控件行为 E2E', () => {
 
     await input.click()
     await page.keyboard.type('Colo')
-    await expect(auto.getByRole('option')).toHaveCount(1)
-    await expect(auto.getByRole('option').first()).toHaveText('ColorPicker')
+    const options = page.locator('.ew-auto-complete__panel').getByRole('option')
+    await expect(options).toHaveCount(1)
+    await expect(options.first()).toHaveText('ColorPicker')
 
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')

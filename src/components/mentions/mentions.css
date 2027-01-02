@@ -15,6 +15,13 @@
   font-family: inherit;
 }
 
+/*
+ * 变量带全局兜底：面板挂到 body 后脱离了 .ew-mentions 的变量作用域，
+ * 没有兜底就会取到无效值（透明底、无描边）。就地定位时仍走组件变量，自定义照样生效。
+ * The variables carry global fallbacks: a panel mounted on body leaves the .ew-mentions variable
+ * scope, and without fallbacks the values become invalid (transparent background, no border).
+ * In place the component variables still apply, so customization keeps working.
+ */
 .ew-mentions__panel {
   position: absolute;
   top: calc(100% + 4px);
@@ -25,9 +32,9 @@
   max-height: var(--ew-dropup-max-height, 220px);
   overflow: auto;
   padding: 4px;
-  border: 1px solid var(--ew-mentions-border);
-  border-radius: var(--ew-mentions-radius);
-  background: var(--ew-mentions-bg);
+  border: 1px solid var(--ew-mentions-border, var(--ew-line));
+  border-radius: var(--ew-mentions-radius, var(--ew-radius-md));
+  background: var(--ew-mentions-bg, var(--ew-card));
   box-shadow: var(--ew-shadow-md);
 }
 
@@ -37,24 +44,42 @@
   bottom: calc(100% + 4px);
 }
 
+/*
+ * 挂到 body 后面板改用 fixed 定位，坐标与宽度由 useDropUp 与触发器宽度写成内联 style；
+ * 这里清掉就地定位遗留的 top / bottom / left。
+ * 带 --top 的双类选择器优先级更高，否则上翻时内联 top 会与 bottom 同时生效。
+ * A panel mounted on body switches to fixed positioning, with the coordinates and width written
+ * inline from useDropUp and the trigger width; the in-place offsets are cleared here. The
+ * doubled-class selector outranks the --top rule, which would otherwise combine an inline top
+ * with bottom and squash the panel.
+ */
+.ew-mentions__panel--teleported.ew-mentions__panel--top,
+.ew-mentions__panel--teleported {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+}
+
 .ew-mentions__list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* 候选项复用 Button（variant="text"），这里把按钮外观收敛成整行选项 / Options reuse Button (variant="text"); the button look is flattened into a full-width row */
+/* 候选项复用 Button（variant="text"），这里把按钮外观收敛成整行选项；变量同样带全局兜底，面板挂到 body 后不丢样式 / Options reuse Button (variant="text"); the button look is flattened into a full-width row, with the same global fallbacks for a panel mounted on body */
 .ewcp-button.ew-mentions__option {
   display: flex;
   justify-content: flex-start;
   width: 100%;
   height: auto;
-  padding: 7px var(--ew-mentions-option-padding-x);
+  padding: 7px var(--ew-mentions-option-padding-x, 10px);
   border: 0;
-  border-radius: var(--ew-mentions-option-radius);
-  background: var(--ew-mentions-option-bg);
-  color: var(--ew-mentions-option-color);
-  font-size: var(--ew-mentions-option-font-size);
+  border-radius: var(--ew-mentions-option-radius, var(--ew-radius-sm));
+  background: var(--ew-mentions-option-bg, transparent);
+  color: var(--ew-mentions-option-color, var(--ew-ink));
+  font-size: var(--ew-mentions-option-font-size, var(--ew-font-size));
   line-height: normal;
   white-space: normal;
   text-align: left;

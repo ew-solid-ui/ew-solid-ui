@@ -4,6 +4,33 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and the format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.0.14-beta.20] - 2027-01-02
+
+### Added
+
+- `TreeSelect`, `Cascader`, `Mentions` and `AutoComplete` gain `appendTo`: the panel now mounts on
+  `document.body` so ancestors such as Card and Table with `overflow: hidden` no longer clip it.
+  Pass `false` to keep it in place, for panels that should follow their scroll container or sit
+  inside a Popover / Dropdown that treats outside clicks as dismissal
+
+### Fixed
+
+- `TreeSelect` floors the panel width at the trigger's visible width and `Mentions` /
+  `AutoComplete` take it outright, instead of resolving against the viewport (Cascader still sizes
+  from its columns); the value is converted into the mount container's space, so a
+  `transform: scale()` ancestor cannot inflate it
+- A panel that grows no longer keeps its old coordinates: when Cascader adds a column or the
+  filtered options grow, `useDropUp` re-measures through a `ResizeObserver`, so the panel cannot
+  cover the trigger or run past the viewport
+- Keyboard users could not reach a portalled panel with Tab: `Cascader` / `TreeSelect` now move
+  focus into the first panel item when opened from the keyboard and hand it back to the trigger on
+  Esc / pick / outside click (Mentions and AutoComplete keep focus in the input on purpose)
+- A portalled panel no longer loses its styling: the component variables used by the panel and its
+  options carry global fallbacks, so the background and border stay instead of turning transparent;
+  stacking and coordinates reuse the existing `useDropUp` rules (the owning layer's `z-index` plus
+  one, geometry converted into the containing block); Mentions / AutoComplete now portal on the same
+  condition they render with, so a `disabled` toggle that rebuilds the panel re-registers the layer
+
 ## [0.0.14-beta.19] - 2026-12-31
 
 ### Fixed

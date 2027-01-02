@@ -1,4 +1,5 @@
-import { Show, createMemo, createSignal, splitProps, type JSX } from 'solid-js'
+import { Show, createEffect, createMemo, createSignal, splitProps, type JSX } from 'solid-js'
+import { isServer } from 'solid-js/web'
 import { Button } from '../button'
 import { Icon } from '../icon'
 import { Tree, type TreeNode } from '../tree'
@@ -18,6 +19,17 @@ export interface TreeSelectProps {
   /** 复选模式：面板内多选并直接回写 / Check mode: multi-select inside the panel, written back immediately */
   checkable?: boolean
   defaultExpandedKeys?: string[]
+  /**
+   * 面板挂载节点：默认 `document.body`，避免被 Card / Table 这类 `overflow: hidden` 的祖先裁掉；
+   * 传 `false` 回到就地定位（需要面板跟着触发器所在滚动容器一起滚时用）。
+   * 注意：放在 Popover / Dropdown 这类点击外部即关闭的浮层里时，挂到 body 的面板会被父浮层当成
+   * 外部点击，这种嵌套场景请传 `false`。
+   * Where the panel mounts: defaults to `document.body` so ancestors such as Card / Table with
+   * `overflow: hidden` do not clip it. Pass `false` to keep it in place.
+   * Note: inside a Popover / Dropdown that closes on outside clicks, a body-mounted panel counts as
+   * an outside click for that parent, so pass `false` in that nesting case.
+   */
+  appendTo?: HTMLElement | string | false
   class?: string
 }
 
@@ -33,11 +45,15 @@ export function TreeSelect(props: TreeSelectProps) {
     'clearable',
     'checkable',
     'defaultExpandedKeys',
+    'appendTo',
     'class',
   ])
 
   const [open, setOpen] = createSignal(false)
   const [inner, setInner] = createSignal<string[]>([])
+
+  let rootEl: HTMLDivElement | undefined
+  let panelEl: HTMLDivElement | undefined
 
   const value = () => local.value ?? inner()
 
@@ -47,8 +63,70 @@ export function TreeSelect(props: TreeSelectProps) {
     ignoreSelector: '[data-ew-popover]',
   })
 
-  // 面板靠近视口底部时向上翻转 / Flips up when the panel would run past the viewport bottom
-  const { setRootEl, dropUp } = useDropUp(open, '.ew-tree-select__panel', () => 'start')
+  // 面板靠近视口底部时向上翻转；appendTo 决定就地定位还是挂到 body
+  // Flips up when the panel would run past the viewport bottom; appendTo picks in-place or body
+  const { setRootEl, dropUp, teleported, panelStyle } = useDropUp(
+    open,
+    '.ew-tree-select__panel',
+    () => 'start',
+    undefined,
+    {
+      appendTo: () =>
+        local.appendTo === undefined ? (isServer ? false : document.body) : local.appendTo,
+      panel: () => panelEl,
+      // 面板至少与触发器同宽：旧 CSS 的 min-width: 100% 挂到 body 后会按视口解析
+      // The panel is at least as wide as the trigger: the old min-width: 100% resolved against the
+      // viewport once the panel lived on body
+      matchWidth: 'min-width',
+    },
+  )
+
+  /**
+   * 传送后按 Tab 进不到面板（面板排到了 body 末尾），所以键盘展开时主动把焦点移进树，
+   * 收起（Esc / 选中 / 外部点击）再还给触发器；鼠标展开不抢焦点。
+   * A portalled panel sits at the end of body, so Tab never reaches it. Opening from the keyboard
+   * moves focus into the tree and closing hands it back to the trigger; pointer opens leave it.
+   */
+  let openByKeyboard = false
+  let restoreFocus = false
+
+  const triggerElement = () =>
+    rootEl?.querySelector<HTMLElement>('.ew-tree-select__trigger') ?? undefined
+
+  /**
+   * 原生按钮的键盘激活（Enter / 空格）派发的 click 的 detail 是 0，鼠标点击是 1；
+   * 用它区分，避免面板关着时按方向键留下键盘标记、之后鼠标展开被抢焦点。
+   * A native button turns Enter / Space into a click with detail 0 while a pointer click carries 1,
+   * so keying off it keeps a stray arrow key from stealing focus on a later pointer open.
+   */
+  const markKeyboardOpen = (event: MouseEvent) => {
+    openByKeyboard = event.detail === 0
+  }
+
+  createEffect(() => {
+    if (open()) {
+      if (!openByKeyboard) return
+      openByKeyboard = false
+      const first = panelEl?.querySelector<HTMLElement>(
+        '.ew-tree__row[tabindex], [tabindex="0"], button:not(:disabled)',
+      )
+      // preventScroll：第一帧面板还没切到 fixed，浏览器会为了露出焦点元素把页面滚走
+      // preventScroll: on the first frame the panel is not fixed yet, and the browser would scroll
+      // the page to reveal the focused item
+      first?.focus({ preventScroll: true })
+      restoreFocus = !!first
+      return
+    }
+    if (!restoreFocus) return
+    restoreFocus = false
+    triggerElement()?.focus()
+  })
+
+  const onPanelKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    event.stopPropagation()
+    setOpen(false)
+  }
 
   const nodeMap = createMemo(() => {
     const map = new Map<string, TreeNode>()
@@ -82,6 +160,7 @@ export function TreeSelect(props: TreeSelectProps) {
   return (
     <div
       ref={el => {
+        rootEl = el
         setRootEl(el)
         setRootRef(el)
       }}
@@ -99,7 +178,10 @@ export function TreeSelect(props: TreeSelectProps) {
           disabled={local.disabled}
           aria-haspopup="tree"
           aria-expanded={open()}
-          onClick={() => !local.disabled && setOpen(!open())}
+          onClick={event => {
+            markKeyboardOpen(event)
+            if (!local.disabled) setOpen(!open())
+          }}
         >
           <span class="ew-tree-select__value">
             <Show when={value().length > 0} fallback={local.placeholder ?? t.treeSelect.placeholder}>
@@ -125,8 +207,14 @@ export function TreeSelect(props: TreeSelectProps) {
 
       <Show when={open()}>
         <div
+          ref={el => (panelEl = el)}
           class="ew-tree-select__panel"
-          classList={{ 'ew-tree-select__panel--top': dropUp() }}
+          classList={{
+            'ew-tree-select__panel--top': dropUp(),
+            'ew-tree-select__panel--teleported': teleported(),
+          }}
+          style={teleported() ? panelStyle() : undefined}
+          onKeyDown={onPanelKeyDown}
           data-ew-popover
         >
           <Tree

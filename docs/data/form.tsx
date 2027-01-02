@@ -3188,6 +3188,15 @@ const [keys, setKeys] = createSignal(['child-1', 'leaf-1'])
       { name: 'checkable', type: 'boolean', default: 'false', desc: { zh: '复选模式', en: 'Checkable' } },
       { name: 'clearable / disabled', type: 'boolean', desc: { zh: '清空 / 禁用', en: 'Clearable / disabled' } },
       { name: 'defaultExpandedKeys', type: 'string[]', desc: { zh: '默认展开', en: 'Default expanded' } },
+      {
+        name: 'appendTo',
+        type: 'HTMLElement | string | false',
+        default: 'document.body',
+        desc: {
+          zh: '面板挂载节点，默认挂到 body 以避免被 overflow: hidden 的祖先裁剪；传 false 回到就地定位（0.0.14-beta.20 起生效）',
+          en: 'Panel mount target, body by default so overflow: hidden ancestors cannot clip it; pass false for in-place positioning (since 0.0.14-beta.20)',
+        },
+      },
     ],
   },
   {
@@ -3315,6 +3324,15 @@ const [keys, setKeys] = createSignal(['child-1', 'leaf-1'])
       { name: 'onSelect', type: '(option) => void', desc: { zh: '选中回调', en: 'Select handler' } },
       { name: 'filter', type: '(input, option) => boolean', desc: { zh: '自定义过滤', en: 'Custom filter' } },
       { name: 'placeholder / disabled', type: 'string / boolean', desc: { zh: '占位 / 禁用', en: 'Placeholder / disabled' } },
+      {
+        name: 'appendTo',
+        type: 'HTMLElement | string | false',
+        default: 'document.body',
+        desc: {
+          zh: '面板挂载节点，默认挂到 body 以避免被 overflow: hidden 的祖先裁剪；传 false 回到就地定位（0.0.14-beta.20 起生效）',
+          en: 'Panel mount target, body by default so overflow: hidden ancestors cannot clip it; pass false for in-place positioning (since 0.0.14-beta.20)',
+        },
+      },
     ],
   },
   {
@@ -3585,6 +3603,15 @@ const [value, setValue] = createSignal(['south', 'guangdong', 'shenzhen'])
       { name: 'onChange', type: '(value: string[]) => void', desc: { zh: '选择回调', en: 'Change handler' } },
       { name: 'placeholder', type: 'string', desc: { zh: '占位文案', en: 'Placeholder' } },
       { name: 'clearable / disabled', type: 'boolean', desc: { zh: '清空 / 禁用', en: 'Clearable / disabled' } },
+      {
+        name: 'appendTo',
+        type: 'HTMLElement | string | false',
+        default: 'document.body',
+        desc: {
+          zh: '面板挂载节点，默认挂到 body 以避免被 overflow: hidden 的祖先裁剪；传 false 回到就地定位（0.0.14-beta.20 起生效）',
+          en: 'Panel mount target, body by default so overflow: hidden ancestors cannot clip it; pass false for in-place positioning (since 0.0.14-beta.20)',
+        },
+      },
     ],
   },
   {
@@ -5721,6 +5748,15 @@ const [text, setText] = createSignal('Notified @alice to handle it')
       { name: 'rows', type: 'number', default: '3', desc: { zh: '文本域行数', en: 'Textarea rows' } },
       { name: 'onSelect', type: '(item: MentionItem, value: string) => void', desc: { zh: '选中成员后回调', en: 'Called after picking a member' } },
       { name: 'placeholder / disabled', type: 'string / boolean', desc: { zh: '占位与禁用', en: 'Placeholder and disabled' } },
+      {
+        name: 'appendTo',
+        type: 'HTMLElement | string | false',
+        default: 'document.body',
+        desc: {
+          zh: '候选面板挂载节点，默认挂到 body 以避免被 overflow: hidden 的祖先裁剪；传 false 回到就地定位（0.0.14-beta.20 起生效）',
+          en: 'Suggestion panel mount target, body by default so overflow: hidden ancestors cannot clip it; pass false for in-place positioning (since 0.0.14-beta.20)',
+        },
+      },
     ],
   },
   {

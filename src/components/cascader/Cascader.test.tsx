@@ -1,6 +1,15 @@
+import type { ComponentProps } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@solidjs/testing-library'
-import { Cascader } from './Cascader'
+import { Cascader as RawCascader } from './Cascader'
+
+// 既有用例都在验证面板内容与交互，统一关掉 portal 让面板留在渲染容器内，
+// 否则每个断言都要跑到 document 里查；portal 行为由文件末尾的专项用例覆盖。
+// Existing cases assert panel content and interactions, so portal is off to keep the panel inside
+// the render container; portal behaviour has dedicated cases at the end of this file.
+const Cascader = (props: ComponentProps<typeof RawCascader>) => (
+  <RawCascader {...props} appendTo={false} />
+)
 
 /** 与 getViewportBounds 的回退保持一致 / Mirrors the fallback in getViewportBounds */
 const viewportHeight = () => document.documentElement.clientHeight || window.innerHeight
@@ -99,4 +108,74 @@ describe('Cascader', () => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('面板挂载', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('默认挂到 body，撑出 overflow: hidden 的祖先也不会被裁', () => {
+    render(() => (
+      <div style={{ overflow: 'hidden' }}>
+        <RawCascader options={OPTIONS} />
+      </div>
+    ))
+    fireEvent.click(document.querySelector('[aria-haspopup="listbox"]') as HTMLElement)
+
+    const panel = document.querySelector('.ew-cascader__panel') as HTMLElement
+    expect(panel.parentElement).toBe(document.body)
+    expect(panel.classList.contains('ew-cascader__panel--teleported')).toBe(true)
+  })
+
+  it('appendTo={false} 时保持就地定位', () => {
+    const { container } = render(() => <RawCascader options={OPTIONS} appendTo={false} />)
+    fireEvent.click(document.querySelector('[aria-haspopup="listbox"]') as HTMLElement)
+
+    const panel = container.querySelector('.ew-cascader__panel') as HTMLElement
+    expect(panel).toBeTruthy()
+    expect(panel.classList.contains('ew-cascader__panel--teleported')).toBe(false)
+  })
+
+  it('appendTo 支持自定义容器', () => {
+    const portal = document.createElement('div')
+    document.body.appendChild(portal)
+    render(() => <RawCascader options={OPTIONS} appendTo={portal} />)
+    fireEvent.click(document.querySelector('[aria-haspopup="listbox"]') as HTMLElement)
+
+    expect(portal.querySelector('.ew-cascader__panel')).toBeTruthy()
+  })
+
+  it('键盘展开时焦点进入面板，Esc 收起并还给触发器', async () => {
+    // happy-dom 不给没有 tabindex 的 button 记 activeElement，这里校验 focus 目标本身
+    // happy-dom does not track activeElement for a button without tabindex, so assert the target
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
+    render(() => <RawCascader options={OPTIONS} />)
+    const trigger = document.querySelector('[aria-haspopup="listbox"]') as HTMLElement
+    // 合成 click 的 detail 是 0，等价于键盘激活，鼠标点击是 1 / A synthetic click carries detail 0,
+    // which is the keyboard path; pointer clicks carry 1
+    fireEvent.click(trigger)
+    // 聚焦排在面板内容插入之后的微任务里 / Focusing runs in a microtask after the panel content
+    await Promise.resolve()
+
+    const first = document.querySelector('[role="option"]') as HTMLElement
+    expect(focusSpy.mock.contexts.at(-1)).toBe(first)
+
+    fireEvent.keyDown(first, { key: 'Escape' })
+    expect(document.querySelector('.ew-cascader__panel')).toBeNull()
+    expect(focusSpy.mock.contexts.at(-1)).toBe(trigger)
+    focusSpy.mockRestore()
+  })
+
+  it('鼠标展开面板时不抢焦点', async () => {
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
+    render(() => <RawCascader options={OPTIONS} />)
+    const trigger = document.querySelector('[aria-haspopup="listbox"]') as HTMLElement
+    fireEvent.click(trigger, { detail: 1 })
+    await Promise.resolve()
+
+    expect(document.querySelector('.ew-cascader__panel')).toBeTruthy()
+    expect(focusSpy).not.toHaveBeenCalled()
+    focusSpy.mockRestore()
+  })
 })
